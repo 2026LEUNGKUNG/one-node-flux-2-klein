@@ -1,9 +1,16 @@
 import os, sys, time, socket, subprocess
 
-# Resolve the portable root from this file's location:
-# <root>/ComfyUI/custom_nodes/one-node-flux-2-klein/restart_service.py
+# Resolve portable root from this file: <root>/ComfyUI/custom_nodes/one-node-flux-2-klein/restart_service.py
 here = os.path.dirname(os.path.abspath(__file__))
-root = os.path.abspath(os.path.join(here, "..", "..", ".."))
+root = os.path.abspath(os.path.join(here, '..', '..', '..'))
+logp = os.path.join(here, 'restart_debug.log')
+
+def log(m):
+    try:
+        with open(logp, 'a', encoding='utf-8') as f:
+            f.write(time.strftime('%Y-%m-%d %H:%M:%S ') + str(m) + chr(10))
+    except Exception:
+        pass
 
 def port_open(host, port):
     s = socket.socket(); s.settimeout(0.5)
@@ -14,23 +21,41 @@ def port_open(host, port):
 
 def kill_main():
     import psutil
-    for p in psutil.process_iter(["pid", "name", "cmdline"]):
+    me = os.getpid()
+    for p in psutil.process_iter(['pid', 'name', 'cmdline']):
         try:
-            cmd = " ".join(p.info["cmdline"] or [])
-            if "main.py" in cmd and "python" in (p.info["name"] or "").lower():
+            if p.info['pid'] == me:
+                continue
+            cmd = ' '.join(p.info['cmdline'] or [])
+            if 'main.py' in cmd and 'python' in (p.info['name'] or '').lower():
+                log('kill pid=' + str(p.info['pid']))
                 p.kill()
         except Exception:
             pass
 
-# give the HTTP response a moment to flush before we kill ourselves
+log('=== restart_service start === root=' + root)
 time.sleep(1.0)
 kill_main()
 for _ in range(40):
-    if not port_open("127.0.0.1", 8188):
+    if not port_open('127.0.0.1', 8188):
         break
     time.sleep(0.5)
+log('port released, launching python directly')
 
-bat = os.path.join(root, "run_nvidia_gpu.bat")
+py = os.path.join(root, 'python_embeded', 'python.exe')
+args = [py, '-s', os.path.join('ComfyUI', 'main.py'), '--windows-standalone-build']
 DETACHED = 0x00000008 | 0x00000200
-subprocess.Popen(["cmd", "/c", bat], cwd=root, creationflags=DETACHED,
-                 stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+try:
+    proc = subprocess.Popen(args, cwd=root, creationflags=DETACHED, close_fds=True,
+        stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    log('Popen ok pid=' + str(proc.pid))
+except Exception as e:
+    log('Popen FAILED: ' + repr(e))
+    try:
+        subprocess.Popen(['cmd', '/c', os.path.join(root, 'run_nvidia_gpu.bat')],
+            cwd=root, creationflags=DETACHED, stdin=subprocess.DEVNULL,
+            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        log('bat fallback launched')
+    except Exception as e2:
+        log('bat fallback FAILED: ' + repr(e2))
+log('=== restart_service end ===')
