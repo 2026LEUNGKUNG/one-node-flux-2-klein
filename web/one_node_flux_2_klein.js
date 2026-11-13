@@ -14776,29 +14776,26 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
         _chatActionRow(icLang,"翻译当前提示词",function(){_chatAction("translate");})
       );
 
-      // Bottom scene chips
-      const chatChips=mk("div",{display:"flex",flexWrap:"wrap",gap:"8px",width:"100%",marginTop:"16px"});
-      function _chatChip(label,key){
-        var c=mk("div",{display:"flex",alignItems:"center",gap:"5px",padding:"5px 9px",borderRadius:"6px",border:"1px solid "+C.border,background:"var(--fk-bg2)",fontSize:"10px",color:C.muted,cursor:"pointer",transition:"border-color .12s, color .12s"});
-        tx(c,label);
-        c.onclick=function(){
-          if(_chatScene===key){ _chatScene=""; c.style.borderColor=C.border; c.style.color=C.muted; }
-          else { _chatScene=key; Array.prototype.forEach.call(chatChips.children,function(x){x.style.borderColor=C.border;x.style.color=C.muted;}); c.style.borderColor=LIME; c.style.color="var(--fk-lime-text)"; }
-        };
-        return c;
-      }
-      chatChips.append(_chatChip("文生图","t2i"),_chatChip("局部重绘","inpaint"),_chatChip("扩图","outpaint"),_chatChip("放大","upscale"));
-
-      chatEmpty.append(chatSphereWrap,chatTitleBig,chatModelTag,chatActions,chatChips);
+      // Scene / module selector (covers all modules)
+      const chatSceneWrap=mk("div",{display:"flex",alignItems:"center",gap:"8px",width:"100%",marginTop:"16px"});
+      const chatSceneLbl=mk("div",{fontSize:"10px",color:C.dim,flexShrink:"0"});tx(chatSceneLbl,"模块");
+      const chatSceneSel=mk("select",{flex:"1",background:"var(--fk-bg2)",border:"1px solid "+C.border,borderRadius:"6px",color:C.text,fontSize:"11px",padding:"6px 8px",outline:"none",cursor:"pointer",boxSizing:"border-box"});
+      (function(){
+        var opts=[["","自动跟随当前模块"],["t2i","文生图"],["edit","多图编辑"],["inpaint","单图编辑(局部重绘)"],["paint","绘画"],["sketch","草图"],["outpaint","扩图"],["depth","深度"],["line","线条"],["wash","洗图"],["faceswap","换脸"],["scene","人物迁移"],["style","风格迁移"],["pose","姿势迁移"],["product","精修"],["upscale","放大"],["tone","调色"],["cutout","抠图"]];
+        opts.forEach(function(o){ var op=document.createElement("option"); op.value=o[0]; op.textContent=o[1]; chatSceneSel.appendChild(op); });
+      })();
+      chatSceneSel.onchange=function(){ _chatScene=chatSceneSel.value; };
+      chatSceneWrap.append(chatSceneLbl,chatSceneSel);
+      chatEmpty.append(chatSphereWrap,chatTitleBig,chatModelTag,chatActions,chatSceneWrap);
 
       // ── Input area ─────────────────────────────────────────────────────────
       const chatInputArea=mk("div",{padding:"8px 14px 14px",flexShrink:"0",display:"flex",flexDirection:"column",gap:"8px"});
-      const chatAttachChip=mk("div",{display:"none",alignItems:"center",gap:"8px",background:"var(--fk-bg2)",border:"1px solid "+C.border,borderRadius:"8px",padding:"6px 8px"});
-      const chatAttachImg=mk("img",{width:"32px",height:"32px",objectFit:"cover",borderRadius:"6px",border:"1px solid "+C.border});
+      const chatAttachChip=mk("div",{display:"none",alignSelf:"flex-start",alignItems:"center",gap:"4px",background:"transparent",border:"none",padding:"0",marginBottom:"2px"});
+      const chatAttachImg=mk("img",{width:"40px",height:"40px",objectFit:"cover",borderRadius:"6px",border:"1px solid "+C.border});
       const chatAttachLbl=mk("div",{fontSize:"11px",color:C.muted,flex:"1"});tx(chatAttachLbl,"已附加图片");
       const chatAttachX=mk("button",{background:"transparent",border:"none",color:C.dim,cursor:"pointer",fontSize:"13px",padding:"0 2px",borderRadius:"4px"});tx(chatAttachX,"\u2715");
       chatAttachX.onclick=function(){_chatClearAttach();};
-      chatAttachChip.append(chatAttachImg,chatAttachLbl,chatAttachX);
+      chatAttachChip.append(chatAttachImg,chatAttachX);
 
       const chatBox=mk("div",{border:"1px solid "+C.border,borderRadius:"8px",background:"var(--fk-bg2)",padding:"10px 11px 8px",display:"flex",flexDirection:"column",gap:"7px",transition:"border-color .15s"});
       const chatInput=mk("textarea",{resize:"none",background:"transparent",border:"none",fontSize:"11px",color:C.text,fontFamily:"inherit",lineHeight:"1.5",maxHeight:"120px",minHeight:"26px",width:"100%",boxSizing:"border-box",outline:"none",padding:"2px 2px"});
@@ -14814,8 +14811,8 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
       const chatSend=mk("button",{background:C.lime,border:"none",borderRadius:"50%",width:"32px",height:"32px",cursor:"pointer",color:"#111",display:"flex",alignItems:"center",justifyContent:"center",flexShrink:"0",marginLeft:"auto",transition:"opacity .15s"});
       chatSend.innerHTML='<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg>';
       chatBottomRow.append(chatPlus,chatModelSel,chatSend);
-      chatBox.append(chatInput,chatBottomRow);
-      chatInputArea.append(chatAttachChip,chatBox);
+      chatBox.append(chatAttachChip,chatInput,chatBottomRow);
+      chatInputArea.append(chatBox);
 
       chatPanel.append(chatHdr,chatBody,chatInputArea);
       // ── drag & drop: image → attachment thumbnail; text file → input ──────
@@ -14967,7 +14964,7 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
           _chatSend("请在保持原意的前提下改写并丰富这段提示词,补充画面细节、光线与风格,使其更适合高质量出图。用中文输出改写结果,只输出提示词本身:\n\n"+cur,null,"改写当前提示词");
         }else if(kind==="optimize"){
           if(!cur){ _chatMsg("note","当前提示词为空,先写一句再优化。"); return; }
-          var modHint=_chatScene==="t2i"?"文生图":_chatScene==="inpaint"?"局部重绘":_chatScene==="outpaint"?"扩图":_chatScene==="upscale"?"放大":(activePill==="t2i")?"文生图":(activePill==="edit")?"多图编辑":(activePill==="inpaint")?"局部重绘/扩图":(activePill==="upscale")?"放大":(activePill==="faceswap")?"换脸":(activePill==="style")?"风格迁移":(activePill==="pose")?"姿势迁移":"图像编辑";
+          var _fkModeMap={"t2i":"文生图","edit":"多图编辑","inpaint":"局部重绘","paint":"绘画","sketch":"草图","outpaint":"扩图","depth":"深度","line":"线条","wash":"洗图","faceswap":"换脸","scene":"人物迁移","style":"风格迁移","pose":"姿势迁移","product":"精修","upscale":"放大","tone":"调色","cutout":"抠图"}; var modHint=_fkModeMap[_chatScene||activePill]||"图像编辑";
           _chatSend("当前模块是「"+modHint+"」。请把下面这段提示词优化得更专业、更利于该模块稳定出图,补充必要细节与质量词,避免歧义。用中文输出优化结果,只输出提示词本身:\n\n"+cur,null,"按当前模块优化");
         }else if(kind==="translate"){
           if(!cur){ _chatMsg("note","当前提示词为空,先写一句再翻译。"); return; }
