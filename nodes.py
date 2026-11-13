@@ -1490,3 +1490,39 @@ async def _chat_route(request):
 
 PromptServer.instance.routes.get("/flux_klein/chat_status")(_chat_status_route)
 PromptServer.instance.routes.post("/flux_klein/chat")(_chat_route)
+
+# ===================== One-click restart / shutdown =====================
+# Spawn the bundled service scripts as fully detached processes so they survive
+# the ComfyUI server they are about to kill.
+
+_SVC_DIR = os.path.dirname(os.path.abspath(__file__))
+
+
+def _spawn_detached(script):
+    import subprocess, sys
+    py = sys.executable
+    path = os.path.join(_SVC_DIR, script)
+    DETACHED = 0x00000008 | 0x00000200  # DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP
+    subprocess.Popen([py, path], cwd=_SVC_DIR, creationflags=DETACHED,
+                     stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                     stdin=subprocess.DEVNULL)
+
+
+async def _restart_route(request):
+    try:
+        _spawn_detached("restart_service.py")
+        return web.json_response({"ok": True})
+    except Exception as e:
+        return web.json_response({"ok": False, "error": str(e)}, status=500)
+
+
+async def _shutdown_route(request):
+    try:
+        _spawn_detached("shutdown_service.py")
+        return web.json_response({"ok": True})
+    except Exception as e:
+        return web.json_response({"ok": False, "error": str(e)}, status=500)
+
+
+PromptServer.instance.routes.post("/flux_klein/restart")(_restart_route)
+PromptServer.instance.routes.post("/flux_klein/shutdown")(_shutdown_route)

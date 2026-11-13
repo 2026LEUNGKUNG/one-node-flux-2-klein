@@ -14669,6 +14669,31 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
       chatBtn.onmouseenter=function(){chatBtn.style.borderColor=LIME;chatBtn.style.color="var(--fk-lime-text)";};
       chatBtn.onmouseleave=function(){chatBtn.style.borderColor=C.borderH;chatBtn.style.color=C.muted;};
       topBarRight.appendChild(chatBtn);
+      const _svcBtnCss={background:"transparent",border:"1px solid "+C.borderH,borderRadius:"8px",width:"28px",height:"28px",boxSizing:"border-box",padding:"0",cursor:"pointer",color:C.muted,display:"flex",alignItems:"center",justifyContent:"center",lineHeight:"1",transition:"border-color .15s, color .15s",outline:"none",flexShrink:"0"};
+      const restartBtn=mk("button",_svcBtnCss);
+      restartBtn.innerHTML='<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>';
+      _setT(restartBtn,"一键重启后端");
+      restartBtn.onmouseenter=function(){restartBtn.style.borderColor=LIME;restartBtn.style.color="var(--fk-lime-text)";};
+      restartBtn.onmouseleave=function(){restartBtn.style.borderColor=C.borderH;restartBtn.style.color=C.muted;};
+      const shutdownBtn=mk("button",_svcBtnCss);
+      shutdownBtn.innerHTML='<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v9"/><path d="M6.4 6.4a8 8 0 1 0 11.2 0"/></svg>';
+      _setT(shutdownBtn,"一键关闭后端");
+      shutdownBtn.onmouseenter=function(){shutdownBtn.style.borderColor="#e05555";shutdownBtn.style.color="#e05555";};
+      shutdownBtn.onmouseleave=function(){shutdownBtn.style.borderColor=C.borderH;shutdownBtn.style.color=C.muted;};
+      restartBtn.onclick=async function(){
+        if(!window.confirm("确定重启 ComfyUI 后端？正在生成的任务会中断。重启约需 15-20 秒。")) return;
+        restartBtn.disabled=true; restartBtn.style.opacity=".5";
+        try{ await fetch("/flux_klein/restart",{method:"POST"}); }catch(e){}
+        window.alert("重启指令已发出，请约 15-20 秒后刷新页面。");
+      };
+      shutdownBtn.onclick=async function(){
+        if(!window.confirm("确定关闭 ComfyUI 后端？关闭后需手动运行 run_nvidia_gpu.bat 才能再用。")) return;
+        shutdownBtn.disabled=true; shutdownBtn.style.opacity=".5";
+        try{ await fetch("/flux_klein/shutdown",{method:"POST"}); }catch(e){}
+        window.alert("后端已关闭。需要时请运行 run_nvidia_gpu.bat 重新启动。");
+      };
+      topBarRight.insertBefore(shutdownBtn, topBarRight.firstChild);
+      topBarRight.insertBefore(restartBtn, topBarRight.firstChild);
 
       const chatPanel=mk("div",{position:"relative",flexShrink:"0",width:"320px",boxSizing:"border-box",background:"var(--fk-bg1)",border:"1px solid "+C.border,borderRadius:"10px",display:"none",flexDirection:"column",overflow:"hidden"});
       mainRow.appendChild(chatPanel);
@@ -14793,6 +14818,38 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
       chatInputArea.append(chatAttachChip,chatBox);
 
       chatPanel.append(chatHdr,chatBody,chatInputArea);
+      // ── drag & drop: image → attachment thumbnail; text file → input ──────
+      var _chatDragDepth = 0;
+      function _chatDropHi(on){
+        chatBox.style.borderColor = on ? LIME : C.border;
+        chatBox.style.background = on ? "var(--fk-bg3)" : "var(--fk-bg2)";
+      }
+      function _chatHandleFile(file){
+        if(!file) return;
+        if(file.type && file.type.indexOf("image")===0){
+          var url=URL.createObjectURL(file); var im=new Image();
+          im.onload=function(){ var b=_chatImgToB64(im); if(b){_chatSetAttach(b);} URL.revokeObjectURL(url); };
+          im.onerror=function(){ URL.revokeObjectURL(url); };
+          im.src=url;
+        } else if(/\.(txt|md|json|csv|tsv|log|py|js|html|xml|ini|conf|yaml|yml)$/i.test(file.name||"") || (file.type||"").indexOf("text")===0 || (file.type||"").indexOf("json")>=0){
+          var rd=new FileReader();
+          rd.onload=function(){ var t=String(rd.result||""); if(t.length>4000) t=t.slice(0,4000)+"…(已截断)"; chatInput.value=(chatInput.value?chatInput.value+"\n":"")+t; chatInput.focus(); };
+          rd.readAsText(file);
+        } else {
+          _chatMsg("note","暂不支持该文件类型:"+file.name);
+        }
+      }
+      chatPanel.addEventListener("dragenter",function(e){ e.preventDefault(); _chatDragDepth++; _chatDropHi(true); });
+      chatPanel.addEventListener("dragover",function(e){ e.preventDefault(); if(e.dataTransfer){ e.dataTransfer.dropEffect="copy"; } });
+      chatPanel.addEventListener("dragleave",function(e){ e.preventDefault(); _chatDragDepth=Math.max(0,_chatDragDepth-1); if(_chatDragDepth===0) _chatDropHi(false); });
+      chatPanel.addEventListener("drop",function(e){
+        e.preventDefault(); e.stopPropagation(); _chatDragDepth=0; _chatDropHi(false);
+        var dt=e.dataTransfer; if(!dt) return;
+        if(dt.files && dt.files.length){ for(var i=0;i<dt.files.length;i++){ _chatHandleFile(dt.files[i]); } return; }
+        var u=dt.getData("text/uri-list")||dt.getData("text/plain")||"";
+        if(u && /\.(png|jpe?g|webp|gif|bmp)($|\?)/i.test(u)){ var im=new Image(); im.crossOrigin="anonymous"; im.onload=function(){ var b=_chatImgToB64(im); if(b){_chatSetAttach(b);} }; im.src=u; }
+        else if(u){ chatInput.value=(chatInput.value?chatInput.value+"\n":"")+u; chatInput.focus(); }
+      });
       chatInput.addEventListener("focus",function(){ chatBox.style.borderColor=C.borderH; });
       chatInput.addEventListener("blur",function(){ chatBox.style.borderColor=C.border; });
 
