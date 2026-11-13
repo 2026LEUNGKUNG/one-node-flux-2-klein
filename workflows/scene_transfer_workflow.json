@@ -1,0 +1,216 @@
+{
+ "FKS:clip": {
+  "class_type": "CLIPLoader",
+  "inputs": {
+   "clip_name": "qwen_3_8b_fp8mixed.safetensors",
+   "type": "flux2",
+   "device": "default"
+  },
+  "_meta": {
+   "title": "Load CLIP"
+  }
+ },
+ "FKS:vae": {
+  "class_type": "VAELoader",
+  "inputs": {
+   "vae_name": "flux2-vae.safetensors"
+  },
+  "_meta": {
+   "title": "Load VAE"
+  }
+ },
+ "FKS:unet": {
+  "class_type": "UNETLoader",
+  "inputs": {
+   "unet_name": "flux-2-klein-9b-fp8.safetensors",
+   "weight_dtype": "default"
+  },
+  "_meta": {
+   "title": "Load Diffusion Model"
+  }
+ },
+ "FKS:samp": {
+  "class_type": "ModelSamplingAuraFlow",
+  "inputs": {
+   "shift": 3,
+   "model": [
+    "FKS:unet",
+    0
+   ]
+  },
+  "_meta": {
+   "title": "ModelSamplingAuraFlow"
+  }
+ },
+ "FKS:scene": {
+  "class_type": "LoadImage",
+  "inputs": {
+   "image": "placeholder.png"
+  },
+  "_meta": {
+   "title": "Scene (keep background/pose)"
+  }
+ },
+ "FKS:person": {
+  "class_type": "LoadImage",
+  "inputs": {
+   "image": "placeholder.png"
+  },
+  "_meta": {
+   "title": "Person (insert)"
+  }
+ },
+ "FKS:scaleScene": {
+  "class_type": "LayerUtility: ImageScaleByAspectRatio V2",
+  "inputs": {
+   "image": [
+    "FKS:scene",
+    0
+   ],
+   "aspect_ratio": "original",
+   "proportional_width": 1,
+   "proportional_height": 1,
+   "fit": "crop",
+   "method": "lanczos",
+   "round_to_multiple": "8",
+   "scale_to_side": "longest",
+   "scale_to_length": 1280,
+   "background_color": "#000000"
+  },
+  "_meta": {
+   "title": "Scale Scene"
+  }
+ },
+ "FKS:scalePerson": {
+  "class_type": "LayerUtility: ImageScaleByAspectRatio V2",
+  "inputs": {
+   "image": [
+    "FKS:person",
+    0
+   ],
+   "aspect_ratio": "original",
+   "proportional_width": 1,
+   "proportional_height": 1,
+   "fit": "crop",
+   "method": "lanczos",
+   "round_to_multiple": "8",
+   "scale_to_side": "longest",
+   "scale_to_length": 1280,
+   "background_color": "#000000"
+  },
+  "_meta": {
+   "title": "Scale Person"
+  }
+ },
+ "FKS:edit": {
+  "class_type": "PainterFluxImageEdit",
+  "inputs": {
+   "clip": [
+    "FKS:clip",
+    0
+   ],
+   "vae": [
+    "FKS:vae",
+    0
+   ],
+   "prompt": "把图2的人物替换进图1，取代图1中原本的人物及其服装，完整保留图1的场景、构图、人物动作姿态与光照氛围，新人物与场景的光影、色调、透视自然融合。",
+   "image1": [
+    "FKS:scaleScene",
+    0
+   ],
+   "image2": [
+    "FKS:scalePerson",
+    0
+   ],
+   "width": [
+    "FKS:scaleScene",
+    3
+   ],
+   "height": [
+    "FKS:scaleScene",
+    4
+   ]
+  },
+  "_meta": {
+   "title": "Painter Edit (scene swap)"
+  }
+ },
+ "FKS:ks": {
+  "class_type": "KSampler",
+  "inputs": {
+   "model": [
+    "FKS:samp",
+    0
+   ],
+   "seed": 0,
+   "steps": 4,
+   "cfg": 1,
+   "sampler_name": "er_sde",
+   "scheduler": "simple",
+   "positive": [
+    "FKS:edit",
+    0
+   ],
+   "negative": [
+    "FKS:edit",
+    1
+   ],
+   "latent_image": [
+    "FKS:edit",
+    2
+   ],
+   "denoise": 1
+  },
+  "_meta": {
+   "title": "KSampler"
+  }
+ },
+ "FKS:dec": {
+  "class_type": "VAEDecode",
+  "inputs": {
+   "samples": [
+    "FKS:ks",
+    0
+   ],
+   "vae": [
+    "FKS:vae",
+    0
+   ]
+  },
+  "_meta": {
+   "title": "VAE Decode"
+  }
+ },
+ "FKS:cm": {
+  "class_type": "ColorMatch",
+  "inputs": {
+   "image_ref": [
+    "FKS:scaleScene",
+    0
+   ],
+   "image_target": [
+    "FKS:dec",
+    0
+   ],
+   "method": "mkl",
+   "strength": 1.0,
+   "multithread": true
+  },
+  "_meta": {
+   "title": "Color Match - 消除色差"
+  }
+ },
+ "FKS:save": {
+  "class_type": "SaveImage",
+  "inputs": {
+   "images": [
+    "FKS:cm",
+    0
+   ],
+   "filename_prefix": "one-node-flux-2-klein/f2k"
+  },
+  "_meta": {
+   "title": "Save Image"
+  }
+ }
+}

@@ -1,0 +1,42 @@
+{
+  "FKW:img": {
+    "class_type": "LoadImage",
+    "inputs": {
+      "image": "example.png"
+    },
+    "_meta": {
+      "title": "Input Image"
+    }
+  },
+  "FKW:cut": {
+    "class_type": "FluxKleinWhiteCutout",
+    "inputs": {
+      "image": [
+        "FKW:img",
+        0
+      ],
+      "bg_color": "#ffffff",
+      "edge_shrink": 1,
+      "edge_feather": 1,
+      "fill_holes": true,
+      "bg_mode": "transparent",
+      "keep_bg": false
+    },
+    "_meta": {
+      "title": "RMBG Cutout"
+    }
+  },
+  "FKW:save": {
+    "class_type": "SaveImage",
+    "inputs": {
+      "images": [
+        "FKW:cut",
+        0
+      ],
+      "filename_prefix": "one-node-flux-2-klein/FKW"
+    },
+    "_meta": {
+      "title": "Save"
+    }
+  }
+}

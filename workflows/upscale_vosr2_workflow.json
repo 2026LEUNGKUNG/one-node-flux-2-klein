@@ -1,0 +1,58 @@
+{
+ "VVU:img": {
+  "class_type": "LoadImage",
+  "inputs": {
+   "image": "example.png",
+   "upload": "image"
+  },
+  "_meta": {
+   "title": "Load Image"
+  }
+ },
+ "VVU:loader": {
+  "class_type": "VOSR2ModelLoader",
+  "inputs": {
+   "model": "VOSR2",
+   "dtype": "default"
+  },
+  "_meta": {
+   "title": "VOSR 2.0 Model Loader"
+  }
+ },
+ "VVU:up": {
+  "class_type": "VOSR2Upscale",
+  "inputs": {
+   "model": [
+    "VVU:loader",
+    0
+   ],
+   "image": [
+    "VVU:img",
+    0
+   ],
+   "upscale": 2,
+   "seed": 0,
+   "color_alignment": "wavelet",
+   "tile_size": 0,
+   "tile_overlap": 32,
+   "vae_tile_size": 1024,
+   "vae_tile_overlap": 64
+  },
+  "_meta": {
+   "title": "VOSR 2.0 Upscale"
+  }
+ },
+ "VVU:save": {
+  "class_type": "SaveImage",
+  "inputs": {
+   "images": [
+    "VVU:up",
+    0
+   ],
+   "filename_prefix": "one-node-flux-2-klein/f2k"
+  },
+  "_meta": {
+   "title": "Save Image"
+  }
+ }
+}

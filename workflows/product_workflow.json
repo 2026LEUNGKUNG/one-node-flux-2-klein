@@ -1,0 +1,204 @@
+{
+  "FKP2:load": {
+    "class_type": "LoadImage",
+    "inputs": {
+      "image": "example.png"
+    },
+    "_meta": {
+      "title": "Input Image"
+    }
+  },
+  "FKP2:scale": {
+    "class_type": "FluxKontextImageScale",
+    "inputs": {
+      "image": [
+        "FKP2:load",
+        0
+      ]
+    },
+    "_meta": {
+      "title": "Kontext Scale"
+    }
+  },
+  "FKP2:vae": {
+    "class_type": "VAELoader",
+    "inputs": {
+      "vae_name": "flux2-vae.safetensors"
+    },
+    "_meta": {
+      "title": "Load VAE"
+    }
+  },
+  "FKP2:enc": {
+    "class_type": "VAEEncode",
+    "inputs": {
+      "pixels": [
+        "FKP2:scale",
+        0
+      ],
+      "vae": [
+        "FKP2:vae",
+        0
+      ]
+    },
+    "_meta": {
+      "title": "VAE Encode"
+    }
+  },
+  "FKP2:clip": {
+    "class_type": "CLIPLoader",
+    "inputs": {
+      "clip_name": "qwen_3_8b.safetensors",
+      "type": "flux2",
+      "device": "default"
+    },
+    "_meta": {
+      "title": "Load CLIP"
+    }
+  },
+  "FKP2:txt": {
+    "class_type": "CLIPTextEncode",
+    "inputs": {
+      "clip": [
+        "FKP2:clip",
+        0
+      ],
+      "text": ""
+    },
+    "_meta": {
+      "title": "Prompt"
+    }
+  },
+  "FKP2:ref": {
+    "class_type": "ReferenceLatent",
+    "inputs": {
+      "conditioning": [
+        "FKP2:txt",
+        0
+      ],
+      "latent": [
+        "FKP2:enc",
+        0
+      ]
+    },
+    "_meta": {
+      "title": "Reference Latent"
+    }
+  },
+  "FKP2:neg": {
+    "class_type": "ConditioningZeroOut",
+    "inputs": {
+      "conditioning": [
+        "FKP2:txt",
+        0
+      ]
+    },
+    "_meta": {
+      "title": "Negative (zero)"
+    }
+  },
+  "FKP2:unet": {
+    "class_type": "UNETLoader",
+    "inputs": {
+      "unet_name": "flux-2-klein-9b-fp8.safetensors",
+      "weight_dtype": "default"
+    },
+    "_meta": {
+      "title": "Load Diffusion Model"
+    }
+  },
+  "FKP2:ks": {
+    "class_type": "KSampler",
+    "inputs": {
+      "model": [
+        "FKP2:unet",
+        0
+      ],
+      "positive": [
+        "FKP2:ref",
+        0
+      ],
+      "negative": [
+        "FKP2:neg",
+        0
+      ],
+      "latent_image": [
+        "FKP2:enc",
+        0
+      ],
+      "seed": 0,
+      "steps": 6,
+      "cfg": 1.0,
+      "sampler_name": "euler",
+      "scheduler": "simple",
+      "denoise": 0.9
+    },
+    "_meta": {
+      "title": "KSampler"
+    }
+  },
+  "FKP2:dec": {
+    "class_type": "VAEDecode",
+    "inputs": {
+      "samples": [
+        "FKP2:ks",
+        0
+      ],
+      "vae": [
+        "FKP2:vae",
+        0
+      ]
+    },
+    "_meta": {
+      "title": "VAE Decode"
+    }
+  },
+  "FKP2:cm": {
+    "class_type": "ColorMatch",
+    "inputs": {
+      "image_ref": [
+        "FKP2:scale",
+        0
+      ],
+      "image_target": [
+        "FKP2:dec",
+        0
+      ],
+      "method": "mkl",
+      "strength": 1.0,
+      "multithread": true
+    },
+    "_meta": {
+      "title": "Color Match"
+    }
+  },
+  "FKP2:post": {
+    "class_type": "ImageScale",
+    "inputs": {
+      "image": [
+        "FKP2:cm",
+        0
+      ],
+      "upscale_method": "lanczos",
+      "width": 1024,
+      "height": 1024,
+      "crop": "disabled"
+    },
+    "_meta": {
+      "title": "Output Size"
+    }
+  },
+  "FKP2:save": {
+    "class_type": "SaveImage",
+    "inputs": {
+      "images": [
+        "FKP2:post",
+        0
+      ],
+      "filename_prefix": "one-node-flux-2-klein/FK"
+    },
+    "_meta": {
+      "title": "Save Image"
+    }
+  }
+}

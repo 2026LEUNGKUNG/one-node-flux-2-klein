@@ -1,0 +1,249 @@
+{
+ "FKT:loadPose": {
+  "class_type": "LoadImage",
+  "inputs": {
+   "image": "example.png"
+  },
+  "_meta": {
+   "title": "Pose Image"
+  }
+ },
+ "FKT:scalePose": {
+  "class_type": "LayerUtility: ImageScaleByAspectRatio V2",
+  "inputs": {
+   "image": [
+    "FKT:loadPose",
+    0
+   ],
+   "aspect_ratio": "original",
+   "proportional_width": 1,
+   "proportional_height": 1,
+   "fit": "crop",
+   "method": "lanczos",
+   "round_to_multiple": "8",
+   "scale_to_side": "longest",
+   "scale_to_length": 1280,
+   "background_color": "#000000"
+  },
+  "_meta": {
+   "title": "Scale Pose"
+  }
+ },
+ "FKT:dw": {
+  "class_type": "DWPreprocessor",
+  "inputs": {
+   "image": [
+    "FKT:scalePose",
+    0
+   ],
+   "detect_hand": "enable",
+   "detect_body": "enable",
+   "detect_face": "enable",
+   "resolution": 512,
+   "bbox_detector": "yolox_l.onnx",
+   "pose_estimator": "dw-ll_ucoco_384_bs5.torchscript.pt"
+  },
+  "_meta": {
+   "title": "DWPose"
+  }
+ },
+ "FKT:loadModel": {
+  "class_type": "LoadImage",
+  "inputs": {
+   "image": "example.png"
+  },
+  "_meta": {
+   "title": "Model Image"
+  }
+ },
+ "FKT:scaleModel": {
+  "class_type": "LayerUtility: ImageScaleByAspectRatio V2",
+  "inputs": {
+   "image": [
+    "FKT:loadModel",
+    0
+   ],
+   "aspect_ratio": "original",
+   "proportional_width": 1,
+   "proportional_height": 1,
+   "fit": "crop",
+   "method": "lanczos",
+   "round_to_multiple": "8",
+   "scale_to_side": "longest",
+   "scale_to_length": 1280,
+   "background_color": "#000000"
+  },
+  "_meta": {
+   "title": "Scale Model"
+  }
+ },
+ "FKT:loadProduct": {
+  "class_type": "LoadImage",
+  "inputs": {
+   "image": "example.png"
+  },
+  "_meta": {
+   "title": "Product Image"
+  }
+ },
+ "FKT:scaleProduct": {
+  "class_type": "LayerUtility: ImageScaleByAspectRatio V2",
+  "inputs": {
+   "image": [
+    "FKT:loadProduct",
+    0
+   ],
+   "aspect_ratio": "original",
+   "proportional_width": 1,
+   "proportional_height": 1,
+   "fit": "crop",
+   "method": "lanczos",
+   "round_to_multiple": "8",
+   "scale_to_side": "longest",
+   "scale_to_length": 1280,
+   "background_color": "#000000"
+  },
+  "_meta": {
+   "title": "Scale Product"
+  }
+ },
+ "FKT:clip": {
+  "class_type": "CLIPLoader",
+  "inputs": {
+   "clip_name": "qwen_3_8b_fp8mixed.safetensors",
+   "type": "flux2",
+   "device": "default"
+  },
+  "_meta": {
+   "title": "Load CLIP"
+  }
+ },
+ "FKT:vae": {
+  "class_type": "VAELoader",
+  "inputs": {
+   "vae_name": "flux2-vae.safetensors"
+  },
+  "_meta": {
+   "title": "Load VAE"
+  }
+ },
+ "FKT:unet": {
+  "class_type": "UNETLoader",
+  "inputs": {
+   "unet_name": "flux-2-klein-9b-fp8.safetensors",
+   "weight_dtype": "default"
+  },
+  "_meta": {
+   "title": "Load Diffusion Model"
+  }
+ },
+ "FKT:samp": {
+  "class_type": "ModelSamplingAuraFlow",
+  "inputs": {
+   "shift": 3,
+   "model": [
+    "FKT:unet",
+    0
+   ]
+  },
+  "_meta": {
+   "title": "ModelSamplingAuraFlow"
+  }
+ },
+ "FKT:edit": {
+  "class_type": "PainterFluxImageEdit",
+  "inputs": {
+   "clip": [
+    "FKT:clip",
+    0
+   ],
+   "vae": [
+    "FKT:vae",
+    0
+   ],
+   "prompt": "将图2的模特按照图1的姿势，拿着图3的产品",
+   "image1": [
+    "FKT:dw",
+    0
+   ],
+   "image2": [
+    "FKT:scaleModel",
+    0
+   ],
+   "image3": [
+    "FKT:scaleProduct",
+    0
+   ],
+   "width": [
+    "FKT:scalePose",
+    3
+   ],
+   "height": [
+    "FKT:scalePose",
+    4
+   ]
+  },
+  "_meta": {
+   "title": "Painter Edit"
+  }
+ },
+ "FKT:ks": {
+  "class_type": "KSampler",
+  "inputs": {
+   "model": [
+    "FKT:samp",
+    0
+   ],
+   "seed": 0,
+   "steps": 4,
+   "cfg": 1,
+   "sampler_name": "euler",
+   "scheduler": "simple",
+   "positive": [
+    "FKT:edit",
+    0
+   ],
+   "negative": [
+    "FKT:edit",
+    1
+   ],
+   "latent_image": [
+    "FKT:edit",
+    2
+   ],
+   "denoise": 1
+  },
+  "_meta": {
+   "title": "KSampler"
+  }
+ },
+ "FKT:dec": {
+  "class_type": "VAEDecode",
+  "inputs": {
+   "samples": [
+    "FKT:ks",
+    0
+   ],
+   "vae": [
+    "FKT:vae",
+    0
+   ]
+  },
+  "_meta": {
+   "title": "VAE Decode"
+  }
+ },
+ "FKT:save": {
+  "class_type": "SaveImage",
+  "inputs": {
+   "images": [
+    "FKT:dec",
+    0
+   ],
+   "filename_prefix": "one-node-flux-2-klein/f2k"
+  },
+  "_meta": {
+   "title": "Save Image"
+  }
+ }
+}

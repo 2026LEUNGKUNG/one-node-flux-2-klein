@@ -1,0 +1,266 @@
+{
+ "FKD:load": {
+  "class_type": "LoadImage",
+  "inputs": {
+   "image": "example.png"
+  },
+  "_meta": {
+   "title": "Input Image"
+  }
+ },
+ "FKD:depth": {
+  "class_type": "AIO_Preprocessor",
+  "inputs": {
+   "image": [
+    "FKD:load",
+    0
+   ],
+   "preprocessor": "DepthAnythingV2Preprocessor",
+   "resolution": 1024
+  },
+  "_meta": {
+   "title": "Depth Map"
+  }
+ },
+ "FKD:size": {
+  "class_type": "GetImageSize",
+  "inputs": {
+   "image": [
+    "FKD:depth",
+    0
+   ]
+  },
+  "_meta": {
+   "title": "Get Image Size"
+  }
+ },
+ "FKD:clip": {
+  "class_type": "CLIPLoader",
+  "inputs": {
+   "clip_name": "qwen_3_8b_fp8mixed.safetensors",
+   "type": "flux2",
+   "device": "default"
+  },
+  "_meta": {
+   "title": "Load CLIP"
+  }
+ },
+ "FKD:vae": {
+  "class_type": "VAELoader",
+  "inputs": {
+   "vae_name": "flux2-vae.safetensors"
+  },
+  "_meta": {
+   "title": "Load VAE"
+  }
+ },
+ "FKD:unet": {
+  "class_type": "UNETLoader",
+  "inputs": {
+   "unet_name": "flux-2-klein-9b-fp8.safetensors",
+   "weight_dtype": "default"
+  },
+  "_meta": {
+   "title": "Load Diffusion Model"
+  }
+ },
+ "FKD:samp": {
+  "class_type": "ModelSamplingAuraFlow",
+  "inputs": {
+   "shift": 3,
+   "model": [
+    "FKD:unet",
+    0
+   ]
+  },
+  "_meta": {
+   "title": "ModelSamplingAuraFlow"
+  }
+ },
+ "FKD:llm": {
+  "class_type": "llama_cpp_model_loader",
+  "inputs": {
+   "model": "Qwen3-VL-8B-Instruct-abliterated-v2.0.Q8_0.gguf",
+   "mmproj": "Qwen3-VL-8B-Instruct-abliterated-v2.0.mmproj-Q8_0.gguf",
+   "chat_handler": "Qwen3-VL-Thinking",
+   "n_ctx": 8192,
+   "vram_limit": -1,
+   "image_min_tokens": 0,
+   "image_max_tokens": 0
+  },
+  "_meta": {
+   "title": "Load VLM"
+  }
+ },
+ "FKD:params": {
+  "class_type": "llama_cpp_parameters",
+  "inputs": {
+   "max_tokens": 1024,
+   "top_k": 30,
+   "top_p": 0.9,
+   "min_p": 0.05,
+   "typical_p": 1,
+   "temperature": 0.8,
+   "repeat_penalty": 1,
+   "frequency_penalty": 0,
+   "presence_penalty": 1,
+   "mirostat_mode": 0,
+   "mirostat_eta": 0.1,
+   "mirostat_tau": 5,
+   "state_uid": -1
+  },
+  "_meta": {
+   "title": "VLM Parameters"
+  }
+ },
+ "FKD:vlm": {
+  "class_type": "llama_cpp_instruct_adv",
+  "inputs": {
+   "llama_model": [
+    "FKD:llm",
+    0
+   ],
+   "preset_prompt": "Prompt Style - Extreme Detailed",
+   "custom_prompt": "你是一位专业的AI图像生成提示词工程师。请详细描述这张图像主体、服装、动作、前景、中景、背景、构图、视觉引导、光影氛围等细节并创作出具有深度、氛围和艺术感或日常业余设备拍摄的图像提示词。\n\n要求：中文提示词，不用出现对图像水印的描述，不要出现无关的文字和符号，不需要总结，限制在800字以内",
+   "system_prompt": "",
+   "inference_mode": "one by one",
+   "max_frames": 24,
+   "max_size": 256,
+   "seed": 0,
+   "force_offload": false,
+   "save_states": false,
+   "parameters": [
+    "FKD:params",
+    0
+   ],
+   "images": [
+    "FKD:load",
+    0
+   ]
+  },
+  "_meta": {
+   "title": "Describe Image (VLM)"
+  }
+ },
+ "FKD:extra": {
+  "class_type": "CR Prompt Text",
+  "inputs": {
+   "prompt": ""
+  },
+  "_meta": {
+   "title": "Extra Prompt"
+  }
+ },
+ "FKD:concat": {
+  "class_type": "CR Text Concatenate",
+  "inputs": {
+   "text1": [
+    "FKD:vlm",
+    0
+   ],
+   "text2": [
+    "FKD:extra",
+    0
+   ],
+   "separator": ", "
+  },
+  "_meta": {
+   "title": "Merge Prompts"
+  }
+ },
+ "FKD:edit": {
+  "class_type": "PainterFluxImageEdit",
+  "inputs": {
+   "clip": [
+    "FKD:clip",
+    0
+   ],
+   "vae": [
+    "FKD:vae",
+    0
+   ],
+   "prompt": [
+    "FKD:concat",
+    0
+   ],
+   "image1": [
+    "FKD:depth",
+    0
+   ],
+   "image2": [
+    "FKD:load",
+    0
+   ],
+   "width": [
+    "FKD:size",
+    0
+   ],
+   "height": [
+    "FKD:size",
+    1
+   ]
+  },
+  "_meta": {
+   "title": "Painter Edit"
+  }
+ },
+ "FKD:ks": {
+  "class_type": "KSampler",
+  "inputs": {
+   "model": [
+    "FKD:samp",
+    0
+   ],
+   "seed": 0,
+   "steps": 4,
+   "cfg": 1,
+   "sampler_name": "euler",
+   "scheduler": "simple",
+   "positive": [
+    "FKD:edit",
+    0
+   ],
+   "negative": [
+    "FKD:edit",
+    1
+   ],
+   "latent_image": [
+    "FKD:edit",
+    2
+   ],
+   "denoise": 1
+  },
+  "_meta": {
+   "title": "KSampler"
+  }
+ },
+ "FKD:dec": {
+  "class_type": "VAEDecode",
+  "inputs": {
+   "samples": [
+    "FKD:ks",
+    0
+   ],
+   "vae": [
+    "FKD:vae",
+    0
+   ]
+  },
+  "_meta": {
+   "title": "VAE Decode"
+  }
+ },
+ "FKD:save": {
+  "class_type": "SaveImage",
+  "inputs": {
+   "images": [
+    "FKD:dec",
+    0
+   ],
+   "filename_prefix": "one-node-flux-2-klein/f2k"
+  },
+  "_meta": {
+   "title": "Save Image"
+  }
+ }
+}

@@ -1,0 +1,197 @@
+{
+ "FKY:clip": {
+  "class_type": "CLIPLoader",
+  "inputs": {
+   "clip_name": "qwen_3_8b_fp8mixed.safetensors",
+   "type": "flux2",
+   "device": "default"
+  },
+  "_meta": {
+   "title": "Load CLIP"
+  }
+ },
+ "FKY:vae": {
+  "class_type": "VAELoader",
+  "inputs": {
+   "vae_name": "flux2-vae.safetensors"
+  },
+  "_meta": {
+   "title": "Load VAE"
+  }
+ },
+ "FKY:unet": {
+  "class_type": "UNETLoader",
+  "inputs": {
+   "unet_name": "flux-2-klein-9b-fp8.safetensors",
+   "weight_dtype": "default"
+  },
+  "_meta": {
+   "title": "Load Diffusion Model"
+  }
+ },
+ "FKY:samp": {
+  "class_type": "ModelSamplingAuraFlow",
+  "inputs": {
+   "shift": 3,
+   "model": [
+    "FKY:unet",
+    0
+   ]
+  },
+  "_meta": {
+   "title": "ModelSamplingAuraFlow"
+  }
+ },
+ "FKY:content": {
+  "class_type": "LoadImage",
+  "inputs": {
+   "image": "placeholder.png"
+  },
+  "_meta": {
+   "title": "Content (keep subject/composition)"
+  }
+ },
+ "FKY:style": {
+  "class_type": "LoadImage",
+  "inputs": {
+   "image": "placeholder.png"
+  },
+  "_meta": {
+   "title": "Style (reference)"
+  }
+ },
+ "FKY:scaleContent": {
+  "class_type": "LayerUtility: ImageScaleByAspectRatio V2",
+  "inputs": {
+   "image": [
+    "FKY:content",
+    0
+   ],
+   "aspect_ratio": "original",
+   "proportional_width": 1,
+   "proportional_height": 1,
+   "fit": "crop",
+   "method": "lanczos",
+   "round_to_multiple": "8",
+   "scale_to_side": "longest",
+   "scale_to_length": 1280,
+   "background_color": "#000000"
+  },
+  "_meta": {
+   "title": "Scale Content"
+  }
+ },
+ "FKY:scaleStyle": {
+  "class_type": "LayerUtility: ImageScaleByAspectRatio V2",
+  "inputs": {
+   "image": [
+    "FKY:style",
+    0
+   ],
+   "aspect_ratio": "original",
+   "proportional_width": 1,
+   "proportional_height": 1,
+   "fit": "crop",
+   "method": "lanczos",
+   "round_to_multiple": "8",
+   "scale_to_side": "longest",
+   "scale_to_length": 1280,
+   "background_color": "#000000"
+  },
+  "_meta": {
+   "title": "Scale Style"
+  }
+ },
+ "FKY:edit": {
+  "class_type": "PainterFluxImageEdit",
+  "inputs": {
+   "clip": [
+    "FKY:clip",
+    0
+   ],
+   "vae": [
+    "FKY:vae",
+    0
+   ],
+   "prompt": "把图1的画面转换成图2的艺术风格：完整保留图1的主体、构图、人物姿态与所有元素内容，只改变绘画风格、笔触、材质质感与配色，使画面呈现图2的风格特征。",
+   "image1": [
+    "FKY:scaleContent",
+    0
+   ],
+   "image2": [
+    "FKY:scaleStyle",
+    0
+   ],
+   "width": [
+    "FKY:scaleContent",
+    3
+   ],
+   "height": [
+    "FKY:scaleContent",
+    4
+   ]
+  },
+  "_meta": {
+   "title": "Painter Edit (style transfer)"
+  }
+ },
+ "FKY:ks": {
+  "class_type": "KSampler",
+  "inputs": {
+   "model": [
+    "FKY:samp",
+    0
+   ],
+   "seed": 0,
+   "steps": 4,
+   "cfg": 1,
+   "sampler_name": "er_sde",
+   "scheduler": "simple",
+   "positive": [
+    "FKY:edit",
+    0
+   ],
+   "negative": [
+    "FKY:edit",
+    1
+   ],
+   "latent_image": [
+    "FKY:edit",
+    2
+   ],
+   "denoise": 1
+  },
+  "_meta": {
+   "title": "KSampler"
+  }
+ },
+ "FKY:dec": {
+  "class_type": "VAEDecode",
+  "inputs": {
+   "samples": [
+    "FKY:ks",
+    0
+   ],
+   "vae": [
+    "FKY:vae",
+    0
+   ]
+  },
+  "_meta": {
+   "title": "VAE Decode"
+  }
+ },
+ "FKY:save": {
+  "class_type": "SaveImage",
+  "inputs": {
+   "images": [
+    "FKY:dec",
+    0
+   ],
+   "filename_prefix": "one-node-flux-2-klein/f2k"
+  },
+  "_meta": {
+   "title": "Save Image"
+  }
+ }
+}
