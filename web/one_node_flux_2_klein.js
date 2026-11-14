@@ -14694,6 +14694,41 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
       };
       topBarRight.insertBefore(shutdownBtn, topBarRight.firstChild);
       topBarRight.insertBefore(restartBtn, topBarRight.firstChild);
+      function _fkToast(msg,isErr){
+        try{
+          var t=document.createElement("div");
+          t.textContent=msg;
+          t.style.cssText="position:fixed;left:50%;bottom:34px;transform:translateX(-50%);z-index:99999;padding:8px 14px;border-radius:8px;font-size:12px;max-width:80vw;box-shadow:0 4px 16px rgba(0,0,0,.28);transition:opacity .4s;opacity:1;color:#fff;background:"+(isErr?"#c0392b":"#2c3e50");
+          document.body.appendChild(t);
+          setTimeout(function(){ t.style.opacity="0"; setTimeout(function(){ if(t.parentNode) t.parentNode.removeChild(t); },450); },3000);
+        }catch(_e){}
+      }
+      const purgeBtn=mk("button",_svcBtnCss);
+      purgeBtn.innerHTML='<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="7" width="10" height="10" rx="2"/><path d="M9.5 3v4M14.5 3v4M9.5 17v4M14.5 17v4M3 9.5h4M3 14.5h4M17 9.5h4M17 14.5h4"/></svg>';
+      _setT(purgeBtn,"一键释放显存缓存（Shift+点击：连模型一起卸载，更彻底）");
+      purgeBtn.onclick=async function(e){
+        var full=!!(e&&(e.shiftKey||e.altKey));
+        if(full && !window.confirm("彻底释放：会卸载 ComfyUI 已加载的 Flux 模型，下次生图需重新加载（约 10-20 秒）。继续？")) return;
+        if(purgeBtn._busy) return; purgeBtn._busy=true; purgeBtn.disabled=true; purgeBtn.style.opacity=".5";
+        try{
+          var rr=await fetch("/flux_klein/purge_vram?mode="+(full?"full":"cache"),{method:"POST"});
+          if(!rr.ok) throw new Error("HTTP "+rr.status+(rr.status===405?"（后端还是旧代码，请点旁边的重启后端按钮）":""));
+          var d=await rr.json();
+          if(d.ok){
+            var bf=d.before||{}, af=d.after||{}, line="";
+            if(bf.used_mb!=null&&af.used_mb!=null) line="显存 "+bf.used_mb+" → "+af.used_mb+" MiB";
+            if(d.freed_mb!=null&&d.freed_mb>0) line+="，回收 "+d.freed_mb+" MiB";
+            else line+="，无多余缓存可释放";
+            var extra="";
+            if(d.ollama_freed&&d.ollama_freed.length){
+              extra=(d.ollama_ps_ok===false?"；已请求卸载对话模型 ":"；已卸载对话模型 ")+d.ollama_freed.join(", ");
+            }
+            _fkToast("已释放显存缓存"+(line?"｜"+line:"")+extra+(full?"（下次生图会重新加载模型）":""));
+          }else{ _fkToast("释放失败: "+(d.error||"unknown"),true); }
+        }catch(err){ _fkToast("释放失败: "+(err&&err.message?err.message:err),true); }
+        purgeBtn._busy=false; purgeBtn.disabled=false; purgeBtn.style.opacity="1";
+      };
+      topBarRight.insertBefore(purgeBtn, restartBtn);
 
       const chatPanel=mk("div",{position:"relative",flexShrink:"0",width:"320px",boxSizing:"border-box",background:"var(--fk-bg1)",border:"1px solid "+C.border,borderRadius:"10px",display:"none",flexDirection:"column",overflow:"hidden"});
       mainRow.appendChild(chatPanel);
