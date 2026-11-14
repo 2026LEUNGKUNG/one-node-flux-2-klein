@@ -3382,8 +3382,7 @@ const _paintSubSeg=_mkSubModeSeg("Mode",[{v:"sketch",t:"Sketch"},{v:"outpaint",t
         const _isLine=(_sub==="line");
         const wash=_sub==="wash";
         _paintActCol.style.display="none";
-        _paintRefRow.style.display=(!dep&&!wash)?"flex":"none";
-        if(!dep&&!wash&&_paintRefName){ try{ _paintRefSlot._restorePreview(_paintRefName); }catch(_e){} }
+        _paintRefRow.style.display="none";
         _depthPanel.style.display=dep?"flex":"none";
         if(typeof _linePreRow!=="undefined"&&_linePreRow) _linePreRow.style.display=_isLine?"flex":"none";
         if(typeof _depthHdr!=="undefined"&&_depthHdr) tx(_depthHdr,_isLine?"Line options":"Depth options");
@@ -3391,7 +3390,7 @@ const _paintSubSeg=_mkSubModeSeg("Mode",[{v:"sketch",t:"Sketch"},{v:"outpaint",t
         if(typeof _lineUpRow!=="undefined"&&_lineUpRow) _lineUpRow.style.display=(dep&&S.editUseOrigSize)?"flex":"none";
         _washRow.style.display=wash?"flex":"none";
         _washMaskIcon.style.display=wash?"flex":"none"; if(wash) _washMaskRefresh();
-        _washRefRow.style.display=wash?"flex":"none"; if(wash) _washRefRebuild();
+        _washRefRow.style.display=(!dep)?"flex":"none"; if(!dep) _washRefRebuild();
         _batchWrap.style.display=_canBatch()?"block":"none";
         _editResizeRow.style.display=(dep||wash)?"flex":"none";
         if(dep||wash) _editScaleApplyState();
@@ -12718,6 +12717,30 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
             delete prompt["FKI:204b"];
             delete prompt["FKI:205b"];
           }
+          // 重绘多参考图：在编辑器单张参考图链之后，再遍历 S.washRefs 每张链 ReferenceLatent 对(和洗图一致)。
+          {
+            let _iPosTail = _paintRefName ? "FKI:204b" : "FKI:204";
+            let _iNegTail = _paintRefName ? "FKI:205b" : "FKI:205";
+            if(Array.isArray(S.washRefs) && S.washRefs.length){
+              const _iRefVae = extVae || ["FKI:196",0];
+              let _in=0;
+              S.washRefs.forEach((rn)=>{
+                if(!rn) return; _in++;
+                const imgId="FKI:mref"+_in+"img", encId="FKI:mref"+_in+"enc", scId="FKI:mref"+_in+"sc", rpId="FKI:mref"+_in+"pos", rnId="FKI:mref"+_in+"neg";
+                prompt[imgId]={class_type:"LoadImage",inputs:{image:rn},_meta:{title:"Load Reference "+_in}};
+                prompt[encId]={class_type:"VAEEncode",inputs:{pixels:[imgId,0],vae:_iRefVae},_meta:{title:"VAE Encode Reference "+_in}};
+                if(S.downscaleRef){
+                  const mp=+(S.downscaleRefMP)>0?+(S.downscaleRefMP):1.0;
+                  prompt[scId]={class_type:"ImageScaleToTotalPixels",inputs:{image:[imgId,0],upscale_method:"lanczos",megapixels:mp,resolution_steps:1},_meta:{title:"Scale Reference "+_in}};
+                  prompt[encId].inputs.pixels=[scId,0];
+                }
+                prompt[rpId]={class_type:"ReferenceLatent",inputs:{conditioning:[_iPosTail,0],latent:[encId,0]},_meta:{title:"Reference Positive "+_in}};
+                prompt[rnId]={class_type:"ReferenceLatent",inputs:{conditioning:[_iNegTail,0],latent:[encId,0]},_meta:{title:"Reference Negative "+_in}};
+                _iPosTail=rpId; _iNegTail=rnId;
+              });
+              if(_in>0){ prompt["FKI:210"].inputs.positive=[_iPosTail,0]; prompt["FKI:210"].inputs.negative=[_iNegTail,0]; }
+            }
+          }
           // Resize source image + mask by longer side if enabled in inpaint bar
           const {w:_inpFW,h:_inpFH,resized:_inpResized}=_inpCalcDims();
           if(_inpResized){
@@ -12914,25 +12937,26 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
           set(WFO.loadImg,  "image",      _paintSlot.name||"example.png");
           // _opMaskName holds the white-on-black mask uploaded alongside the padded image
           set(WFO.loadMask, "image",      _opMaskName||"example_mask.png");
-          // 扩图共享参考图：把编辑器/共享槽同步来的参考图链进 ReferenceLatent 对，
-          // 重指 InpaintModelConditioning 的 positive/negative，喂给 FLUX.2。
-          if(_paintRefName){
-            let _opRefExists=true;
-            try{ const _rr=await fetch(api.apiURL("/view?filename="+encodeURIComponent(_paintRefName)+"&type=input&subfolder=&t="+Date.now()),{method:"GET",cache:"no-store"}); _opRefExists=_rr.ok; }catch(_e){ _opRefExists=false; }
-            if(_opRefExists){
-              const _opRefVae = extVae || ["FKO:196",0];
-              prompt["FKO:refimg"]={class_type:"LoadImage",inputs:{image:_paintRefName},_meta:{title:"Load Reference"}};
-              prompt["FKO:refvae"]={class_type:"VAEEncode",inputs:{pixels:["FKO:refimg",0],vae:_opRefVae},_meta:{title:"VAE Encode Reference"}};
+          // 扩图多参考图：遍历 S.washRefs，每张链 ReferenceLatent 对，
+          // 重指 InpaintModelConditioning 的 positive/negative，喂给 FLUX.2(和洗图一致)。
+          if(Array.isArray(S.washRefs) && S.washRefs.length){
+            const _opRefVae = extVae || ["FKO:196",0];
+            let _oPos=["FKO:6",0], _oNeg=["FKO:190",0], _on=0;
+            S.washRefs.forEach((rn)=>{
+              if(!rn) return; _on++;
+              const imgId="FKO:ref"+_on+"img", encId="FKO:ref"+_on+"vae", scId="FKO:ref"+_on+"sc", rpId="FKO:ref"+_on+"pos", rnId="FKO:ref"+_on+"neg";
+              prompt[imgId]={class_type:"LoadImage",inputs:{image:rn},_meta:{title:"Load Reference "+_on}};
+              prompt[encId]={class_type:"VAEEncode",inputs:{pixels:[imgId,0],vae:_opRefVae},_meta:{title:"VAE Encode Reference "+_on}};
               if(S.downscaleRef){
                 const mp=+(S.downscaleRefMP)>0?+(S.downscaleRefMP):1.0;
-                prompt["FKO:refScale"]={class_type:"ImageScaleToTotalPixels",inputs:{image:["FKO:refimg",0],upscale_method:"nearest-exact",megapixels:mp,resolution_steps:1},_meta:{title:"Scale Reference"}};
-                prompt["FKO:refvae"].inputs.pixels=["FKO:refScale",0];
+                prompt[scId]={class_type:"ImageScaleToTotalPixels",inputs:{image:[imgId,0],upscale_method:"nearest-exact",megapixels:mp,resolution_steps:1},_meta:{title:"Scale Reference "+_on}};
+                prompt[encId].inputs.pixels=[scId,0];
               }
-              prompt["FKO:refpos"]={class_type:"ReferenceLatent",inputs:{conditioning:["FKO:6",0],latent:["FKO:refvae",0]},_meta:{title:"Reference Positive"}};
-              prompt["FKO:refneg"]={class_type:"ReferenceLatent",inputs:{conditioning:["FKO:190",0],latent:["FKO:refvae",0]},_meta:{title:"Reference Negative"}};
-              prompt["FKO:210"].inputs.positive=["FKO:refpos",0];
-              prompt["FKO:210"].inputs.negative=["FKO:refneg",0];
-            }
+              prompt[rpId]={class_type:"ReferenceLatent",inputs:{conditioning:_oPos,latent:[encId,0]},_meta:{title:"Reference Positive "+_on}};
+              prompt[rnId]={class_type:"ReferenceLatent",inputs:{conditioning:_oNeg,latent:[encId,0]},_meta:{title:"Reference Negative "+_on}};
+              _oPos=[rpId,0]; _oNeg=[rnId,0];
+            });
+            if(_on>0){ prompt["FKO:210"].inputs.positive=_oPos; prompt["FKO:210"].inputs.negative=_oNeg; }
           }
           const seed=S.randomizeSeed?Math.floor(Math.random()*999999999999):S.seed;
           if(S.randomizeSeed){S.seed=seed;seedInp.setVal(seed);_advSeedInp.setVal(seed);_advSeedRefresh();persist();}
@@ -13312,20 +13336,25 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
                 set(WF.sampler,"negative",[negTail,0]);
               }
             }
-            // 草图共享参考图：把编辑器同步来的参考图链进 ReferenceLatent 对，喂给 FLUX.2。
-            if(isSketchMode && _paintRefName){
+            // 草图多参考图：遍历 S.washRefs，每张链 ReferenceLatent 对到 sampler(和洗图一致)。
+            if(isSketchMode && Array.isArray(S.washRefs) && S.washRefs.length){
               const _srefVae = extVae || [WF.vae,0];
-              prompt["FK:SKREF:img"]={class_type:"LoadImage",inputs:{image:_paintRefName},_meta:{title:"Load Reference"}};
-              prompt["FK:SKREF:enc"]={class_type:"VAEEncode",inputs:{pixels:["FK:SKREF:img",0],vae:_srefVae},_meta:{title:"VAE Encode Reference"}};
-              if(S.downscaleRef){
-                const mp=+(S.downscaleRefMP)>0?+(S.downscaleRefMP):1.0;
-                prompt["FK:SKREF:sc"]={class_type:"ImageScaleToTotalPixels",inputs:{image:["FK:SKREF:img",0],upscale_method:"nearest-exact",megapixels:mp,resolution_steps:1},_meta:{title:"Scale Reference"}};
-                prompt["FK:SKREF:enc"].inputs.pixels=["FK:SKREF:sc",0];
-              }
-              prompt["FK:SKREF:rp"]={class_type:"ReferenceLatent",inputs:{conditioning:[WF.refPos1,0],latent:["FK:SKREF:enc",0]},_meta:{title:"Reference Positive"}};
-              prompt["FK:SKREF:rn"]={class_type:"ReferenceLatent",inputs:{conditioning:[WF.refNeg1,0],latent:["FK:SKREF:enc",0]},_meta:{title:"Reference Negative"}};
-              set(WF.sampler,"positive",["FK:SKREF:rp",0]);
-              set(WF.sampler,"negative",["FK:SKREF:rn",0]);
+              let _sPos=WF.refPos1, _sNeg=WF.refNeg1, _sn=0;
+              S.washRefs.forEach((rn)=>{
+                if(!rn) return; _sn++;
+                const imgId="FK:SKREF"+_sn+":img", encId="FK:SKREF"+_sn+":enc", scId="FK:SKREF"+_sn+":sc", rpId="FK:SKREF"+_sn+":rp", rnId="FK:SKREF"+_sn+":rn";
+                prompt[imgId]={class_type:"LoadImage",inputs:{image:rn},_meta:{title:"Load Reference "+_sn}};
+                prompt[encId]={class_type:"VAEEncode",inputs:{pixels:[imgId,0],vae:_srefVae},_meta:{title:"VAE Encode Reference "+_sn}};
+                if(S.downscaleRef){
+                  const mp=+(S.downscaleRefMP)>0?+(S.downscaleRefMP):1.0;
+                  prompt[scId]={class_type:"ImageScaleToTotalPixels",inputs:{image:[imgId,0],upscale_method:"nearest-exact",megapixels:mp,resolution_steps:1},_meta:{title:"Scale Reference "+_sn}};
+                  prompt[encId].inputs.pixels=[scId,0];
+                }
+                prompt[rpId]={class_type:"ReferenceLatent",inputs:{conditioning:[_sPos,0],latent:[encId,0]},_meta:{title:"Reference Positive "+_sn}};
+                prompt[rnId]={class_type:"ReferenceLatent",inputs:{conditioning:[_sNeg,0],latent:[encId,0]},_meta:{title:"Reference Negative "+_sn}};
+                _sPos=rpId; _sNeg=rnId;
+              });
+              if(_sn>0){ set(WF.sampler,"positive",[_sPos,0]); set(WF.sampler,"negative",[_sNeg,0]); }
             }
             // Reference downscale toggle — applies to EDIT and SKETCH (both send
             // the input/canvas into the VAE encoder through this workflow).
