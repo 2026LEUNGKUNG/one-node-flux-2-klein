@@ -15127,10 +15127,14 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
       // wheel scroll (canvas swallows wheel events)
       chatPanel.addEventListener("wheel",function(e){
         if(!e.deltaY) return;
+        // 鼠标在输入框且它本身可滚时，直接手动滚输入框(并阻止原生)，
+        // 只有滚到顶/底边界才把滚动交给消息列表，避免输入框滚不动或被列表抢走。
         if(e.target===chatInput && chatInput.scrollHeight>chatInput.clientHeight+1){
-          var atTop=chatInput.scrollTop<=0&&e.deltaY<0;
-          var atBot=Math.abs(chatInput.scrollHeight-chatInput.clientHeight-chatInput.scrollTop)<=1&&e.deltaY>0;
-          if(!atTop&&!atBot) return;
+          var _before=chatInput.scrollTop;
+          var _maxS=chatInput.scrollHeight-chatInput.clientHeight;
+          var _next=Math.max(0,Math.min(_maxS,_before+e.deltaY));
+          e.preventDefault();
+          if(_next!==_before){ chatInput.scrollTop=_next; return; }
         }
         if(chatBody.scrollHeight<=chatBody.clientHeight+1) return;
         e.preventDefault(); chatBody.scrollTop+=e.deltaY;
