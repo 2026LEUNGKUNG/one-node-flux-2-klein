@@ -7068,13 +7068,13 @@ width:"34px",background:C.bg2,border:`1px solid ${C.border}`,borderRadius:"4px",
         backdropFilter:"blur(6px)",boxShadow:"0 4px 16px rgba(0,0,0,.4)",
       });
       const _refPanelLbl=mk("div",{
-        fontSize:"8px",fontWeight:"700",color:C.muted,
-        textTransform:"uppercase",letterSpacing:".07em",textAlign:"center",
+        fontSize:"10px",fontWeight:"700",color:C.text,
+        letterSpacing:".04em",textAlign:"center",
       });
       tx(_refPanelLbl,"Reference");
       const _refPanelHint=mk("div",{
-        fontSize:"7px",color:C.muted,textAlign:"center",opacity:".7",lineHeight:"1.3",
-        maxWidth:"88px",
+        fontSize:"9px",color:C.text,textAlign:"center",lineHeight:"1.35",
+        maxWidth:"120px",
       });
       tx(_refPanelHint,"Optional — guides the fill");
       const _refSlot=ImgSlot(true,(name)=>{
