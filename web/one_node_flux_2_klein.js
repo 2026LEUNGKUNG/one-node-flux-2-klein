@@ -3399,8 +3399,8 @@ const _paintSubSeg=_mkSubModeSeg("Mode",[{v:"sketch",t:"Sketch"},{v:"outpaint",t
         _washMaskIcon.style.display=dep?"none":"flex"; if(wash) _washMaskRefresh();
         _washRefRow.style.display=(!dep)?"flex":"none"; if(!dep) _washRefRebuild();
         _batchWrap.style.display=_canBatch()?"block":"none";
-        _editResizeRow.style.display=(dep||wash)?"flex":"none";
-        if(dep||wash) _editScaleApplyState();
+        _editResizeRow.style.display=(!dep&&_paintSegKey()!=="sketch")?"flex":"none";
+        if(_editResizeRow.style.display!=="none") _editScaleApplyState();
         if(!dep){ _depthPrevImg.style.display="none"; _depthSaveBtn.style.display="none"; }
         else if(_depthPrevImg._depthUrl){ _depthSaveBtn.style.display="block"; }
         _paintSubSeg._set(_paintSegKey());
@@ -12749,7 +12749,13 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
             }
           }
           // Resize source image + mask by longer side if enabled in inpaint bar
-          const {w:_inpFW,h:_inpFH,resized:_inpResized}=_inpCalcDims();
+          let {w:_inpFW,h:_inpFH,resized:_inpResized}=_inpCalcDims();
+          if(!_inpResized && !S.editUseOrigSize && (+S.editResizeLonger||0)>0 && _inpFW && _inpFH){
+            const _isc=(+S.editResizeLonger)/Math.max(_inpFW,_inpFH);
+            _inpFW=Math.max(16,Math.round(_inpFW*_isc/16)*16);
+            _inpFH=Math.max(16,Math.round(_inpFH*_isc/16)*16);
+            _inpResized=true;
+          }
           if(_inpResized){
             prompt["FKI:scaleInp"]={
               class_type:"ImageScale",
@@ -13003,7 +13009,13 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
           _applyAutoSave(WFO.save);
           _applyBatchRepeat(WFO.sampler,"latent_image"); // latent from InpaintModelConditioning
           // Resize padded image + mask by longer side if enabled (pre-scale path)
-          const {w:_opFW,h:_opFH,resized:_opResized}=_opCalcDims();
+          let {w:_opFW,h:_opFH,resized:_opResized}=_opCalcDims();
+          if(!_opResized && S.opScaleTiming!=="after" && !S.editUseOrigSize && (+S.editResizeLonger||0)>0 && _opFW && _opFH){
+            const _osc=(+S.editResizeLonger)/Math.max(_opFW,_opFH);
+            _opFW=Math.max(16,Math.round(_opFW*_osc/16)*16);
+            _opFH=Math.max(16,Math.round(_opFH*_osc/16)*16);
+            _opResized=true;
+          }
           if(_opResized){
             prompt["FKO:scaleImg"]={
               class_type:"ImageScale",
