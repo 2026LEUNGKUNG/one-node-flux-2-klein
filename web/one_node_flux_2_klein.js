@@ -12914,6 +12914,26 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
           set(WFO.loadImg,  "image",      _paintSlot.name||"example.png");
           // _opMaskName holds the white-on-black mask uploaded alongside the padded image
           set(WFO.loadMask, "image",      _opMaskName||"example_mask.png");
+          // 扩图共享参考图：把编辑器/共享槽同步来的参考图链进 ReferenceLatent 对，
+          // 重指 InpaintModelConditioning 的 positive/negative，喂给 FLUX.2。
+          if(_paintRefName){
+            let _opRefExists=true;
+            try{ const _rr=await fetch(api.apiURL("/view?filename="+encodeURIComponent(_paintRefName)+"&type=input&subfolder=&t="+Date.now()),{method:"GET",cache:"no-store"}); _opRefExists=_rr.ok; }catch(_e){ _opRefExists=false; }
+            if(_opRefExists){
+              const _opRefVae = extVae || ["FKO:196",0];
+              prompt["FKO:refimg"]={class_type:"LoadImage",inputs:{image:_paintRefName},_meta:{title:"Load Reference"}};
+              prompt["FKO:refvae"]={class_type:"VAEEncode",inputs:{pixels:["FKO:refimg",0],vae:_opRefVae},_meta:{title:"VAE Encode Reference"}};
+              if(S.downscaleRef){
+                const mp=+(S.downscaleRefMP)>0?+(S.downscaleRefMP):1.0;
+                prompt["FKO:refScale"]={class_type:"ImageScaleToTotalPixels",inputs:{image:["FKO:refimg",0],upscale_method:"nearest-exact",megapixels:mp,resolution_steps:1},_meta:{title:"Scale Reference"}};
+                prompt["FKO:refvae"].inputs.pixels=["FKO:refScale",0];
+              }
+              prompt["FKO:refpos"]={class_type:"ReferenceLatent",inputs:{conditioning:["FKO:6",0],latent:["FKO:refvae",0]},_meta:{title:"Reference Positive"}};
+              prompt["FKO:refneg"]={class_type:"ReferenceLatent",inputs:{conditioning:["FKO:190",0],latent:["FKO:refvae",0]},_meta:{title:"Reference Negative"}};
+              prompt["FKO:210"].inputs.positive=["FKO:refpos",0];
+              prompt["FKO:210"].inputs.negative=["FKO:refneg",0];
+            }
+          }
           const seed=S.randomizeSeed?Math.floor(Math.random()*999999999999):S.seed;
           if(S.randomizeSeed){S.seed=seed;seedInp.setVal(seed);_advSeedInp.setVal(seed);_advSeedRefresh();persist();}
           set(WFO.sampler,"seed",seed); _setAdv(WFO.sampler);
