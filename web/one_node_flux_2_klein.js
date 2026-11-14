@@ -3264,6 +3264,12 @@ app.registerExtension({
       tx(_paintSlotLbl,"Image");
       _paintDimsBadgeRow.append(_paintDimsLbl,_paintSnapLbl);
       _paintSlotCard.append(_paintSlot.el,_paintSlotLbl,_paintDimsBadgeRow);
+      // 共享参考图槽：与局部重绘编辑器右上角"参考图"绑定同一张(S.inpaintRefName)，双向同步。
+      const _paintRefRow=mk("div",{display:"none",flexDirection:"column",gap:"3px",alignItems:"center",flexShrink:"0"});_paintRefRow.classList.add("fk-imgcell");
+      const _paintRefSlot=ImgSlot(true,(name)=>{ _paintRefName=name||null; S.inpaintRefName=_paintRefName; persist(); try{ if(typeof _refSlot!=="undefined"&&_refSlot) _refSlot._restorePreview(_paintRefName); }catch(_e){} });
+      const _paintRefLbl=mk("div",{fontSize:"8px",fontWeight:"700",color:C.muted,textTransform:"uppercase",letterSpacing:".07em",textAlign:"center"});tx(_paintRefLbl,"Reference");
+      _paintRefRow.append(_paintRefSlot.el,_paintRefLbl);
+      if(_paintRefName){ try{ _paintRefSlot._restorePreview(_paintRefName); }catch(_e){} }
       // Wash: draw-mask icon overlaid on the input image slot (top-left), shown only in Wash.
       const _washMaskIcon=mk("button",{position:"absolute",bottom:"4px",right:"4px",width:"20px",height:"20px",borderRadius:"6px",background:"rgba(255,255,255,.92)",border:"1px solid "+C.border,color:"#4a4a4a",cursor:"pointer",display:"none",alignItems:"center",justifyContent:"center",padding:"0",zIndex:"5",lineHeight:"0",transition:"border-color .15s,color .15s,background .15s"});
       _washMaskIcon.innerHTML='<svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>';
@@ -3376,6 +3382,8 @@ const _paintSubSeg=_mkSubModeSeg("Mode",[{v:"sketch",t:"Sketch"},{v:"outpaint",t
         const _isLine=(_sub==="line");
         const wash=_sub==="wash";
         _paintActCol.style.display="none";
+        _paintRefRow.style.display=(!dep&&!wash)?"flex":"none";
+        if(!dep&&!wash&&_paintRefName){ try{ _paintRefSlot._restorePreview(_paintRefName); }catch(_e){} }
         _depthPanel.style.display=dep?"flex":"none";
         if(typeof _linePreRow!=="undefined"&&_linePreRow) _linePreRow.style.display=_isLine?"flex":"none";
         if(typeof _depthHdr!=="undefined"&&_depthHdr) tx(_depthHdr,_isLine?"Line options":"Depth options");
@@ -3438,7 +3446,7 @@ const _paintSubSeg=_mkSubModeSeg("Mode",[{v:"sketch",t:"Sketch"},{v:"outpaint",t
       const _rpOrig=_paintSlot._restorePreview;
       _paintSlot._restorePreview=(nm)=>{ _rpOrig(nm); _paintRefreshGate(); };
       _paintRefreshGate();
-      _paintTopRow.append(_paintSlotCard,_paintActCol,_washRefRow);
+      _paintTopRow.append(_paintSlotCard,_paintActCol,_paintRefRow,_washRefRow);
       // Paint size — always from image (fixed). No dropdown, no label.
       const _paintResDD={value:"Custom…",updateItems:()=>{},set:()=>{}};
       const _paintCustomRow=mk("div",{display:"none"});
@@ -7084,6 +7092,7 @@ width:"34px",background:C.bg2,border:`1px solid ${C.border}`,borderRadius:"4px",
       const _refSlot=ImgSlot(true,(name)=>{
         _paintRefName=name||null;
         S.inpaintRefName=_paintRefName;persist();
+        try{ if(typeof _paintRefSlot!=="undefined"&&_paintRefSlot) _paintRefSlot._restorePreview(_paintRefName); }catch(_e){}
       },null);
       // Compact the slot for the floating panel
       try{ _refSlot.el.style.width="80px"; _refSlot.el.style.height="80px"; }catch(e){}
@@ -13259,6 +13268,21 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
                 set(WF.sampler,"positive",[posTail,0]);
                 set(WF.sampler,"negative",[negTail,0]);
               }
+            }
+            // 草图共享参考图：把编辑器同步来的参考图链进 ReferenceLatent 对，喂给 FLUX.2。
+            if(isSketchMode && _paintRefName){
+              const _srefVae = extVae || [WF.vae,0];
+              prompt["FK:SKREF:img"]={class_type:"LoadImage",inputs:{image:_paintRefName},_meta:{title:"Load Reference"}};
+              prompt["FK:SKREF:enc"]={class_type:"VAEEncode",inputs:{pixels:["FK:SKREF:img",0],vae:_srefVae},_meta:{title:"VAE Encode Reference"}};
+              if(S.downscaleRef){
+                const mp=+(S.downscaleRefMP)>0?+(S.downscaleRefMP):1.0;
+                prompt["FK:SKREF:sc"]={class_type:"ImageScaleToTotalPixels",inputs:{image:["FK:SKREF:img",0],upscale_method:"nearest-exact",megapixels:mp,resolution_steps:1},_meta:{title:"Scale Reference"}};
+                prompt["FK:SKREF:enc"].inputs.pixels=["FK:SKREF:sc",0];
+              }
+              prompt["FK:SKREF:rp"]={class_type:"ReferenceLatent",inputs:{conditioning:[WF.refPos1,0],latent:["FK:SKREF:enc",0]},_meta:{title:"Reference Positive"}};
+              prompt["FK:SKREF:rn"]={class_type:"ReferenceLatent",inputs:{conditioning:[WF.refNeg1,0],latent:["FK:SKREF:enc",0]},_meta:{title:"Reference Negative"}};
+              set(WF.sampler,"positive",["FK:SKREF:rp",0]);
+              set(WF.sampler,"negative",["FK:SKREF:rn",0]);
             }
             // Reference downscale toggle — applies to EDIT and SKETCH (both send
             // the input/canvas into the VAE encoder through this workflow).
