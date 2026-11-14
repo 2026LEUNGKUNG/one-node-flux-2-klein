@@ -11033,7 +11033,7 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
         // ── Tabs mode (original format) ─────────────────────────────────────
         _inspireShowFullBtn.style.display="";
         const tabs=def.tabs||[];
-        const tabRow=mk("div",{display:"flex",gap:"4px",marginBottom:"8px",flexShrink:"0"});
+        const tabRow=mk("div",{display:"flex",flexWrap:"wrap",gap:"4px",marginBottom:"8px",flexShrink:"0"});
         const showTabs=tabs.length>1;
         tabRow.style.display=showTabs?"flex":"none";
         const pages=tabs.map(({items},i)=>{
@@ -12493,7 +12493,7 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
           for(const _wk in prompt) delete prompt[_wk];
           const _wImg=(_paintSlot.name||"example.png");
           const _wD={w:_paintDimsW,h:_paintDimsH};
-          const _wRL=(S.editUseOrigSize&&_wD.w&&_wD.h)?Math.max(_wD.w,_wD.h):Math.max(0,(+S.editResizeLonger||1280));
+          const _wRL=(_wD.w&&_wD.h)?Math.max(_wD.w,_wD.h):Math.max(0,(+S.editResizeLonger||1280));
           prompt["FKW:load"]={class_type:"LoadImage",inputs:{image:_wImg},_meta:{title:"Input Image"}};
           prompt["FKW:scale"]={class_type:"LayerUtility: ImageScaleByAspectRatio V2",inputs:{image:["FKW:load",0],aspect_ratio:"original",proportional_width:1,proportional_height:1,fit:"crop",method:"lanczos",round_to_multiple:"16",scale_to_side:(_wRL>0?"longest":"None"),scale_to_length:(_wRL>0?_wRL:8),background_color:"#000000"},_meta:{title:"Scale (longer side)"}};
           prompt["FKW:unet"]={class_type:"UNETLoader",inputs:{unet_name:S.model||"flux-2-klein-9b-fp8.safetensors",weight_dtype:"default"},_meta:{title:"UNet"}};
