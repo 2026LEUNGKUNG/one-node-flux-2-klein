@@ -6957,7 +6957,7 @@ width:"34px",background:C.bg2,border:`1px solid ${C.border}`,borderRadius:"4px",
       // original pixels are pasted back outside the mask, so untouched areas stay clean.
       // inpSharpen 现在直接是 USM 强度 alpha（0..1.5，精确到 0.01，可手动输入）。
       // 旧版本存的是 0..100 百分比，>1.5 视为旧语义，重置为温和默认 0.3。
-      if(S.inpSharpen===undefined || +S.inpSharpen>1.5) S.inpSharpen=0.3;
+      if(S.inpSharpen===undefined || +S.inpSharpen>1.5) S.inpSharpen=0.1;
       S.inpSharpen=Math.max(0,Math.min(1.5,+S.inpSharpen||0));
       const _inpSharpRow=mk("div",{
         display:"flex",alignItems:"center",gap:"6px",
@@ -14828,7 +14828,7 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
       const chatAttachChip=mk("div",{display:"none",flexWrap:"wrap",gap:"6px",alignSelf:"stretch",background:"transparent",border:"none",padding:"0",marginBottom:"4px"});
 
       const chatBox=mk("div",{border:"1px solid "+C.border,borderRadius:"8px",background:"var(--fk-bg2)",padding:"10px 11px 8px",display:"flex",flexDirection:"column",gap:"7px",transition:"border-color .15s"});
-      const chatInput=mk("textarea",{resize:"none",background:"transparent",border:"none",fontSize:"11px",color:C.text,fontFamily:"inherit",lineHeight:"1.5",maxHeight:"120px",minHeight:"26px",width:"100%",boxSizing:"border-box",outline:"none",padding:"2px 2px"});
+      const chatInput=mk("textarea",{resize:"none",background:"transparent",border:"none",fontSize:"11px",color:C.text,fontFamily:"inherit",lineHeight:"1.5",maxHeight:"120px",minHeight:"26px",width:"100%",boxSizing:"border-box",outline:"none",padding:"2px 2px",overflowY:"auto",overflowX:"hidden"});
       chatInput.placeholder="开始你的创作，或让 AI 帮你写 / 改提示词…";
       const chatBottomRow=mk("div",{display:"flex",alignItems:"center",gap:"6px"});
       const chatPlus=mk("button",{background:"transparent",border:"none",borderRadius:"8px",width:"28px",height:"28px",cursor:"pointer",color:C.muted,display:"flex",alignItems:"center",justifyContent:"center",flexShrink:"0",transition:"background .12s, color .12s"});
@@ -14937,14 +14937,18 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
         bubble.textContent=text;
         var _ia = imgArr ? (Array.isArray(imgArr)?imgArr:[imgArr]) : []; _ia.forEach(function(_b){ var _thumb=mk("img",{width:"64px",height:"64px",objectFit:"cover",borderRadius:"6px",border:"1px solid "+C.border,margin:"0 0 4px auto",cursor:"pointer",flexShrink:"0",display:"block"}); _thumb.src="data:image/png;base64,"+_b; _setT(_thumb,"点击查看大图"); _thumb.onclick=function(){ try{ window.open(_thumb.src,"_blank"); }catch(e){} }; wrap.appendChild(_thumb); });
         wrap.appendChild(bubble);
-        if(role==="ai"){ _chatAddActions(wrap,bubble); }
+        if(role==="ai"||role==="user"){ _chatAddActions(wrap,bubble,_ia,role); }
         chatBody.appendChild(wrap);
         chatBody.scrollTop=chatBody.scrollHeight;
         return bubble;
       }
       function _chatIconBtn(svg,title,fn){var b=mk("button",{background:"transparent",border:"none",borderRadius:"6px",width:"26px",height:"26px",cursor:"pointer",color:C.dim,display:"flex",alignItems:"center",justifyContent:"center",padding:"0",transition:"background .12s, color .12s"});b.innerHTML=svg;_setT(b,title);b.onmouseenter=function(){b.style.color=C.text;b.style.background="var(--fk-bg2)";};b.onmouseleave=function(){b.style.color=C.dim;b.style.background="transparent";};b.onclick=fn;return b;}
-      function _chatAddActions(wrap,bubble){
+      function _chatB64ToBlob(b64){ var bin=atob(b64); var len=bin.length; var arr=new Uint8Array(len); for(var i=0;i<len;i++){arr[i]=bin.charCodeAt(i);} return new Blob([arr],{type:"image/png"}); }
+      function _chatCopyImg(b64){ try{ var blob=_chatB64ToBlob(b64); if(navigator.clipboard&&window.ClipboardItem){ navigator.clipboard.write([new ClipboardItem({"image/png":blob})]); } }catch(e){} }
+      function _chatDownloadImg(b64,ii){ try{ var a=document.createElement("a"); a.href="data:image/png;base64,"+b64; a.download="fk_chat_"+(ii||0)+".png"; document.body.appendChild(a); a.click(); a.remove(); }catch(e){} }
+      function _chatAddActions(wrap,bubble,imgs,role){
         var row=mk("div",{display:"flex",gap:"2px",marginTop:"6px",marginLeft:"2px"});
+        if(imgs&&imgs.length){ imgs.forEach(function(_b,_i){ row.append(_chatIconBtn('<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="11" height="11" rx="2.5"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>',"复制图片",function(){_chatCopyImg(_b);}), _chatIconBtn('<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5"/><path d="M5 21h14"/></svg>',"下载图片",function(){_chatDownloadImg(_b,_i);})); }); }
         var sCopy='<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="11" height="11" rx="2.5"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>';
         var sQuote='<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M7 7h4v4c0 3-1.5 4.5-4 5v-2c1.2-.4 1.8-1 1.9-2H7zm8 0h4v4c0 3-1.5 4.5-4 5v-2c1.2-.4 1.8-1 1.9-2H15z"/></svg>';
         var sEdit='<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L18 10l-4-4L4 16z"/><path d="M14 6l4 4"/></svg>';
