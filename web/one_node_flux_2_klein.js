@@ -7080,12 +7080,12 @@ width:"34px",background:C.bg2,border:`1px solid ${C.border}`,borderRadius:"4px",
         backdropFilter:"blur(6px)",boxShadow:"0 4px 16px rgba(0,0,0,.4)",
       });
       const _refPanelLbl=mk("div",{
-        fontSize:"10px",fontWeight:"700",color:C.text,
+        fontSize:"10px",fontWeight:"700",color:"rgba(245,247,250,.96)",
         letterSpacing:".04em",textAlign:"center",
       });
       tx(_refPanelLbl,"Reference");
       const _refPanelHint=mk("div",{
-        fontSize:"9px",color:C.text,textAlign:"center",lineHeight:"1.35",
+        fontSize:"9px",color:"rgba(214,218,226,.9)",textAlign:"center",lineHeight:"1.35",
         maxWidth:"120px",
       });
       tx(_refPanelHint,"Optional — guides the fill");
