@@ -44,7 +44,11 @@ log('port released, launching python directly')
 
 py = os.path.join(root, 'python_embeded', 'python.exe')
 args = [py, '-s', os.path.join('ComfyUI', 'main.py'), '--windows-standalone-build']
-DETACHED = 0x00000008 | 0x00000200
+# Use CREATE_NO_WINDOW (not DETACHED_PROCESS) so child console processes
+# (nvidia-smi, llama-server, ...) inherit a hidden console instead of Windows
+# spawning a visible window for each one. DETACHED_PROCESS has no console at
+# all, which makes Windows create a new visible console for any console child.
+DETACHED = 0x08000000 | 0x00000200  # CREATE_NO_WINDOW | CREATE_NEW_PROCESS_GROUP
 try:
     proc = subprocess.Popen(args, cwd=root, creationflags=DETACHED, close_fds=True,
         stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
