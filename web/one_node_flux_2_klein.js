@@ -14830,7 +14830,7 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
       const chatBox=mk("div",{border:"1px solid "+C.border,borderRadius:"8px",background:"var(--fk-bg2)",padding:"10px 11px 8px",display:"flex",flexDirection:"column",gap:"7px",transition:"border-color .15s"});
       const chatInput=mk("textarea",{resize:"none",background:"transparent",border:"none",fontSize:"11px",color:C.text,fontFamily:"inherit",lineHeight:"1.5",maxHeight:"120px",minHeight:"26px",width:"100%",boxSizing:"border-box",outline:"none",padding:"2px 2px",overflowY:"auto",overflowX:"hidden"});
       chatInput.placeholder="开始你的创作，或让 AI 帮你写 / 改提示词…";
-      function _chatGrow(){ if(!chatInput) return; chatInput.style.height="auto"; var sh=chatInput.scrollHeight; chatInput.style.height=Math.min(120,Math.max(26,sh))+"px"; chatInput.style.overflowY=(sh>120)?"auto":"hidden"; }
+      function _chatGrow(){ if(!chatInput) return; chatInput.style.height="auto"; var sh=chatInput.scrollHeight; chatInput.style.height=Math.min(120,Math.max(26,sh))+"px"; chatInput.style.overflowY="auto"; }
       const chatBottomRow=mk("div",{display:"flex",alignItems:"center",gap:"6px"});
       const chatPlus=mk("button",{background:"transparent",border:"none",borderRadius:"8px",width:"28px",height:"28px",cursor:"pointer",color:C.muted,display:"flex",alignItems:"center",justifyContent:"center",flexShrink:"0",transition:"background .12s, color .12s"});
       chatPlus.innerHTML='<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>';
