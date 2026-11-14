@@ -2322,7 +2322,7 @@ app.registerExtension({
           if((oy==="auto"||oy==="scroll")&&el.scrollHeight>el.clientHeight+1){
             const atTop=el.scrollTop<=0&&e.deltaY<0;
             const atBot=Math.abs(el.scrollHeight-el.clientHeight-el.scrollTop)<=1&&e.deltaY>0;
-            if(!atTop&&!atBot) return; // inner element will scroll
+            if(!((atTop&&e.deltaY<0)||(atBot&&e.deltaY>0))) return; // inner element will scroll
           }
           el=el.parentElement;
         }
@@ -14830,6 +14830,7 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
       const chatBox=mk("div",{border:"1px solid "+C.border,borderRadius:"8px",background:"var(--fk-bg2)",padding:"10px 11px 8px",display:"flex",flexDirection:"column",gap:"7px",transition:"border-color .15s"});
       const chatInput=mk("textarea",{resize:"none",background:"transparent",border:"none",fontSize:"11px",color:C.text,fontFamily:"inherit",lineHeight:"1.5",maxHeight:"120px",minHeight:"26px",width:"100%",boxSizing:"border-box",outline:"none",padding:"2px 2px",overflowY:"auto",overflowX:"hidden"});
       chatInput.placeholder="开始你的创作，或让 AI 帮你写 / 改提示词…";
+      function _chatGrow(){ if(!chatInput) return; chatInput.style.height="auto"; var sh=chatInput.scrollHeight; chatInput.style.height=Math.min(120,Math.max(26,sh))+"px"; chatInput.style.overflowY=(sh>120)?"auto":"hidden"; }
       const chatBottomRow=mk("div",{display:"flex",alignItems:"center",gap:"6px"});
       const chatPlus=mk("button",{background:"transparent",border:"none",borderRadius:"8px",width:"28px",height:"28px",cursor:"pointer",color:C.muted,display:"flex",alignItems:"center",justifyContent:"center",flexShrink:"0",transition:"background .12s, color .12s"});
       chatPlus.innerHTML='<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>';
@@ -14879,7 +14880,7 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
           im.src=url;
         } else if(/\.(txt|md|json|csv|tsv|log|py|js|html|xml|ini|conf|yaml|yml)$/i.test(file.name||"") || (file.type||"").indexOf("text")===0 || (file.type||"").indexOf("json")>=0){
           var rd=new FileReader();
-          rd.onload=function(){ var t=String(rd.result||""); if(t.length>4000) t=t.slice(0,4000)+"…(已截断)"; chatInput.value=(chatInput.value?chatInput.value+"\n":"")+t; chatInput.focus(); };
+          rd.onload=function(){ var t=String(rd.result||""); if(t.length>4000) t=t.slice(0,4000)+"…(已截断)"; chatInput.value=(chatInput.value?chatInput.value+"\n":"")+t; _chatGrow(); chatInput.focus(); };
           rd.readAsText(file);
         } else {
           _chatMsg("note","暂不支持该文件类型:"+file.name);
@@ -14894,10 +14895,11 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
         if(dt.files && dt.files.length){ for(var i=0;i<dt.files.length;i++){ _chatHandleFile(dt.files[i]); } return; }
         var u=dt.getData("text/uri-list")||dt.getData("text/plain")||"";
         if(u && /\.(png|jpe?g|webp|gif|bmp)($|\?)/i.test(u)){ var im=new Image(); im.crossOrigin="anonymous"; im.onload=function(){ var b=_chatImgToB64(im); if(b){_chatSetAttach(b);} }; im.src=u; }
-        else if(u){ chatInput.value=(chatInput.value?chatInput.value+"\n":"")+u; chatInput.focus(); }
+        else if(u){ chatInput.value=(chatInput.value?chatInput.value+"\n":"")+u; _chatGrow(); chatInput.focus(); }
       });
       chatInput.addEventListener("focus",function(){ chatBox.style.borderColor=C.borderH; });
       chatInput.addEventListener("blur",function(){ chatBox.style.borderColor=C.border; });
+      chatInput.addEventListener("input",_chatGrow);
 
       // ── helpers ────────────────────────────────────────────────────────────
       function _chatRenderAttach(){
@@ -14955,7 +14957,7 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
         var sUse='<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l4 4L19 6"/></svg>';
         row.append(
           _chatIconBtn(sCopy,"复制",function(){var t=bubble.textContent||"";if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(t);}else{var ta=document.createElement("textarea");ta.value=t;document.body.appendChild(ta);ta.select();try{document.execCommand("copy");}catch(e){}ta.remove();}}),
-          _chatIconBtn(sQuote,"引用",function(){var t=bubble.textContent||"";chatInput.value=(chatInput.value?chatInput.value+"\n":"")+"> "+t+"\n";chatInput.focus();}),
+          _chatIconBtn(sQuote,"引用",function(){var t=bubble.textContent||"";chatInput.value=(chatInput.value?chatInput.value+"\n":"")+"> "+t+"\n";_chatGrow();chatInput.focus();}),
           _chatIconBtn(sUse,"填入提示词",function(){var t=bubble.textContent||"";_chatApplyToPrompt(t);}),
           _chatIconBtn(sEdit,"改写",function(){var t=bubble.textContent||"";_chatSend("请把下面这段提示词改写得更丰富、更利于高质量出图，补充细节/光线/风格，用中文输出，只输出提示词本身：\n\n"+t,null);})
         );
@@ -15071,7 +15073,7 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
 
       chatPlus.onclick=function(){ var img=_chatCurrentImageB64(); if(img){ _chatSetAttach(img); } else { _chatMsg("note","预览区暂无图片。可直接在输入框粘贴(Ctrl+V)一张图。"); } };
       chatInput.addEventListener("paste",function(e){ var cd=e.clipboardData||window.clipboardData; if(!cd) return; var items=cd.items||[]; for(var i=0;i<items.length;i++){ if(items[i].type&&items[i].type.indexOf("image")===0){ var file=items[i].getAsFile(); if(!file) continue; var url=URL.createObjectURL(file); var im=new Image(); im.onload=function(){var b=_chatImgToB64(im);if(b){_chatSetAttach(b);}URL.revokeObjectURL(url);}; im.onerror=function(){URL.revokeObjectURL(url);}; im.src=url; e.preventDefault(); } } });
-      chatSend.onclick=function(){ var v=chatInput.value; var imgs=_chatAttachList.slice(); chatInput.value=""; _chatClearAttach(); _chatSend(v,imgs); };
+      chatSend.onclick=function(){ var v=chatInput.value; var imgs=_chatAttachList.slice(); chatInput.value=""; _chatGrow(); _chatClearAttach(); _chatSend(v,imgs); };
       chatInput.addEventListener("keydown",function(e){ if(e.key==="Enter"&&!e.shiftKey){ e.preventDefault(); var v=chatInput.value; var imgs=_chatAttachList.slice(); chatInput.value=""; _chatClearAttach(); _chatSend(v,imgs); } });
       chatBtn.onclick=function(){ var open=chatPanel.style.display==="flex"; if(open){ chatPanel.style.display="none"; } else { chatPanel.style.display="flex"; chatSessMenu.style.display="none"; _chatRenderThread(); if(!_chatReady) _chatEnsureModel(); } };
       document.addEventListener("mousedown",function(e){ if(chatSessMenu.style.display==="flex" && !chatSessMenu.contains(e.target) && !chatSessBtn.contains(e.target)) chatSessMenu.style.display="none"; });
