@@ -14840,7 +14840,26 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
       chatModelSel.style.flex="1";
       const chatSend=mk("button",{background:C.lime,border:"none",borderRadius:"50%",width:"32px",height:"32px",cursor:"pointer",color:"#111",display:"flex",alignItems:"center",justifyContent:"center",flexShrink:"0",marginLeft:"auto",transition:"opacity .15s"});
       chatSend.innerHTML='<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg>';
-      chatBottomRow.append(chatPlus,chatModelSel,chatSend);
+            const chatFree=mk("button",{background:"transparent",border:"none",borderRadius:"8px",width:"28px",height:"28px",cursor:"pointer",color:C.muted,display:"flex",alignItems:"center",justifyContent:"center",flexShrink:"0",transition:"background .12s, color .12s"});
+      chatFree.innerHTML='<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 4 13.5h6L9 22l10-12.5h-6L13 2z"/></svg>';
+      _setT(chatFree,"释放对话模型显存（生图提速，下次对话自动重载）");
+      chatFree.onmouseenter=function(){chatFree.style.background="var(--fk-bg3)";chatFree.style.color=C.text;};
+      chatFree.onmouseleave=function(){chatFree.style.background="transparent";chatFree.style.color=C.muted;};
+      chatFree.onclick=async function(){
+        if(chatFree._busy) return; chatFree._busy=true;
+        _chatModelTag("正在释放对话显存…");
+        try{
+          var rr=await fetch("/flux_klein/free_vram",{method:"POST"});
+          var d=await rr.json();
+          if(d.ok){
+            _chatReady=false;
+            var names=(d.freed&&d.freed.length)?d.freed.join(", "):"无加载中的模型";
+            _chatModelTag("显存已释放（"+names+"），下次对话自动重载");
+          }else{ _chatModelTag("释放失败:"+(d.error||"unknown")); }
+        }catch(e){ _chatModelTag("释放失败:"+(e&&e.message?e.message:e)); }
+        chatFree._busy=false;
+      };
+      chatBottomRow.append(chatPlus,chatModelSel,chatFree,chatSend);
       chatBox.append(chatAttachChip,chatInput,chatBottomRow);
       chatInputArea.append(chatBox);
 
