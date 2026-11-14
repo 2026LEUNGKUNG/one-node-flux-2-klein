@@ -14853,7 +14853,7 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
         _chatAttachList.forEach(function(b64,idx){
           var cell=mk("div",{position:"relative",width:"44px",height:"44px",flexShrink:"0"});
           var img=mk("img",{width:"44px",height:"44px",objectFit:"cover",borderRadius:"6px",border:"1px solid "+C.border,display:"block"});
-          img.src="data:image/png;base64,"+b64;
+          img.src="data:image/jpeg;base64,"+b64;
           var x=mk("div",{position:"absolute",top:"-5px",right:"-5px",width:"16px",height:"16px",borderRadius:"50%",background:"rgba(0,0,0,.72)",color:"#fff",fontSize:"11px",lineHeight:"16px",textAlign:"center",cursor:"pointer",border:"1px solid "+C.border});
           x.textContent="✕"; _setT(x,"移除这张图");
           x.onclick=function(ev){ ev.stopPropagation(); _chatAttachList.splice(idx,1); _chatRenderAttach(); };
@@ -14866,7 +14866,7 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
       function _chatImgToB64(img){
         var w=img.naturalWidth||img.width, h=img.naturalHeight||img.height; if(!w||!h) return null;
         var sc=Math.min(1,512/Math.max(w,h)); var c=document.createElement("canvas"); c.width=Math.round(w*sc); c.height=Math.round(h*sc);
-        c.getContext("2d").drawImage(img,0,0,c.width,c.height); var url=c.toDataURL("image/png"); return url.indexOf(",")>=0?url.split(",")[1]:null;
+        c.getContext("2d").drawImage(img,0,0,c.width,c.height); var url=c.toDataURL("image/jpeg",0.85); return url.indexOf(",")>=0?url.split(",")[1]:null;
       }
       function _chatCurrentImageB64(){ try{ if(!finalImg||!finalImg.src||finalImg.naturalWidth===0) return null; if(finalImg.style.display==="none") return null; return _chatImgToB64(finalImg); }catch(e){ return null; } }
 
@@ -14936,10 +14936,33 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
       function _chatModelTag(t){ if(chatModelTag) tx(chatModelTag,t); }
       chatModelSel.onchange=function(){ if(chatModelSel.value){ _chatModel=chatModelSel.value; _chatModelTag("已就绪:"+_chatModel); } };
 
-      async function _chatCall(messages){
-        var payload={model:_chatModel,messages:messages,stream:false};
+      async function _chatCall(messages,onDelta){
+        var arr=messages||[], last=arr.length-1;
+        var clean=arr.map(function(m,i){
+          var o={role:m.role||"user",content:m.content||""};
+          if(i===last && m.images && m.images.length) o.images=m.images;
+          return o;
+        });
+        var payload={model:_chatModel,messages:clean,stream:!!onDelta};
         var r=await fetch("/flux_klein/chat",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});
-        var data=await r.json(); if(data.error) throw new Error(data.error); return data.reply||"";
+        if(!r.ok){ var ej=await r.json().catch(function(){return {};}); throw new Error(ej.error||("HTTP "+r.status)); }
+        if(!onDelta){ var data=await r.json(); if(data.error) throw new Error(data.error); return data.reply||""; }
+        var reader=r.body.getReader(), dec=new TextDecoder(), buf="";
+        var full="";
+        while(true){
+          var step=await reader.read(); if(step.done) break;
+          buf+=dec.decode(step.value,{stream:true});
+          var lines=buf.split(String.fromCharCode(10)); buf=lines.pop()||"";
+          for(var i=0;i<lines.length;i++){
+            var ln=lines[i].replace(/\r$/,"").trim(); if(!ln) continue;
+            var o; try{ o=JSON.parse(ln); }catch(_e2){ continue; }
+            if(o.error) throw new Error(o.error);
+            var msg=o.message||{};
+            var c=msg.content||"";
+            if(c){ full+=c; if(onDelta) onDelta(full); }
+          }
+        }
+        return full;
       }
 
       async function _chatSend(text,imageB64,shown){
@@ -14955,12 +14978,15 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
         _chatMsg("user", userMsg._shown, userMsg._imgs);
         _chatBusy=true; chatSend.style.opacity="0.5";
         var thinking=_chatMsg("ai","思考中…");
+        var _t0=Date.now(), _hasOut=false;
+        var _tick=setInterval(function(){ if(_hasOut) return; thinking.textContent="思考中… "+Math.floor((Date.now()-_t0)/1000)+"s"; },1000);
         try{
-          var reply=await _chatCall(msgs);
+          var reply=await _chatCall(msgs, function(partial){ _hasOut=true; thinking.textContent=partial; chatBody.scrollTop=chatBody.scrollHeight; });
           thinking.textContent=reply||"(空回复)";
           sess.history.push(userMsg); sess.history.push({role:"assistant",content:reply});
           if(sess.history.length>16) sess.history=sess.history.slice(-16);
         }catch(e){ thinking.textContent="出错了:"+e.message; }
+        clearInterval(_tick);
         _chatBusy=false; chatSend.style.opacity="1";
         chatBody.scrollTop=chatBody.scrollHeight;
       }
