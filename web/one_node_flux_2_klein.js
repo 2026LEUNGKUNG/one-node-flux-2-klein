@@ -3345,7 +3345,7 @@ app.registerExtension({
       // Paint/Depth sub-mode segment on the single-edit page
       const _paintSegKey=()=>{ const sub=S.paintSubMode||"paint"; if(sub==="wash"||sub==="depth"||sub==="line") return sub; const btn=_fkPaintBtnMode; if(btn==="outpaint") return "outpaint"; if(btn==="inpaint"||btn==="full") return "inpaint"; return "sketch"; };
 const _paintSubSeg=_mkSubModeSeg("Mode",[{v:"sketch",t:"Sketch"},{v:"outpaint",t:"Outpaint"},{v:"inpaint",t:"重绘"},{v:"wash",t:"Wash"},{v:"depth",t:"Depth"},{v:"line",t:"Lineart"}],_paintSegKey(),(v)=>{
-  if(v==="sketch"||v==="outpaint"||v==="inpaint"){ S.paintSubMode="paint"; persist(); _paintSubApply(); if(v==="sketch"){ _sketchBtn.click(); } else if(v==="outpaint"){ _outpaintBtn.click(); } else { _inpaintBtn.click(); } }
+  if(v==="sketch"||v==="outpaint"||v==="inpaint"){ S.paintSubMode="paint"; persist(); _paintSubApply(); if(v==="sketch"){ _setPaintMode("sketch"); } else if(v==="outpaint"){ _setPaintMode("outpaint"); } else { _setPaintMode("inpaint"); } }
   else { S.paintSubMode=v; persist(); _paintSubApply(); }
 });
       // Global batch capability: a single source of truth for both the xN selector visibility
