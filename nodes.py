@@ -1420,7 +1420,7 @@ NODE_DISPLAY_NAME_MAPPINGS["FluxKleinWhiteCutout"] = "One Node - White-Bg Cutout
 # generation / rewriting. No API key, fully offline once the model is pulled.
 
 _OLLAMA_BASE = os.environ.get("OLLAMA_BASE_URL", "http://127.0.0.1:11434")
-_CHAT_DEFAULT_MODEL = os.environ.get("FLUX_KLEIN_CHAT_MODEL", "qwen2.5vl:3b")
+_CHAT_DEFAULT_MODEL = os.environ.get("FLUX_KLEIN_CHAT_MODEL", "qwen3-vl:4b")
 
 
 def _ensure_ollama_running():

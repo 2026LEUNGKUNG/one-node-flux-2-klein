@@ -14948,6 +14948,7 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
         var ok=await _chatEnsureModel(); if(!ok){ _chatMsg("note","模型未就绪,无法对话。"); return; }
         var sess=_chatSess();
         var msgs=[].concat(sess.history);
+        var userMsg={role:"user",content:text||""};
         var _imgs = imageB64 ? (Array.isArray(imageB64)?imageB64:[imageB64]) : []; if(_imgs.length){ userMsg.images=_imgs; }
         userMsg._shown=shown||text||"[图片]"; if(_imgs.length){ userMsg._imgs=_imgs; }
         msgs.push(userMsg);
