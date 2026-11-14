@@ -10586,6 +10586,18 @@ width:"34px",background:C.bg2,border:`1px solid ${C.border}`,borderRadius:"4px",
       };
       const _buildInspireBody=()=>{
         _inspireBody.innerHTML="";
+        // 按模块切换预设库：顶部一排模块标签，点击即切到该模块并显示其预设。
+        const _modTabRow=mk("div",{display:"flex",gap:"5px",flexWrap:"wrap",marginBottom:"8px",flexShrink:"0"});
+        ["t2i","edit","inpaint","faceswap","scene","style","pose","product"].forEach(_mp=>{
+          const _on=activePill===_mp;
+          const _tb=mk("button",{borderRadius:"999px",padding:"4px 11px",fontSize:"10px",fontWeight:"700",cursor:"pointer",outline:"none",whiteSpace:"nowrap",transition:"all .12s",background:_on?LIME:C.bg2,color:_on?"#111":C.text,border:"1px solid "+(_on?LIME:C.borderH)});
+          tx(_tb,_navLabel(_mp));
+          _tb.onmouseenter=()=>{ if(activePill!==_mp){_tb.style.borderColor=LIME;_tb.style.color="var(--fk-lime-text)";} };
+          _tb.onmouseleave=()=>{ if(activePill!==_mp){_tb.style.borderColor=C.borderH;_tb.style.color=C.text;} };
+          _tb.onclick=()=>{ if(activePill===_mp) return; setPill(_mp); _buildInspireBody(); };
+          _modTabRow.appendChild(_tb);
+        });
+        _inspireBody.appendChild(_modTabRow);
         if(!_inspireMulti)_inspireSel.clear();
         _inspireDelSelUpdate();
         const def=INSPIRE_BY_PILL[activePill]||INSPIRE_BY_PILL.t2i;
