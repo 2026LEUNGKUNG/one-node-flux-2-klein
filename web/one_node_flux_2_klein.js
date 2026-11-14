@@ -3233,6 +3233,7 @@ app.registerExtension({
       // Uploaded mask filename — declared here so _paintSlot callback can reset it on new image load
       let _maskName=null;
       let _fkMaskFull=false; // true when the active mask is the auto full-image mask
+      const _paintSubModeNow=()=>S.paintSubMode||"paint";
       let _paintRefName=S.inpaintRefName||null; // optional reference image for reference-guided inpainting
       let _opMaskName=null;  // uploaded outpaint mask (white=new area)
       let _opCropSnapshot=""; // crop ratio captured at Apply Changes (FKI injection fallback)
@@ -3276,7 +3277,13 @@ app.registerExtension({
       _setT(_washMaskIcon,"绘制蒙版（可选：只重绘蒙版区域）");
       _washMaskIcon.onmouseenter=()=>{ if(_washMaskIcon._on!==true){ _washMaskIcon.style.borderColor=LIME; } };
       _washMaskIcon.onmouseleave=()=>{ if(_washMaskIcon._on!==true){ _washMaskIcon.style.borderColor=C.border; } };
-      _washMaskIcon.onclick=(e)=>{ e.stopPropagation(); if(!_paintSlot.hasFile()){ _slotErr(_paintSlot,_paintSlotLbl); return; } _inpaintPromptSet=true; _openMaskOv(_paintSlot.name,"inpaint"); };
+      _washMaskIcon.onclick=(e)=>{ e.stopPropagation();
+        const _sub=_paintSubModeNow();
+        if(_sub==="paint"&&_fkPaintBtnMode==="sketch"){ _setPaintMode("sketch"); _openSketch(); return; }
+        if(!_paintSlot.hasFile()){ _slotErr(_paintSlot,_paintSlotLbl); return; }
+        _inpaintPromptSet=true;
+        _openMaskOv(_paintSlot.name, (_sub==="paint"&&_fkPaintBtnMode==="outpaint")?"outpaint":"inpaint");
+      };
       _paintSlot.el.appendChild(_washMaskIcon);
       // Action buttons column
       const _paintActCol=mk("div",{display:"grid",gridTemplateColumns:"1fr 1fr",gap:"6px",flex:"1"});
@@ -3389,7 +3396,7 @@ const _paintSubSeg=_mkSubModeSeg("Mode",[{v:"sketch",t:"Sketch"},{v:"outpaint",t
         if(typeof _depthResLbl!=="undefined"&&_depthResLbl) tx(_depthResLbl,_isLine?"Line res":"Depth res");
         if(typeof _lineUpRow!=="undefined"&&_lineUpRow) _lineUpRow.style.display=(dep&&S.editUseOrigSize)?"flex":"none";
         _washRow.style.display=wash?"flex":"none";
-        _washMaskIcon.style.display=wash?"flex":"none"; if(wash) _washMaskRefresh();
+        _washMaskIcon.style.display=dep?"none":"flex"; if(wash) _washMaskRefresh();
         _washRefRow.style.display=(!dep)?"flex":"none"; if(!dep) _washRefRebuild();
         _batchWrap.style.display=_canBatch()?"block":"none";
         _editResizeRow.style.display=(dep||wash)?"flex":"none";
