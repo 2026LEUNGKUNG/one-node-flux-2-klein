@@ -1420,25 +1420,76 @@ NODE_DISPLAY_NAME_MAPPINGS["FluxKleinWhiteCutout"] = "One Node - White-Bg Cutout
 # generation / rewriting. No API key, fully offline once the model is pulled.
 
 _OLLAMA_BASE = os.environ.get("OLLAMA_BASE_URL", "http://127.0.0.1:11434")
-_CHAT_DEFAULT_MODEL = os.environ.get("FLUX_KLEIN_CHAT_MODEL", "qwen3-vl:4b")
+_CHAT_DEFAULT_MODEL = os.environ.get("FLUX_KLEIN_CHAT_MODEL", "qwen2.5vl:3b")
+
+
+def _ensure_ollama_running():
+    """Start the bundled Ollama as a detached process if it is not answering."""
+    try:
+        here = os.path.dirname(os.path.abspath(__file__))
+        root = os.path.abspath(os.path.join(here, '..', '..', '..'))
+        exe = os.path.join(root, 'ollama-runtime', 'ollama.exe')
+        models = os.path.join(root, 'ollama-models')
+        if not os.path.isfile(exe) or not os.path.isdir(models):
+            return False
+        env = os.environ.copy()
+        env['OLLAMA_MODELS'] = models
+        env['OLLAMA_HOST'] = '127.0.0.1:11434'
+        env['OLLAMA_KEEP_ALIVE'] = '5m'
+        env['NO_PROXY'] = '127.0.0.1,localhost,::1'
+        env['no_proxy'] = '127.0.0.1,localhost,::1'
+        for k in ('HTTP_PROXY', 'HTTPS_PROXY', 'http_proxy', 'https_proxy'):
+            env.pop(k, None)
+        # Prefer the hidden VBS launcher so no console window pops up.
+        vbs = os.path.join(root, 'Start_Ollama_Hidden.vbs')
+        if os.path.isfile(vbs):
+            wscript = os.path.join(os.environ.get('SystemRoot', 'C:\\Windows'),
+                                   'System32', 'wscript.exe')
+            flags = 0x08000000 | 0x00000200  # CREATE_NO_WINDOW | CREATE_NEW_PROCESS_GROUP
+            subprocess.Popen([wscript, '//B', '//Nologo', vbs], cwd=root, env=env,
+                             creationflags=flags, stdin=subprocess.DEVNULL,
+                             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                             close_fds=True)
+            return True
+        flags = 0x08000000 | 0x00000200
+        subprocess.Popen([exe, 'serve'], cwd=root, env=env, creationflags=flags,
+                         stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                         stderr=subprocess.DEVNULL, close_fds=True)
+        return True
+    except Exception:
+        return False
 
 
 async def _chat_status_route(request):
     import aiohttp
     model = (request.query.get("model") or _CHAT_DEFAULT_MODEL).strip()
-    try:
-        async with aiohttp.ClientSession() as sess:
-            async with sess.get(_OLLAMA_BASE + "/api/tags",
-                                timeout=aiohttp.ClientTimeout(total=4)) as resp:
-                data = await resp.json()
-                names = [m.get("name", "") for m in (data.get("models") or [])]
-                has = any(n == model or n.split(":")[0] == model.split(":")[0] for n in names)
-                return web.json_response({"online": True, "models": names,
-                                          "has_model": has, "default_model": model})
-    except Exception as e:
-        return web.json_response({"online": False, "models": [],
-                                  "has_model": False, "error": str(e),
-                                  "default_model": model})
+    spawned = False
+    last_err = ""
+    for attempt in range(3):
+        try:
+            timeout = aiohttp.ClientTimeout(total=15)
+            async with aiohttp.ClientSession(timeout=timeout, trust_env=False) as sess:
+                async with sess.get(_OLLAMA_BASE + "/api/tags") as resp:
+                    if resp.status != 200:
+                        raise RuntimeError("ollama /api/tags HTTP %s" % resp.status)
+                    data = await resp.json()
+                    names = [n for n in (m.get("name", "") for m in (data.get("models") or [])) if n]
+                    has = any(n == model or n.split(":")[0] == model.split(":")[0] for n in names)
+                    return web.json_response({"online": True, "models": names,
+                                              "has_model": has, "default_model": model,
+                                              "base": _OLLAMA_BASE, "spawned": spawned})
+        except Exception as e:
+            last_err = "%s: %s" % (type(e).__name__, str(e) or "(no detail)")
+            if attempt == 0:
+                spawned = _ensure_ollama_running()
+                if spawned:
+                    last_err += " (started bundled Ollama, retrying)"
+                await _asyncio.sleep(3.0 if spawned else 0.6)
+            else:
+                await _asyncio.sleep(0.8)
+    return web.json_response({"online": False, "models": [],
+                              "has_model": False, "error": last_err,
+                              "default_model": model, "spawned": spawned})
 
 
 async def _chat_route(request):
@@ -1457,9 +1508,11 @@ async def _chat_route(request):
     if body.get("num_ctx"):
         options["num_ctx"] = int(body["num_ctx"])
     payload = {"model": model, "messages": messages, "stream": stream,
-               "options": options}
+               "options": options,
+               # 5 分钟：聊完自动让出显存，避免长期挤占 Flux 生图
+               "keep_alive": os.environ.get("FLUX_KLEIN_KEEP_ALIVE", "5m")}
     try:
-        async with aiohttp.ClientSession() as sess:
+        async with aiohttp.ClientSession(trust_env=False) as sess:
             async with sess.post(_OLLAMA_BASE + "/api/chat", json=payload,
                                  timeout=aiohttp.ClientTimeout(total=300)) as resp:
                 if resp.status != 200:
@@ -1490,6 +1543,122 @@ async def _chat_route(request):
 
 PromptServer.instance.routes.get("/flux_klein/chat_status")(_chat_status_route)
 PromptServer.instance.routes.post("/flux_klein/chat")(_chat_route)
+
+# ===================== VRAM helpers / one-click release =====================
+
+def _vram_stat():
+    """Used/free/total MiB from nvidia-smi (authoritative), torch as fallback."""
+    try:
+        out = subprocess.run(
+            ["nvidia-smi.exe", "--query-gpu=memory.used,memory.free,memory.total",
+             "--format=csv,noheader,nounits"],
+            capture_output=True, text=True, timeout=6,
+            creationflags=0x08000000)  # CREATE_NO_WINDOW
+        line = (out.stdout or "").strip().splitlines()[0]
+        used, free, total = [int(x.strip()) for x in line.split(",")[:3]]
+        return {"used_mb": used, "free_mb": free, "total_mb": total, "src": "nvidia-smi"}
+    except Exception:
+        pass
+    try:
+        import torch
+        if torch.cuda.is_available():
+            free_b, total_b = torch.cuda.mem_get_info()
+            return {"used_mb": int(round((total_b - free_b) / 1048576)),
+                    "free_mb": int(round(free_b / 1048576)),
+                    "total_mb": int(round(total_b / 1048576)), "src": "torch"}
+    except Exception:
+        pass
+    return {}
+
+
+async def _ollama_unload_all():
+    """Returns (freed, ps_ok). If /api/ps unreadable, do NOT blindly load models."""
+    import aiohttp
+    freed, ps_ok = [], True
+    try:
+        async with aiohttp.ClientSession(trust_env=False) as sess:
+            names = []
+            try:
+                async with sess.get(_OLLAMA_BASE + "/api/ps",
+                                    timeout=aiohttp.ClientTimeout(total=8)) as resp:
+                    data = await resp.json()
+                    for m in (data.get("models") or []):
+                        n = m.get("name") or m.get("model")
+                        if n:
+                            names.append(n)
+            except Exception:
+                ps_ok = False
+            for n in names:
+                try:
+                    async with sess.post(_OLLAMA_BASE + "/api/generate",
+                                         json={"model": n, "keep_alive": 0},
+                                         timeout=aiohttp.ClientTimeout(total=25)) as r2:
+                        await r2.read()
+                        freed.append(n)
+                except Exception:
+                    pass
+    except Exception:
+        ps_ok = False
+    return freed, ps_ok
+
+
+async def _free_vram_route(request):
+    """Unload every model Ollama keeps resident so ComfyUI gets the VRAM back."""
+    import aiohttp
+    freed, ps_ok = await _ollama_unload_all()
+    return web.json_response({"ok": True, "freed": freed,
+                              "ollama_ps_ok": ps_ok, "error": ""})
+
+
+async def _purge_vram_route(request):
+    """One-click VRAM cache release. mode=cache keeps Flux weights; mode=full unloads all."""
+    import gc
+    mode = (request.query.get("mode") or "cache").strip().lower()
+    if mode not in ("cache", "full"):
+        mode = "cache"
+    before = _vram_stat()
+    steps, errors = [], []
+    if mode == "full":
+        try:
+            import comfy.model_management as mm
+            mm.unload_all_models()
+            steps.append("comfy.unload_all_models")
+        except Exception as e:
+            errors.append("unload_all_models: %s" % e)
+    try:
+        import torch
+        if torch.cuda.is_available():
+            try:
+                import comfy.model_management as mm
+                mm.soft_empty_cache(force=True)
+                steps.append("comfy.soft_empty_cache")
+            except Exception:
+                torch.cuda.empty_cache()
+                steps.append("torch.empty_cache")
+            gc.collect()
+            torch.cuda.empty_cache()
+            torch.cuda.ipc_collect()
+            steps.append("gc+cuda.empty_cache+ipc_collect")
+        else:
+            errors.append("CUDA unavailable")
+    except Exception as e:
+        errors.append("torch: %s" % e)
+    freed_ollama, ollama_ps_ok = await _ollama_unload_all()
+    if freed_ollama:
+        steps.append("ollama.unload(%s)" % ", ".join(freed_ollama))
+    await _asyncio.sleep(0.6)
+    after = _vram_stat()
+    freed_mb = None
+    if before.get("used_mb") is not None and after.get("used_mb") is not None:
+        freed_mb = before["used_mb"] - after["used_mb"]
+    return web.json_response({"ok": True, "mode": mode, "steps": steps,
+                              "ollama_freed": freed_ollama, "ollama_ps_ok": ollama_ps_ok,
+                              "before": before, "after": after, "freed_mb": freed_mb,
+                              "error": "; ".join(errors)})
+
+
+PromptServer.instance.routes.post("/flux_klein/free_vram")(_free_vram_route)
+PromptServer.instance.routes.post("/flux_klein/purge_vram")(_purge_vram_route)
 
 # ===================== One-click restart / shutdown =====================
 # Spawn the bundled service scripts as fully detached processes so they survive
