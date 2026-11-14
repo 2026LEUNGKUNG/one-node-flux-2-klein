@@ -6247,6 +6247,17 @@ width:"34px",background:C.bg2,border:`1px solid ${C.border}`,borderRadius:"4px",
       const _maskClearBtn=_mkMaskToolBtn(_IC_BROOM,"");_setT(_maskClearBtn,"Clear Mask");_maskClearBtn.onclick=_maskClear;
       const _IC_INVERT=`<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M12 3v18"/><path d="M12 3a9 9 0 0 1 0 18" fill="currentColor" stroke="none"/></svg>`;
       const _maskInvertBtn=_mkMaskToolBtn(_IC_INVERT,"");_setT(_maskInvertBtn,"Invert Mask");_maskInvertBtn.onclick=_maskInvert;
+      const _IC_FILL='<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="2" fill="currentColor" fill-opacity="0.85"/></svg>';
+      const _maskFillBtn=_mkMaskToolBtn(_IC_FILL,"");_setT(_maskFillBtn,"Fill mask");
+      _maskFillBtn.onclick=()=>{
+        if(!_maskCanvasW||!_maskCanvasH) return;
+        _maskSaveHistory();
+        const ctx=_maskCtx();
+        ctx.globalCompositeOperation="source-over";ctx.globalAlpha=1;ctx.fillStyle="#ffffff";
+        ctx.fillRect(0,0,_maskCanvasW,_maskCanvasH);
+        try{ _maskSavedData=ctx.getImageData(0,0,_maskCanvasW,_maskCanvasH); _maskSavedW=_maskCanvasW; _maskSavedH=_maskCanvasH; }catch(e){}
+        _maskComposite();
+      };
       // Hardness slider — compact
       const _maskHardLbl=mk("div",{fontSize:"8px",color:C.muted,whiteSpace:"nowrap",flexShrink:"0"});tx(_maskHardLbl,"Hard");
       const _maskHardSlider=mk("input",{width:"60px",accentColor:LIME,flexShrink:"0"},{type:"range",min:"0",max:"100",step:"1",value:"100"});
@@ -6313,7 +6324,7 @@ width:"34px",background:C.bg2,border:`1px solid ${C.border}`,borderRadius:"4px",
         [_inpActions,_opActions].forEach(b=>{ if(b) b.innerHTML=""; if(b) b.style.display="none"; });
         if(_hasImg){
           const _box=isInp?_inpActions:_opActions;
-          if(_box){ _box.style.display="flex"; const _acts=isInp?[_maskUndoBtn,_maskClearBtn,_maskInvertBtn,_maskConfirmBtn,_maskCancelBtn]:[_maskUndoBtn,_maskConfirmBtn,_maskCancelBtn]; _acts.forEach(el=>_box.appendChild(el)); }
+          if(_box){ _box.style.display="flex"; const _acts=isInp?[_maskUndoBtn,_maskClearBtn,_maskInvertBtn,_maskFillBtn,_maskConfirmBtn,_maskCancelBtn]:[_maskUndoBtn,_maskConfirmBtn,_maskCancelBtn]; _acts.forEach(el=>_box.appendChild(el)); }
         } else {
           // No image yet: bottom bars are hidden — keep Cancel reachable in the top bar
           _maskTopBar.appendChild(_maskCancelBtn);
@@ -7068,7 +7079,7 @@ width:"34px",background:C.bg2,border:`1px solid ${C.border}`,borderRadius:"4px",
         _maskComposite();
       };
       const _inpActions=mk("div",{display:"none",alignItems:"center",gap:"6px",flexShrink:"0"});
-      _inpBar.append(_inpDimsLbl,_inpScaleBox,_inpGrowRow,_inpColRow,_inpSharpRow,_inpFillBtn,_inpActions);
+      _inpBar.append(_inpDimsLbl,_inpScaleBox,_inpGrowRow,_inpColRow,_inpSharpRow,_inpActions);
       // ── Reference image panel (reference-guided inpainting) ────────────────
       // Floating card in the top-right of the canvas viewport. Inpaint mode only.
       // Lets the user provide a second image the model references while filling the mask.
