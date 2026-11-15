@@ -10655,7 +10655,11 @@ width:"34px",background:C.bg2,border:`1px solid ${C.border}`,borderRadius:"4px",
         const _gSearchClearBtn=mk("button",{background:"transparent",border:"none",cursor:"pointer",color:C.muted,fontSize:"14px",lineHeight:"1",padding:"0 2px",outline:"none",display:(_inspireSearchTerm?"":"none"),flexShrink:"0"});
         tx(_gSearchClearBtn,"×");
         _gSearchClearBtn.onclick=()=>{ _gSearchInp.value=""; _inspireSearchTerm=""; _buildInspireBody(); const _n1=_inspireBody.querySelector("input"); if(_n1){ _n1.focus(); } };
-        _gSearchInp.oninput=()=>{ _inspireSearchTerm=(_gSearchInp.value||"").trim().toLowerCase(); _buildInspireBody(); const _n2=_inspireBody.querySelector("input"); if(_n2){ _n2.focus(); try{ _n2.setSelectionRange(_n2.value.length,_n2.value.length); }catch(e){} } };
+        const _doGSearch=()=>{ _inspireSearchTerm=(_gSearchInp.value||"").trim().toLowerCase(); _buildInspireBody(); const _n2=_inspireBody.querySelector("input"); if(_n2){ _n2.focus(); try{ _n2.setSelectionRange(_n2.value.length,_n2.value.length); }catch(e){} } };
+        let _gSearchComposing=false;
+        _gSearchInp.oncompositionstart=()=>{ _gSearchComposing=true; };
+        _gSearchInp.oncompositionend=()=>{ _gSearchComposing=false; _doGSearch(); };
+        _gSearchInp.oninput=()=>{ if(_gSearchComposing) return; _doGSearch(); };
         _gSearchBox.append(_gSearchIcon,_gSearchInp,_gSearchClearBtn);
         _gSearchRow.appendChild(_gSearchBox);
         _inspireBody.appendChild(_gSearchRow);
