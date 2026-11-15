@@ -12234,6 +12234,10 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
           if(_paintMode==="sketch"){
             if(!_paintSlot.hasFile()){ _slotErr(_paintSlot,_paintSlotLbl); return; }
           } else if(_paintMode==="inpaint"){
+            // 扩图复用 inpaint 管线(_paintMode==="inpaint")，但只有进编辑器点"应用更改"后
+            // _maskName 才等于 "__outpaint__"。若当前是扩图模式却没有有效的扩图状态
+            // (空或残留其它模式的旧蒙版)，直接打开扩图编辑器让用户设置扩展边，而非报"画蒙版"。
+            if(_paintSegKey()==="outpaint"&&_maskName!=="__outpaint__"){ _openMaskOv(_paintSlot.hasFile()?_paintSlot.name:null,"outpaint"); return; }
             if(!_maskName){ showError("PAINT / Inpaint: open Inpaint, draw a mask and confirm it first."); return; }
             if(_maskName!=="__outpaint__"&&!_paintSlot.hasFile()){ _slotErr(_paintSlot,_paintSlotLbl); return; }
           } else {
