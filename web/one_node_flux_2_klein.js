@@ -1214,6 +1214,8 @@ app.registerExtension({
           promptT2i:    saved.promptT2i!==undefined?saved.promptT2i:((!saved.pill||saved.pill==="t2i")?saved.prompt||"":""),
           promptEdit:   saved.promptEdit!==undefined?saved.promptEdit:(saved.pill==="edit"?saved.prompt||"":""),
           promptPaint:  saved.promptPaint!==undefined?saved.promptPaint:(saved.pill==="inpaint"?saved.prompt||"":""),
+          promptSketch: saved.promptSketch||"",
+          promptOutpaint: saved.promptOutpaint||"",
           promptFs:     saved.promptFs!==undefined?saved.promptFs:(saved.pill==="faceswap"?saved.prompt||"":""),
           promptPose:   saved.promptPose!==undefined?saved.promptPose:(saved.pill==="pose"?saved.prompt||"":""),
           promptScene:  saved.promptScene!==undefined?saved.promptScene:(saved.pill==="scene"?(saved.prompt||""):""),
@@ -1290,7 +1292,7 @@ app.registerExtension({
           cutoutImage:S.cutoutImage, cutoutInvert:S.cutoutInvert, cutoutEdge:S.cutoutEdge, cutoutRefine:S.cutoutRefine, cutoutAdv:S.cutoutAdv, cutoutBgMode:S.cutoutBgMode, cutoutBgColor:S.cutoutBgColor, cutoutEdgeShrink:S.cutoutEdgeShrink, cutoutEdgeFeather:S.cutoutEdgeFeather, cutoutPaintMask:S.cutoutPaintMask,
           toneOriginal:S.toneOriginal, promptTone:S.promptTone, toneBlend:S.toneBlend, washRefs:S.washRefs, washRefsByMode:S.washRefsByMode,
           prompt:S.prompt, promptT2i:S.promptT2i, promptEdit:S.promptEdit, promptFull:S.promptFull, promptDepth:S.promptDepth, promptWash:S.promptWash, promptLine:S.promptLine, paintImgPaint:S.paintImgPaint, paintImgDepth:S.paintImgDepth, paintImgWash:S.paintImgWash, paintImgLine:S.paintImgLine, paintImgSketch:S.paintImgSketch, paintImgOutpaint:S.paintImgOutpaint, paintImgInpaint:S.paintImgInpaint,
-          promptPaint:S.promptPaint, promptFs:S.promptFs, promptPose:S.promptPose, promptProduct:S.promptProduct, promptScene:S.promptScene, promptStyle:S.promptStyle, promptCutout:S.promptCutout,
+          promptPaint:S.promptPaint, promptSketch:S.promptSketch, promptOutpaint:S.promptOutpaint, promptFs:S.promptFs, promptPose:S.promptPose, promptProduct:S.promptProduct, promptScene:S.promptScene, promptStyle:S.promptStyle, promptCutout:S.promptCutout,
           inpaintDenoise:S.inpaintDenoise, sketchDenoise:S.sketchDenoise, inpColorMatch:S.inpColorMatch, inpFeather:S.inpFeather, inpMaskGrow:S.inpMaskGrow, inpSharpen:S.inpSharpen,
           userLoras:S.userLoras, soundEnabled, extLoaders:S.extLoaders,
           downscaleRef:S.downscaleRef, downscaleRefMP:S.downscaleRefMP,
@@ -2279,7 +2281,7 @@ app.registerExtension({
           if(sub==="depth") return "promptDepth";
           if(sub==="line") return "promptLine";
           if(sub==="wash") return "promptWash";
-          return btn==="full"?"promptFull":"promptPaint";
+          return btn==="full"?"promptFull":btn==="outpaint"?"promptOutpaint":btn==="sketch"?"promptSketch":"promptPaint";
         }
         return _pillPromptKey(activePill);
       };
@@ -3326,7 +3328,7 @@ app.registerExtension({
       // rest (partial/outpaint/sketch) share promptPaint. On switch we stash the outgoing sub-mode
       // prompt and restore the incoming one into S.prompt + the visible textarea so the
       // submit path (which reads S.prompt / the box) always sees the right text.
-      const _paintPromptKey=(m)=>m==="full"?"promptFull":"promptPaint";
+      const _paintPromptKey=(m)=>m==="full"?"promptFull":m==="outpaint"?"promptOutpaint":m==="sketch"?"promptSketch":"promptPaint";
       const _setPaintMode=(mode)=>{
         if(_promptTARef&&_fkPaintBtnMode&&_fkPaintBtnMode!==mode){
           S[_fkPromptKey(undefined,_fkPaintBtnMode)]=_promptTARef.value;
@@ -5873,9 +5875,9 @@ const _paintSubSeg=_mkSubModeSeg("Mode",[{v:"sketch",t:"Sketch"},{v:"outpaint",t
             _sketchSaving=false;
             _sketchLoadedSlotName=uploadedName;
             // Auto-fill the Paint prompt with a sketch-to-photo template
-            if(!_sketchPromptSet&&!(S.promptPaint||"").trim()){
+            if(!_sketchPromptSet&&!(S.promptSketch||"").trim()){
               const _sketchPrompt=_autofillPrompts.sketch;
-              S.prompt=_sketchPrompt;S[_pillPromptKey("inpaint")]=_sketchPrompt;
+              S.prompt=_sketchPrompt;S.promptSketch=_sketchPrompt;
               if(_promptTARef){_promptTARef.value=_sketchPrompt;}
               if(typeof _promptOvTA!=="undefined"&&_promptOvTA)_promptOvTA.value=_sketchPrompt;
               persist();
@@ -7719,7 +7721,7 @@ width:"34px",background:C.bg2,border:`1px solid ${C.border}`,borderRadius:"4px",
               ectx.fillStyle="#000000";ectx.fillRect(0,0,W,H);
               ectx.drawImage(_maskCanvas,0,0);
               exportC.toBlob(async(blob)=>{
-                if(!blob){ _setPaintMode("inpaint");_closeMaskOv();return; }
+                if(!blob){ _setPaintMode("outpaint");_closeMaskOv();return; }
                 const fname=`op_automask_${Date.now()}.png`;
                 const fd=new FormData();
                 fd.append("image",new File([blob],fname,{type:"image/png"}));
@@ -7729,15 +7731,15 @@ width:"34px",background:C.bg2,border:`1px solid ${C.border}`,borderRadius:"4px",
                   const d=await r.json();
                   _maskName=d.name||fname;
                 }catch(e){ console.warn("[FluxKlein] outpaint automask upload:",e); }
-                if(!_outpaintPromptSet&&!(S.promptPaint||"").trim()){
+                if(!_outpaintPromptSet&&!(S.promptOutpaint||"").trim()){
                   const _op=_autofillPrompts.outpaint;
-                  S.prompt=_op;S[_pillPromptKey("inpaint")]=_op;
+                  S.prompt=_op;S.promptOutpaint=_op;
                   if(_promptTARef) _promptTARef.value=_op;
                   if(typeof _promptOvTA!=="undefined"&&_promptOvTA) _promptOvTA.value=_op;
                   persist();
                   _outpaintPromptSet=true;
                 }
-                _setPaintMode("inpaint");
+                _setPaintMode("outpaint");
                 _closeMaskOv();
               },"image/png");
             };
@@ -7802,7 +7804,7 @@ width:"34px",background:C.bg2,border:`1px solid ${C.border}`,borderRadius:"4px",
             if(typeof _fkRefreshMaskUI==="function") _fkRefreshMaskUI(); if(typeof _washMaskRefresh==="function") _washMaskRefresh();
             if(!_inpaintPromptSet&&!(S.promptPaint||"").trim()){
               const _ip=_autofillPrompts.inpaint;
-              S.prompt=_ip;S[_pillPromptKey("inpaint")]=_ip;
+              S.prompt=_ip;S.promptPaint=_ip;
               if(_promptTARef) _promptTARef.value=_ip;
               if(typeof _promptOvTA!=="undefined"&&_promptOvTA) _promptOvTA.value=_ip;
               persist();
