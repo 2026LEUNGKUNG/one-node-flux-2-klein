@@ -1173,6 +1173,7 @@ app.registerExtension({
           // EDIT sub-mode: edit | depth | product.  POSE sub-mode: skeleton | transfer.
           editMode:   (saved.editMode==="wash"||saved.editMode==="product"||saved.editMode==="depth"?"edit":(saved.editMode||"edit")),
           paintSubMode: (saved.paintSubMode==="wash")?"wash":(saved.paintSubMode==="line")?"line":((saved.paintSubMode==="depth"||saved.editMode==="depth")?"depth":"paint"),
+          paintBtnMode: (["sketch","outpaint","inpaint","full"].indexOf(saved.paintBtnMode)>=0)?saved.paintBtnMode:null,
           productImage: saved.productImage||null,
           poseMode:   saved.poseMode||"skeleton",
           poseProduct: saved.poseProduct||null,
@@ -1281,7 +1282,7 @@ app.registerExtension({
           scScene:S.scScene, scPerson:S.scPerson, scResizeLonger:S.scResizeLonger,
           stContent:S.stContent, stStyle:S.stStyle, stResizeLonger:S.stResizeLonger,
           batchCount:S.batchCount, autoSave:S.autoSave, autoSend:S.autoSend,
-          poseImage:S.poseImage, poseRef:S.poseRef, poseLora:S.poseLora, editMode:S.editMode, paintSubMode:S.paintSubMode, productImage:S.productImage, poseMode:S.poseMode, poseProduct:S.poseProduct, editResizeLonger:S.editResizeLonger, depthRes:S.depthRes, depthDenoise:S.depthDenoise, depthReverse:S.depthReverse, depthPreset:S.depthPreset, depthTemp:S.depthTemp, depthMaxTokens:S.depthMaxTokens, depthMaxSize:S.depthMaxSize, depthThinking:S.depthThinking, depthOnlyRev:S.depthOnlyRev, _depthRevMigrated:S._depthRevMigrated, linePre:S.linePre, lineAutoUp:S.lineAutoUp,
+          poseImage:S.poseImage, poseRef:S.poseRef, poseLora:S.poseLora, editMode:S.editMode, paintSubMode:S.paintSubMode, paintBtnMode:S.paintBtnMode, productImage:S.productImage, poseMode:S.poseMode, poseProduct:S.poseProduct, editResizeLonger:S.editResizeLonger, depthRes:S.depthRes, depthDenoise:S.depthDenoise, depthReverse:S.depthReverse, depthPreset:S.depthPreset, depthTemp:S.depthTemp, depthMaxTokens:S.depthMaxTokens, depthMaxSize:S.depthMaxSize, depthThinking:S.depthThinking, depthOnlyRev:S.depthOnlyRev, _depthRevMigrated:S._depthRevMigrated, linePre:S.linePre, lineAutoUp:S.lineAutoUp,
           poseUseSizeSource:S.poseUseSizeSource, poseResizeLonger:S.poseResizeLonger, poseSizeSource:S.poseSizeSource,
           upscaleImage:S.upscaleImage, upscaleModel:S.upscaleModel, upscaleVae:S.upscaleVae,
           upscaleFactor:S.upscaleFactor, upEngine:S.upEngine, upscalePreLonger:S.upscalePreLonger, upscaleTile:S.upscaleTile,
@@ -3319,7 +3320,7 @@ app.registerExtension({
       let _paintMode=null; // "sketch" | "inpaint" | null
       let _lastPaintSub=null; // last applied paint sub-mode, for prompt stash/restore
       let _lastPaintSubImg=null; // last applied 6-way seg key, for image stash/restore
-      let _fkPaintBtnMode=null; // last paint sub-mode button: sketch|inpaint|outpaint|full|null
+      let _fkPaintBtnMode=S.paintBtnMode||null; // last paint sub-mode button: sketch|inpaint|outpaint|full|null
       let _fkAutoFillMask=false; // set when 全幅重绘 opens the editor -> auto-fill the mask
       // Each paint sub-mode keeps its OWN prompt: full repaint uses promptFull, the
       // rest (partial/outpaint/sketch) share promptPaint. On switch we stash the outgoing sub-mode
@@ -3333,6 +3334,7 @@ app.registerExtension({
         // "outpaint" shares the inpaint pipeline (_paintMode), only the button highlight differs
         _paintMode=(mode==="outpaint"||mode==="full")?"inpaint":mode;
         _fkPaintBtnMode=mode;
+        S.paintBtnMode=mode; persist();
         if(mode){
           S.prompt=S[_fkPromptKey(undefined,mode)]||"";
           if(_promptTARef){ _promptTARef.value=S.prompt; if(typeof _promptOvTA!=="undefined"&&_promptOvTA) _promptOvTA.value=S.prompt; }
@@ -11640,7 +11642,27 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
         border:`1px solid rgba(255,103,103,.25)`,transition:"color .15s,border-color .15s",
       });
       tx(_errMinBtn,"Hide");
-      errTopRow.append(errTitle,_errMinBtn);
+            const _copyLogBtn=mk("button",{
+        background:"none",border:"1px solid rgba(255,103,103,.25)",borderRadius:"4px",
+        cursor:"pointer",padding:"2px 6px",color:C.muted,fontSize:"9px",fontWeight:"700",
+        letterSpacing:".04em",outline:"none",textTransform:"uppercase",marginRight:"6px",
+        transition:"color .15s,border-color .15s",
+      });
+      tx(_copyLogBtn,"Copy log");
+      _copyLogBtn.onmouseenter=()=>{_copyLogBtn.style.borderColor=LIME;_copyLogBtn.style.color="var(--fk-lime-text)";};
+      _copyLogBtn.onmouseleave=()=>{_copyLogBtn.style.borderColor="rgba(255,103,103,.25)";_copyLogBtn.style.color=C.muted;};
+      const _fkBuildErrLog=()=>{
+        const _lines=["[FluxKlein 报错日志]","时间: "+new Date().toISOString(),"错误: "+(errMsg._fkSrc||errMsg.textContent||""),"模块(activePill): "+activePill,"子模式(paintSubMode): "+(S.paintSubMode||""),"按钮模式(paintBtnMode): "+(S.paintBtnMode||"")+" / "+(_fkPaintBtnMode||""),"蒙版(_maskName): "+(_maskName||""),"提示词: "+String((promptTA&&promptTA.value)||S.prompt||"").slice(0,300)];
+        return _lines.join("\n");
+      };
+      _copyLogBtn.onclick=async()=>{
+        const txt=_fkBuildErrLog();
+        try{ await navigator.clipboard.writeText(txt); }
+        catch(e){ const ta=document.createElement("textarea"); ta.value=txt; document.body.appendChild(ta); ta.select(); try{document.execCommand("copy");}catch(e2){} ta.remove(); }
+        tx(_copyLogBtn,"Copied"); _copyLogBtn.style.color="var(--fk-lime-text)"; _copyLogBtn.style.borderColor=LIME;
+        setTimeout(()=>{ tx(_copyLogBtn,"Copy log"); _copyLogBtn.style.color=C.muted; _copyLogBtn.style.borderColor="rgba(255,103,103,.25)"; },1200);
+      };
+      errTopRow.append(errTitle,_copyLogBtn,_errMinBtn);
       const errMsg=mk("div",{fontSize:"11px",lineHeight:"1.55",color:C.text,whiteSpace:"pre-wrap",wordBreak:"break-word"});
       const errHint=mk("div",{fontSize:"10px",lineHeight:"1.5",color:C.muted,marginTop:"6px"});
       tx(errHint,"Check the console log for details and make sure the correct models are selected in Settings.");
