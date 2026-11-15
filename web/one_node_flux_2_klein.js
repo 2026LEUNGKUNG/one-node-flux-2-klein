@@ -11468,13 +11468,15 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
         b.onmouseenter=()=>{b.style.color=C.text;b.style.borderColor="#555";};
         b.onmouseleave=()=>{b.style.color=C.muted;b.style.borderColor=C.border;};
         let _trBusy=false;
+        let _trCtrl=null;
         b.onclick=async()=>{
-          if(_trBusy) return;
+          if(_trBusy){ if(_trCtrl){ try{_trCtrl.abort();}catch(_e){} } return; }
           const ta=getTA(); const src=(ta?ta.value:"").trim();
           if(!src){ tx(lbl,"Empty"); setTimeout(()=>_idle(),1200); return; }
-          _trBusy=true; b.style.opacity=".55"; tx(lbl,"…");
+          _trBusy=true; b.style.opacity=".85"; tx(lbl,iconOnly?"■":"…");
+          _trCtrl=(typeof AbortController!=="undefined")?new AbortController():null;
           try{
-            const r=await fetch(route,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({text:ta.value,to:"auto"})});
+            const r=await fetch(route,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({text:ta.value,to:"auto"}),signal:_trCtrl?_trCtrl.signal:undefined});
             const j=await r.json();
             if(j.error) throw new Error(j.error);
             if(j.unchanged){ tx(lbl,"Nothing to translate"); setTimeout(()=>_idle(),1400); }
@@ -11483,8 +11485,8 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
               if(typeof ta.oninput==="function") ta.oninput();
               tx(lbl,"✓"); setTimeout(()=>_idle(),1400);
             }
-          }catch(e){ tx(lbl,"Failed"); setTimeout(()=>_idle(),1600); console.warn("[one-node translate]",e); }
-          _trBusy=false; b.style.opacity="1";
+          }catch(e){ if(e&&e.name==="AbortError"){ tx(lbl,iconOnly?"":"Stopped"); setTimeout(()=>_idle(),1200); } else { tx(lbl,"Failed"); setTimeout(()=>_idle(),1600); console.warn("[one-node translate]",e); } }
+          _trBusy=false; _trCtrl=null; b.style.opacity="1";
         };
         const wrap=mk("div",{display:"flex",alignItems:"center",gap:"3px",flexShrink:"0"});
         wrap.append(b);
