@@ -3279,7 +3279,7 @@ app.registerExtension({
       _washMaskIcon.onmouseleave=()=>{ if(_washMaskIcon._on!==true){ _washMaskIcon.style.borderColor=C.border; } };
       _washMaskIcon.onclick=(e)=>{ e.stopPropagation();
         const _sub=_paintSubModeNow();
-        if(_sub==="paint"&&_fkPaintBtnMode==="sketch"){ _setPaintMode("sketch"); _openSketch(); return; }
+        if(_sub==="paint"&&_fkPaintBtnMode==="sketch"){ if(typeof _sketchBtn!=="undefined"&&_sketchBtn&&_sketchBtn.onclick){ _sketchBtn.onclick(); } else { _setPaintMode("sketch"); _openSketch(); } return; }
         if(!_paintSlot.hasFile()){ _slotErr(_paintSlot,_paintSlotLbl); return; }
         _inpaintPromptSet=true;
         _openMaskOv(_paintSlot.name, (_sub==="paint"&&_fkPaintBtnMode==="outpaint")?"outpaint":"inpaint");
@@ -7114,7 +7114,7 @@ width:"34px",background:C.bg2,border:`1px solid ${C.border}`,borderRadius:"4px",
       },null);
       // Compact the slot for the floating panel
       try{ _refSlot.el.style.width="80px"; _refSlot.el.style.height="80px"; }catch(e){}
-      _refPanel.append(_refPanelLbl,_refSlot.el,_refPanelHint);
+      _refPanel.append(_refPanelLbl);
       const _refPanelWashRow=mk("div",{display:"flex",flexDirection:"column",gap:"6px",alignItems:"center",marginTop:"6px",maxWidth:"130px"});
       const _refPanelWashRebuild=()=>{
         _refPanelWashRow.innerHTML="";
