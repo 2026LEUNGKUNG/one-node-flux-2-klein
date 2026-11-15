@@ -3244,6 +3244,10 @@ app.registerExtension({
       let _sketchPromptSet=false;   // true after first Save sketch
       let _opPaddedW=0,_opPaddedH=0; // actual dims of uploaded padded image
       let _opLetterbox=null; // {dx,dy,dw,dh,fw,fh} when letterbox resize was applied
+      // 与输入图绑定的蒙版/扩图状态：按 6 路模式各自存一份(运行时，不持久化，与蒙版本来就不持久化一致)
+      let _paintStateByMode={};
+      const _paintStateCapture=()=>({maskName:_maskName,fkMaskFull:_fkMaskFull,opMaskName:_opMaskName,opCropSnapshot:_opCropSnapshot,opActive:_opActive,opPaddedW:_opPaddedW,opPaddedH:_opPaddedH,opLetterbox:_opLetterbox,maskSavedW:(typeof _maskSavedData!=="undefined"?_maskSavedW:0),maskSavedH:(typeof _maskSavedData!=="undefined"?_maskSavedH:0),maskSavedData:(typeof _maskSavedData!=="undefined"?_maskSavedData:null)});
+      const _paintStateRestore=(st)=>{ if(!st){ _maskName=null;_fkMaskFull=false;_opMaskName=null;_opCropSnapshot="";_opActive=false;_opPaddedW=0;_opPaddedH=0;_opLetterbox=null; if(typeof _maskSavedData!=="undefined"){_maskSavedData=null;_maskSavedW=0;_maskSavedH=0;} return; } _maskName=st.maskName;_fkMaskFull=st.fkMaskFull;_opMaskName=st.opMaskName;_opCropSnapshot=st.opCropSnapshot;_opActive=st.opActive;_opPaddedW=st.opPaddedW;_opPaddedH=st.opPaddedH;_opLetterbox=st.opLetterbox; if(typeof _maskSavedData!=="undefined"){_maskSavedData=st.maskSavedData;_maskSavedW=st.maskSavedW;_maskSavedH=st.maskSavedH;} };
       const _paintSlotCard=mk("div",{display:"flex",flexDirection:"column",gap:"3px",alignItems:"center"});
       const _paintSlot=ImgSlot(false,(name)=>{
         if(!name){ _paintDimsW=0;_paintDimsH=0;_paintUseDimsFromImg=false;_paintRefreshDimsLbl(); }
@@ -3383,6 +3387,10 @@ const _paintSubSeg=_mkSubModeSeg("Mode",[{v:"sketch",t:"Sketch"},{v:"outpaint",t
           S.washRefsByMode[_lastPaintSubImg]=Array.isArray(S.washRefs)?S.washRefs.slice():[];
           const _wIn=S.washRefsByMode[_segIn];
           if(Array.isArray(_wIn)){ S.washRefs=_wIn.slice(); }
+          // 蒙版/扩图状态与输入图绑定，必须一起按模式隔离：否则切模式后图换了
+          // 但 _maskName/_opMaskName 仍是上一模式的，出图时蒙版尺寸与当前图不匹配报错。
+          _paintStateByMode[_lastPaintSubImg]=_paintStateCapture();
+          _paintStateRestore(_paintStateByMode[_segIn]);
         }
         // prompt 仍按 4 值 sub-mode 逻辑各自独立（depth/line/wash 各一键，paint 用按钮级键）
         if(_lastPaintSub&&_lastPaintSub!==_sub){
@@ -7184,7 +7192,7 @@ width:"34px",background:C.bg2,border:`1px solid ${C.border}`,borderRadius:"4px",
         _opBottomField._inp.value="0";_opLeftField._inp.value="0";
         // In outpaint mode always start with a clean mask — old mask from previous round
         // is irrelevant and confusing (shows as red overlay). Mask is rebuilt at Apply Changes.
-        if(mode==="outpaint"){ _maskSavedData=null;_maskSavedW=0;_maskSavedH=0; }
+        if(mode==="outpaint"){ _maskSavedData=null;_maskSavedW=0;_maskSavedH=0; S.opCropRatio=""; persist(); try{ _opCropCtl.set(_OP_OFF); }catch(_e){} }
         _opRow2.style.display="none";
         _maskRectStart=null;_maskRectEnd=null;_maskRectPreview.style.display="none";
         _maskOv.style.display="flex";
