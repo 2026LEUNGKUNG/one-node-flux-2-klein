@@ -15049,9 +15049,10 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
       const chatSceneLbl=mk("div",{fontSize:"10px",color:C.dim,flexShrink:"0"});tx(chatSceneLbl,"模块");
       const chatSceneSel=mk("select",{flex:"1",background:"var(--fk-bg2)",border:"1px solid "+C.border,borderRadius:"6px",color:C.text,fontSize:"11px",padding:"6px 8px",outline:"none",cursor:"pointer",boxSizing:"border-box"});
       (function(){
-        var opts=[["","自动跟随当前模块"],["t2i","文生图"],["edit","多图编辑"],["inpaint","单图编辑(局部重绘)"],["paint","绘画"],["sketch","草图"],["outpaint","扩图"],["depth","深度"],["line","线条"],["wash","洗图"],["faceswap","换脸"],["scene","人物迁移"],["style","风格迁移"],["pose","姿势迁移"],["product","精修"],["upscale","放大"],["tone","调色"],["cutout","抠图"]];
-        opts.forEach(function(o){ var op=document.createElement("option"); op.value=o[0]; op.textContent=o[1]; chatSceneSel.appendChild(op); });
+        var opts=[["","自动跟随当前模块",""],["t2i","文生图","t2i"],["edit","多图编辑","edit"],["inpaint","单图编辑(局部重绘)","inpaint"],["paint","绘画",""],["sketch","草图",""],["outpaint","扩图",""],["depth","深度",""],["line","线条",""],["wash","洗图",""],["faceswap","换脸","faceswap"],["scene","人物迁移","scene"],["style","风格迁移","style"],["pose","姿势迁移","pose"],["product","精修","product"],["upscale","放大","upscale"],["tone","调色","tone"],["cutout","抠图",""]];
+        opts.forEach(function(o){ var op=document.createElement("option"); op.value=o[0]; op.textContent=o[1]; op._fkNavId=o[2]||""; chatSceneSel.appendChild(op); });
       })();
+      function _chatSceneRebuild(){ try{ Array.prototype.forEach.call(chatSceneSel.options,function(op){ if(op._fkNavId){ op.textContent=_navLabel(op._fkNavId); } }); }catch(e){} }
       chatSceneSel.onchange=function(){ _chatScene=chatSceneSel.value; };
       chatSceneWrap.append(chatSceneLbl,chatSceneSel);
       chatEmpty.append(chatSphereWrap,chatTitleBig,chatModelTag,chatActions,chatSceneWrap);
@@ -15315,7 +15316,7 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
       chatInput.addEventListener("paste",function(e){ var cd=e.clipboardData||window.clipboardData; if(!cd) return; var items=cd.items||[]; for(var i=0;i<items.length;i++){ if(items[i].type&&items[i].type.indexOf("image")===0){ var file=items[i].getAsFile(); if(!file) continue; var url=URL.createObjectURL(file); var im=new Image(); im.onload=function(){var b=_chatImgToB64(im);if(b){_chatSetAttach(b);}URL.revokeObjectURL(url);}; im.onerror=function(){URL.revokeObjectURL(url);}; im.src=url; e.preventDefault(); } } });
       chatSend.onclick=function(){ if(_chatBusy){ if(_chatCtrl){ try{_chatCtrl.abort();}catch(_e){} } return; } var v=chatInput.value; var imgs=_chatAttachList.slice(); chatInput.value=""; _chatGrow(); _chatClearAttach(); _chatSend(v,imgs); };
       chatInput.addEventListener("keydown",function(e){ if(e.key==="Enter"&&!e.shiftKey){ e.preventDefault(); var v=chatInput.value; var imgs=_chatAttachList.slice(); chatInput.value=""; _chatClearAttach(); _chatSend(v,imgs); } });
-      chatBtn.onclick=function(){ var open=chatPanel.style.display==="flex"; if(open){ chatPanel.style.display="none"; } else { chatPanel.style.display="flex"; chatSessMenu.style.display="none"; _chatRenderThread(); if(!_chatReady) _chatEnsureModel(); } };
+      chatBtn.onclick=function(){ var open=chatPanel.style.display==="flex"; if(open){ chatPanel.style.display="none"; } else { chatPanel.style.display="flex"; chatSessMenu.style.display="none"; try{ _chatSceneRebuild(); }catch(e){} _chatRenderThread(); if(!_chatReady) _chatEnsureModel(); } };
       document.addEventListener("mousedown",function(e){ if(chatSessMenu.style.display==="flex" && !chatSessMenu.contains(e.target) && !chatSessBtn.contains(e.target)) chatSessMenu.style.display="none"; });
 
       // ── left-edge width resizer (same as preview) ──────────────────────────
