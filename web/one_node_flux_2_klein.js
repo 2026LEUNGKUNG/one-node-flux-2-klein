@@ -10575,7 +10575,13 @@ width:"34px",background:C.bg2,border:`1px solid ${C.border}`,borderRadius:"4px",
         await _saveDiscoverPrompts(); _inspirePromptsLoaded=false; _inspireMultiUpdate(); _buildInspireBody();
       };
       const _inspireHdrRight=mk("div",{display:"flex",alignItems:"center"});
-      _inspireHdrRight.append(_inspireMultiBtn,_inspireDelSelBtn,_inspireShowFullBtn,_inspireCloseBtn);
+      const _gSearchHdrBtn=mk("button",{background:"transparent",border:"none",cursor:"pointer",color:C.muted,display:"flex",alignItems:"center",padding:"2px 4px",outline:"none",marginRight:"6px",flexShrink:"0",borderRadius:"5px",transition:"color .15s"});
+      _gSearchHdrBtn.innerHTML='<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"></circle><line x1="21" y1="21" x2="16.5" y2="16.5"></line></svg>';
+      _gSearchHdrBtn.title=_fkLang==="zh"?"搜索全部模块预设":"Search presets across all modules";
+      _gSearchHdrBtn.onmouseenter=()=>_gSearchHdrBtn.style.color=C.text;
+      _gSearchHdrBtn.onmouseleave=()=>_gSearchHdrBtn.style.color=C.muted;
+      _gSearchHdrBtn.onclick=()=>{ const _b=_inspireBody.querySelector("input"); if(_b){ _b.focus(); _b.scrollIntoView({block:"nearest"}); } };
+      _inspireHdrRight.append(_gSearchHdrBtn,_inspireMultiBtn,_inspireDelSelBtn,_inspireShowFullBtn,_inspireCloseBtn);
       _inspireHdr.append(_inspireTitleEl,_inspireHdrRight);
       // Dynamic content area — rebuilt each time overlay opens
       const _inspireBody=mk("div",{display:"flex",flexDirection:"column",flex:"1",minHeight:"0",gap:"0"});
@@ -10602,6 +10608,27 @@ width:"34px",background:C.bg2,border:`1px solid ${C.border}`,borderRadius:"4px",
         if(typeof _promptOvTA!=="undefined") _promptOvTA.value=np;
         persist();_closeInspire();
       };
+      const _fkMovePill=async(mode,srcCatIdx,srcItemIdx,tgtMod)=>{
+        const sdef=INSPIRE_BY_PILL[activePill];
+        if(!sdef||!sdef.categories||!sdef.categories[srcCatIdx]) return;
+        const sitems=sdef.categories[srcCatIdx].items;
+        const entry=sitems[srcItemIdx];
+        if(!entry) return;
+        let tdef=INSPIRE_BY_PILL[tgtMod];
+        if(!tdef) tdef=INSPIRE_BY_PILL[tgtMod]={categories:[]};
+        if(!Array.isArray(tdef.categories)) tdef.categories=[];
+        if(tdef.categories.length===0) tdef.categories.push({cat:"导入",items:[]});
+        const tcat=tdef.categories[0];
+        if(!Array.isArray(tcat.items)) tcat.items=[];
+        const cp={label:entry.label,prompt:entry.prompt};
+        if(entry.dual) cp.dual=true;
+        tcat.items.push(cp);
+        if(mode==="cut") sitems.splice(srcItemIdx,1);
+        await _saveDiscoverPrompts();
+        _inspirePromptsLoaded=false;
+        _fkCopyToast(mode==="cut"?("✓ 已剪切到「"+_navLabel(tgtMod)+"」"):("✓ 已复制到「"+_navLabel(tgtMod)+"」"));
+        _buildInspireBody();
+      };
       const _buildInspireBody=()=>{
         _inspireBody.innerHTML="";
         // 按模块切换预设库：顶部一排模块标签，点击即切到该模块并显示其预设。
@@ -10616,6 +10643,87 @@ width:"34px",background:C.bg2,border:`1px solid ${C.border}`,borderRadius:"4px",
           _modTabRow.appendChild(_tb);
         });
         _inspireBody.appendChild(_modTabRow);
+        const _gSearchRow=mk("div",{display:"flex",alignItems:"center",gap:"6px",marginTop:"8px",marginBottom:"4px",flexShrink:"0"});
+        const _gSearchBox=mk("div",{display:"flex",alignItems:"center",gap:"6px",flex:"1",background:C.bg2,border:"1px solid "+C.border,borderRadius:"999px",padding:"6px 12px",boxSizing:"border-box"});
+        const _gSearchIcon=mk("span",{display:"flex",alignItems:"center",color:C.muted,flexShrink:"0",cursor:"pointer"});
+        _gSearchIcon.innerHTML='<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"></circle><line x1="21" y1="21" x2="16.5" y2="16.5"></line></svg>';
+        const _gSearchInp=mk("input",{flex:"1",minWidth:"0",background:"transparent",border:"none",outline:"none",color:C.text,fontSize:"12px",padding:"0",boxSizing:"border-box"},{type:"text",placeholder:_fkLang==="zh"?"搜索全部模块预设…":"Search presets across all modules…"});
+        _gSearchInp.value=_inspireSearchTerm;
+        _gSearchInp.onfocus=()=>_gSearchBox.style.borderColor=LIME;
+        _gSearchInp.onblur=()=>_gSearchBox.style.borderColor=C.border;
+        _gSearchIcon.onclick=()=>_gSearchInp.focus();
+        const _gSearchClearBtn=mk("button",{background:"transparent",border:"none",cursor:"pointer",color:C.muted,fontSize:"14px",lineHeight:"1",padding:"0 2px",outline:"none",display:(_inspireSearchTerm?"":"none"),flexShrink:"0"});
+        tx(_gSearchClearBtn,"×");
+        _gSearchClearBtn.onclick=()=>{ _gSearchInp.value=""; _inspireSearchTerm=""; _buildInspireBody(); const _n1=_inspireBody.querySelector("input"); if(_n1){ _n1.focus(); } };
+        _gSearchInp.oninput=()=>{ _inspireSearchTerm=(_gSearchInp.value||"").trim().toLowerCase(); _buildInspireBody(); const _n2=_inspireBody.querySelector("input"); if(_n2){ _n2.focus(); try{ _n2.setSelectionRange(_n2.value.length,_n2.value.length); }catch(e){} } };
+        _gSearchBox.append(_gSearchIcon,_gSearchInp,_gSearchClearBtn);
+        _gSearchRow.appendChild(_gSearchBox);
+        _inspireBody.appendChild(_gSearchRow);
+        if(_inspireSearchTerm){
+          _inspireShowFullBtn.style.display="none";
+          const _gsScroll=mk("div",{flex:"1",overflowY:"auto",display:"flex",flexDirection:"column",gap:"12px",scrollbarWidth:"thin"});
+          _gsScroll.addEventListener("wheel",e=>e.stopPropagation(),{passive:true});
+          const _gsMods=["t2i","edit","inpaint","faceswap","scene","style","pose","product"];
+          let _gsAny=false;
+          _gsMods.forEach(_gm=>{
+            const _gdef=INSPIRE_BY_PILL[_gm];
+            if(!_gdef||!Array.isArray(_gdef.categories)) return;
+            const _gRows=[];
+            _gdef.categories.forEach((_gcat,_gci)=>{
+              const _gItems=_gcat.items||[];
+              _gItems.forEach((_git,_gii)=>{
+                const _s=(String(_git.label||"")+" "+String(_git.prompt||"")).toLowerCase();
+                if(_s.indexOf(_inspireSearchTerm)>=0) _gRows.push({_git,_gii,_gci});
+              });
+            });
+            if(!_gRows.length) return;
+            _gsAny=true;
+            const _gSec=mk("div",{});
+            const _gLbl=mk("div",{fontSize:"9px",fontWeight:"700",letterSpacing:".1em",textTransform:"uppercase",color:_gm===activePill?LIME:C.muted,marginBottom:"5px"});
+            tx(_gLbl,_navLabel(_gm));
+            const _gPills=mk("div",{display:"flex",flexWrap:"wrap",gap:"6px"});
+            _gRows.forEach(h=>{
+              const _gp=mk("button",{padding:"7px 14px",borderRadius:"999px",cursor:"pointer",fontSize:"10px",fontWeight:"500",lineHeight:"1.5",border:"1px solid "+C.border,background:C.bg1,color:C.text,outline:"none",textAlign:"left",transition:"background .12s,border-color .12s,color .12s"});
+              tx(_gp,h._git.label);
+              _gp.onmouseenter=()=>{ _gp.style.background="rgba(240,255,65,.10)";_gp.style.borderColor=LIME;_gp.style.color="var(--fk-lime-text)"; };
+              _gp.onmouseleave=()=>{ _gp.style.background=C.bg1;_gp.style.borderColor=C.border;_gp.style.color=C.text; };
+              _gp.onclick=()=>{ if(_gm!==activePill) setPill(_gm); _usePrompt(h._git.prompt); };
+              _gp.addEventListener("contextmenu",(e)=>{
+                e.preventDefault(); e.stopPropagation();
+                _fkClosePillMenu();
+                const _m=mk("div",{position:"fixed",zIndex:"99999",display:"flex",flexDirection:"column",gap:"2px",background:C.bg1,border:"1px solid "+C.borderH,borderRadius:"9px",padding:"5px",boxShadow:"0 6px 20px rgba(0,0,0,.55)",minWidth:"130px",maxHeight:"70vh",overflowY:"auto"});
+                _fkPillMenuEl=_m;
+                const _mi=(t,fn)=>{ const b=mk("button",{background:"transparent",border:"none",borderRadius:"6px",padding:"6px 12px",fontSize:"11px",fontWeight:"600",color:C.text,cursor:"pointer",outline:"none",textAlign:"left",whiteSpace:"nowrap"}); tx(b,t); b.onmouseenter=()=>b.style.background="rgba(240,255,65,.14)"; b.onmouseleave=()=>b.style.background="transparent"; b.onclick=(ev)=>{ ev.stopPropagation(); _fkClosePillMenu(); fn(); }; return b; };
+                _m.append(_mi("使用",()=>{ if(_gm!==activePill) setPill(_gm); _usePrompt(h._git.prompt); }),_mi("复制提示词",()=>{ try{ navigator.clipboard.writeText(h._git.prompt); }catch(_e){} }));
+                const _mm=mk("div",{fontSize:"8px",fontWeight:"700",color:C.muted,padding:"4px 12px 2px",letterSpacing:".06em",textTransform:"uppercase"});
+                tx(_mm,(_fkLang==="zh"?"复制到模块":"Copy to module"));
+                _m.appendChild(_mm);
+                _gsMods.filter(t=>t!==_gm).forEach(t=>{ _m.appendChild(_mi("→ "+_navLabel(t),async()=>{ const _o=activePill; if(_o!==_gm) setPill(_gm); await _fkMovePill("copy",h._gci,h._gii,t); if(_o!==_gm) setPill(_o); })); });
+                const _mk2=mk("div",{height:"1px",background:C.border,margin:"3px 6px"});_m.appendChild(_mk2);
+                const _mcut=mk("div",{fontSize:"8px",fontWeight:"700",color:"var(--fk-err)",padding:"2px 12px",letterSpacing:".06em",textTransform:"uppercase"});
+                tx(_mcut,(_fkLang==="zh"?"剪切到模块":"Cut to module"));
+                _m.appendChild(_mcut);
+                _gsMods.filter(t=>t!==_gm).forEach(t=>{ _m.appendChild(_mi("→ "+_navLabel(t),async()=>{ const _o=activePill; if(_o!==_gm) setPill(_gm); await _fkMovePill("cut",h._gci,h._gii,t); if(_o!==_gm) setPill(_o); })); });
+                document.body.appendChild(_m);
+                const _mw=_m.offsetWidth||130, _mh=_m.offsetHeight||260;
+                let _mx=e.clientX, _my=e.clientY;
+                if(_mx+_mw>window.innerWidth-8) _mx=window.innerWidth-_mw-8;
+                if(_my+_mh>window.innerHeight-8) _my=Math.max(8,e.clientY-_mh);
+                _m.style.left=_mx+"px"; _m.style.top=_my+"px";
+              });
+              _gPills.appendChild(_gp);
+            });
+            _gSec.append(_gLbl,_gPills);
+            _gsScroll.appendChild(_gSec);
+          });
+          if(!_gsAny){
+            const _gsNone=mk("div",{display:"flex",flexDirection:"column",alignItems:"center",gap:"6px",padding:"24px 0",color:C.muted,fontSize:"11px"});
+            tx(_gsNone,(_fkLang==="zh"?"没有匹配的预设（已搜索全部模块）":"No matching presets (searched all modules)"));
+            _gsScroll.appendChild(_gsNone);
+          }
+          _inspireBody.appendChild(_gsScroll);
+          return;
+        }
         if(!_inspireMulti)_inspireSel.clear();
         _inspireDelSelUpdate();
         const def=INSPIRE_BY_PILL[activePill]||INSPIRE_BY_PILL.t2i;
@@ -10887,7 +10995,12 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
                   mkItem("使用",()=>_usePrompt(prompt)),
                   mkItem("复制",()=>{ try{ navigator.clipboard.writeText(prompt); }catch(_e){} }),
                   mkItem("编辑",()=>{ if(_openDetailIdx!==itemIdx){ pill.onclick(); } setTimeout(()=>{ if(editForm.style.display!=="flex") detailEditBtn.onclick(new Event("click")); },10); }),
-                  mkItem("删除",async()=>{ _inspireSel.clear(); _inspireDelSelUpdate(); items.splice(itemIdx,1); await _saveDiscoverPrompts(); _inspirePromptsLoaded=false; _buildInspireBody(); })
+                  mkItem("删除",async()=>{ _inspireSel.clear(); _inspireDelSelUpdate(); items.splice(itemIdx,1); await _saveDiscoverPrompts(); _inspirePromptsLoaded=false; _buildInspireBody(); }),
+                  (()=>{ const _sep=mk("div",{height:"1px",background:C.border,margin:"3px 6px"}); return _sep; })(),
+                  (()=>{ const _h=mk("div",{fontSize:"8px",fontWeight:"700",color:C.muted,padding:"2px 12px",letterSpacing:".06em",textTransform:"uppercase"}); tx(_h,(_fkLang==="zh"?"复制到其他模块":"Copy to module")); return _h; })(),
+                  ...["t2i","edit","inpaint","faceswap","scene","style","pose","product"].filter(t=>t!==activePill).map(t=>mkItem("→ "+_navLabel(t),()=>_fkMovePill("copy",catIdx,itemIdx,t))),
+                  (()=>{ const _h=mk("div",{fontSize:"8px",fontWeight:"700",color:"var(--fk-err)",padding:"2px 12px",letterSpacing:".06em",textTransform:"uppercase"}); tx(_h,(_fkLang==="zh"?"剪切到其他模块":"Cut to module")); return _h; })(),
+                  ...["t2i","edit","inpaint","faceswap","scene","style","pose","product"].filter(t=>t!==activePill).map(t=>mkItem("→ "+_navLabel(t),()=>_fkMovePill("cut",catIdx,itemIdx,t)))
                 );
                 document.body.appendChild(menu);
                 const mw=menu.offsetWidth||110, mh=menu.offsetHeight||150;
