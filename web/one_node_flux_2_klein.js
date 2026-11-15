@@ -7146,6 +7146,7 @@ width:"34px",background:C.bg2,border:`1px solid ${C.border}`,borderRadius:"4px",
         _opRow2.style.display="none";
         _maskRectStart=null;_maskRectEnd=null;_maskRectPreview.style.display="none";
         _maskOv.style.display="flex";
+        try{ _refPanel.appendChild(_washRefRow); _washRefRow.style.display="flex"; _washRefRebuild(); }catch(_e){}
         _maskOv.focus();
         requestAnimationFrame(()=>_maskOv.style.opacity="1");
         _setMaskMode(mode||"inpaint");
@@ -7173,6 +7174,7 @@ width:"34px",background:C.bg2,border:`1px solid ${C.border}`,borderRadius:"4px",
         }
       };
       const _closeMaskOv=()=>{
+        try{ _paintTopRow.appendChild(_washRefRow); }catch(_e){}
         _maskOv.style.opacity="0";
         setTimeout(()=>_maskOv.style.display="none",160);
         _maskSourceImgEl=null;
