@@ -1205,6 +1205,7 @@ app.registerExtension({
           // Tone (AI style repaint): source image + blend + style prompt
           toneOriginal: saved.toneOriginal||null,
           washRefs: Array.isArray(saved.washRefs)?saved.washRefs.filter(Boolean):[],
+          washRefsByMode: (saved.washRefsByMode&&typeof saved.washRefsByMode==="object")?saved.washRefsByMode:{},
           promptTone: saved.promptTone||"",
           toneBlend: (saved.toneBlend!==undefined?+saved.toneBlend:0.5),
           // Prompt — shared (active pill's value) + per-pill storage
@@ -1286,7 +1287,7 @@ app.registerExtension({
           upscaleFactor:S.upscaleFactor, upEngine:S.upEngine, upscalePreLonger:S.upscalePreLonger, upscaleTile:S.upscaleTile,
           quickUpscaleFactor:S.quickUpscaleFactor,
           cutoutImage:S.cutoutImage, cutoutInvert:S.cutoutInvert, cutoutEdge:S.cutoutEdge, cutoutRefine:S.cutoutRefine, cutoutAdv:S.cutoutAdv, cutoutBgMode:S.cutoutBgMode, cutoutBgColor:S.cutoutBgColor, cutoutEdgeShrink:S.cutoutEdgeShrink, cutoutEdgeFeather:S.cutoutEdgeFeather, cutoutPaintMask:S.cutoutPaintMask,
-          toneOriginal:S.toneOriginal, promptTone:S.promptTone, toneBlend:S.toneBlend, washRefs:S.washRefs,
+          toneOriginal:S.toneOriginal, promptTone:S.promptTone, toneBlend:S.toneBlend, washRefs:S.washRefs, washRefsByMode:S.washRefsByMode,
           prompt:S.prompt, promptT2i:S.promptT2i, promptEdit:S.promptEdit, promptFull:S.promptFull, promptDepth:S.promptDepth, promptWash:S.promptWash, promptLine:S.promptLine, paintImgPaint:S.paintImgPaint, paintImgDepth:S.paintImgDepth, paintImgWash:S.paintImgWash, paintImgLine:S.paintImgLine, paintImgSketch:S.paintImgSketch, paintImgOutpaint:S.paintImgOutpaint, paintImgInpaint:S.paintImgInpaint,
           promptPaint:S.promptPaint, promptFs:S.promptFs, promptPose:S.promptPose, promptProduct:S.promptProduct, promptScene:S.promptScene, promptStyle:S.promptStyle, promptCutout:S.promptCutout,
           inpaintDenoise:S.inpaintDenoise, sketchDenoise:S.sketchDenoise, inpColorMatch:S.inpColorMatch, inpFeather:S.inpFeather, inpMaskGrow:S.inpMaskGrow, inpSharpen:S.inpSharpen,
@@ -3376,6 +3377,12 @@ const _paintSubSeg=_mkSubModeSeg("Mode",[{v:"sketch",t:"Sketch"},{v:"outpaint",t
           S[_paintImgKey(_lastPaintSubImg)]=_paintSlot.hasFile()?_paintSlot.name:null;
           const _incoming=S[_paintImgKey(_segIn)];
           if(_incoming!==undefined){ _paintSlot._restorePreview(_incoming); }
+          // 参考图同样按模式独立：当前活动数组存进上一模式，再恢复目标模式的数组；
+          // 目标模式首次进入(未定义)则保留当前，迁移平滑。UI 重建交给下方 _washRefRebuild。
+          if(!S.washRefsByMode||typeof S.washRefsByMode!=="object") S.washRefsByMode={};
+          S.washRefsByMode[_lastPaintSubImg]=Array.isArray(S.washRefs)?S.washRefs.slice():[];
+          const _wIn=S.washRefsByMode[_segIn];
+          if(Array.isArray(_wIn)){ S.washRefs=_wIn.slice(); }
         }
         // prompt 仍按 4 值 sub-mode 逻辑各自独立（depth/line/wash 各一键，paint 用按钮级键）
         if(_lastPaintSub&&_lastPaintSub!==_sub){
