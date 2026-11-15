@@ -10507,7 +10507,6 @@ width:"34px",background:C.bg2,border:`1px solid ${C.border}`,borderRadius:"4px",
       let _inspireShowFull=false;
       let _t2iTemplates=[]; // persistent across _buildInspireBody rebuilds
       let _inspireSearchTerm=""; // 预设库搜索框当前关键词
-      let _gSearchOpen=false; // 搜索输入框是否展开(默认隐藏,点放大镜才弹出)
       const _inspireSections=[]; // 每个分类的 {section,pillsRow}，供搜索过滤显示/隐藏
       let _t2iTemplatesLoaded=false;
       const _inspireShowFullBtn=mk("button",{
@@ -10576,19 +10575,12 @@ width:"34px",background:C.bg2,border:`1px solid ${C.border}`,borderRadius:"4px",
         await _saveDiscoverPrompts(); _inspirePromptsLoaded=false; _inspireMultiUpdate(); _buildInspireBody();
       };
       const _inspireHdrRight=mk("div",{display:"flex",alignItems:"center"});
-      const _gSearchHdrBtn=mk("button",{background:"transparent",border:"none",cursor:"pointer",color:C.muted,display:"flex",alignItems:"center",padding:"2px 4px",outline:"none",marginRight:"6px",flexShrink:"0",borderRadius:"5px",transition:"color .15s"});
-      _gSearchHdrBtn.innerHTML='<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"></circle><line x1="21" y1="21" x2="16.5" y2="16.5"></line></svg>';
-      _gSearchHdrBtn.title=_fkLang==="zh"?"搜索全部模块预设":"Search presets across all modules";
-      _gSearchHdrBtn.onmouseenter=()=>_gSearchHdrBtn.style.color=C.text;
-      _gSearchHdrBtn.onmouseleave=()=>_gSearchHdrBtn.style.color=C.muted;
-      _gSearchHdrBtn.onclick=()=>{ if(_gSearchOpen&&!_inspireSearchTerm){ _gSearchOpen=false; _gSearchRow.style.display="none"; _buildInspireBody(); return; } _gSearchOpen=true; _gSearchRow.style.display="flex"; _buildInspireBody(); _gSearchSize(); _gSearchInp.focus(); };
-      _inspireHdrRight.append(_gSearchHdrBtn,_inspireMultiBtn,_inspireDelSelBtn,_inspireShowFullBtn,_inspireCloseBtn);
+      _inspireHdrRight.append(_inspireMultiBtn,_inspireDelSelBtn,_inspireShowFullBtn,_inspireCloseBtn);
       _inspireHdr.append(_inspireTitleEl,_inspireHdrRight);
       // Dynamic content area — rebuilt each time overlay opens
       const _inspireBody=mk("div",{display:"flex",flexDirection:"column",flex:"1",minHeight:"0",gap:"0"});
       // 搜索框常驻(不放进会被 innerHTML 重建的 _inspireBody),否则每次输入都销毁输入框、打断中文输入法组合
-      const _gSearchRow=mk("div",{display:"none",alignItems:"center",justifyContent:"flex-end",gap:"6px",marginTop:"6px",marginBottom:"2px",flexShrink:"0"});
-      const _gSearchBox=mk("div",{display:"flex",alignItems:"center",gap:"6px",width:"auto",background:C.bg2,border:"1px solid "+C.border,borderRadius:"999px",padding:"4px 10px",boxSizing:"border-box"});
+      const _gSearchBox=mk("div",{display:"flex",alignItems:"center",gap:"6px",width:"auto",background:C.bg2,border:"1px solid "+C.border,borderRadius:"999px",padding:"3px 10px",boxSizing:"border-box",marginRight:"8px",flexShrink:"0"});
       const _gSearchIcon=mk("span",{display:"flex",alignItems:"center",color:C.muted,flexShrink:"0",cursor:"pointer"});
       _gSearchIcon.innerHTML='<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"></circle><line x1="21" y1="21" x2="16.5" y2="16.5"></line></svg>';
       const _gSearchInp=mk("input",{width:"9ch",minWidth:"5ch",maxWidth:"26ch",background:"transparent",border:"none",outline:"none",color:C.text,fontSize:"12px",padding:"0",boxSizing:"content-box"},{type:"text",placeholder:_fkLang==="zh"?"搜索预设…":"Search…"});
@@ -10597,7 +10589,7 @@ width:"34px",background:C.bg2,border:`1px solid ${C.border}`,borderRadius:"4px",
       _gSearchIcon.onclick=()=>_gSearchInp.focus();
       const _gSearchClearBtn=mk("button",{background:"transparent",border:"none",cursor:"pointer",color:C.muted,fontSize:"14px",lineHeight:"1",padding:"0 2px",outline:"none",display:"none",flexShrink:"0"});
       tx(_gSearchClearBtn,"×");
-      _gSearchClearBtn.onclick=()=>{ _gSearchInp.value=""; _inspireSearchTerm=""; _gSearchOpen=false; _gSearchRow.style.display="none"; _buildInspireBody(); };
+      _gSearchClearBtn.onclick=()=>{ _gSearchInp.value=""; _inspireSearchTerm=""; _gSearchClearBtn.style.display="none"; _gSearchSize(); _buildInspireBody(); _gSearchInp.focus(); };
       const _gSearchSize=()=>{ try{ _gSearchInp.style.width=Math.min(26,Math.max(5,(_gSearchInp.value||"").length+2))+"ch"; }catch(e){} };
       const _doGSearch=()=>{ _gSearchSize(); _inspireSearchTerm=(_gSearchInp.value||"").trim().toLowerCase(); _gSearchClearBtn.style.display=_inspireSearchTerm?"":"none"; _buildInspireBody(); };
       let _gSearchComposing=false;
@@ -10605,7 +10597,7 @@ width:"34px",background:C.bg2,border:`1px solid ${C.border}`,borderRadius:"4px",
       _gSearchInp.oncompositionend=()=>{ _gSearchComposing=false; _doGSearch(); };
       _gSearchInp.oninput=()=>{ if(_gSearchComposing) return; _doGSearch(); };
       _gSearchBox.append(_gSearchIcon,_gSearchInp,_gSearchClearBtn);
-      _gSearchRow.appendChild(_gSearchBox);
+      _inspireHdrRight.insertBefore(_gSearchBox,_inspireMultiBtn);
       const _usePrompt=(p)=>{
         // 追加 mode: insert the preset at the caret position of the prompt box,
         // keeping everything that is already there. Off = replace (old behavior).
@@ -10664,7 +10656,6 @@ width:"34px",background:C.bg2,border:`1px solid ${C.border}`,borderRadius:"4px",
           _modTabRow.appendChild(_tb);
         });
         _inspireBody.appendChild(_modTabRow);
-        _gSearchRow.style.display=(_gSearchOpen||_inspireSearchTerm)?"flex":"none";
         if(_inspireSearchTerm){
           _inspireShowFullBtn.style.display="none";
           const _gsScroll=mk("div",{flex:"1",overflowY:"auto",display:"flex",flexDirection:"column",gap:"12px",scrollbarWidth:"thin"});
@@ -11333,7 +11324,7 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
       };
       _inspireHdr.style.position="relative"; _inspireHdr.style.zIndex="1";
       _inspireBody.style.position="relative"; _inspireBody.style.zIndex="1";
-      _inspireOverlay.append(_inspireHdr,_gSearchRow,_inspireBody);
+      _inspireOverlay.append(_inspireHdr,_inspireBody);
       // ── Get Inspired button ───────────────────────────────────────────────
       const _inspireBtn=mk("button",{
         background:"none",border:`1px solid ${C.border}`,cursor:"pointer",
