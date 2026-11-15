@@ -10507,6 +10507,7 @@ width:"34px",background:C.bg2,border:`1px solid ${C.border}`,borderRadius:"4px",
       let _inspireShowFull=false;
       let _t2iTemplates=[]; // persistent across _buildInspireBody rebuilds
       let _inspireSearchTerm=""; // 预设库搜索框当前关键词
+      let _gSearchOpen=false; // 搜索输入框是否展开(默认隐藏,点放大镜才弹出)
       const _inspireSections=[]; // 每个分类的 {section,pillsRow}，供搜索过滤显示/隐藏
       let _t2iTemplatesLoaded=false;
       const _inspireShowFullBtn=mk("button",{
@@ -10580,7 +10581,7 @@ width:"34px",background:C.bg2,border:`1px solid ${C.border}`,borderRadius:"4px",
       _gSearchHdrBtn.title=_fkLang==="zh"?"搜索全部模块预设":"Search presets across all modules";
       _gSearchHdrBtn.onmouseenter=()=>_gSearchHdrBtn.style.color=C.text;
       _gSearchHdrBtn.onmouseleave=()=>_gSearchHdrBtn.style.color=C.muted;
-      _gSearchHdrBtn.onclick=()=>{ const _b=_inspireBody.querySelector("input"); if(_b){ _b.focus(); _b.scrollIntoView({block:"nearest"}); } };
+      _gSearchHdrBtn.onclick=()=>{ if(_gSearchOpen&&!_inspireSearchTerm){ _gSearchOpen=false; _buildInspireBody(); return; } _gSearchOpen=true; _buildInspireBody(); const _b=_inspireBody.querySelector("input"); if(_b){ _b.focus(); _b.scrollIntoView({block:"nearest"}); } };
       _inspireHdrRight.append(_gSearchHdrBtn,_inspireMultiBtn,_inspireDelSelBtn,_inspireShowFullBtn,_inspireCloseBtn);
       _inspireHdr.append(_inspireTitleEl,_inspireHdrRight);
       // Dynamic content area — rebuilt each time overlay opens
@@ -10643,6 +10644,7 @@ width:"34px",background:C.bg2,border:`1px solid ${C.border}`,borderRadius:"4px",
           _modTabRow.appendChild(_tb);
         });
         _inspireBody.appendChild(_modTabRow);
+        if(_gSearchOpen||_inspireSearchTerm){
         const _gSearchRow=mk("div",{display:"flex",alignItems:"center",gap:"6px",marginTop:"8px",marginBottom:"4px",flexShrink:"0"});
         const _gSearchBox=mk("div",{display:"flex",alignItems:"center",gap:"6px",flex:"1",background:C.bg2,border:"1px solid "+C.border,borderRadius:"999px",padding:"6px 12px",boxSizing:"border-box"});
         const _gSearchIcon=mk("span",{display:"flex",alignItems:"center",color:C.muted,flexShrink:"0",cursor:"pointer"});
@@ -10654,7 +10656,7 @@ width:"34px",background:C.bg2,border:`1px solid ${C.border}`,borderRadius:"4px",
         _gSearchIcon.onclick=()=>_gSearchInp.focus();
         const _gSearchClearBtn=mk("button",{background:"transparent",border:"none",cursor:"pointer",color:C.muted,fontSize:"14px",lineHeight:"1",padding:"0 2px",outline:"none",display:(_inspireSearchTerm?"":"none"),flexShrink:"0"});
         tx(_gSearchClearBtn,"×");
-        _gSearchClearBtn.onclick=()=>{ _gSearchInp.value=""; _inspireSearchTerm=""; _buildInspireBody(); const _n1=_inspireBody.querySelector("input"); if(_n1){ _n1.focus(); } };
+        _gSearchClearBtn.onclick=()=>{ _gSearchInp.value=""; _inspireSearchTerm=""; _gSearchOpen=false; _buildInspireBody(); };
         const _doGSearch=()=>{ _inspireSearchTerm=(_gSearchInp.value||"").trim().toLowerCase(); _buildInspireBody(); const _n2=_inspireBody.querySelector("input"); if(_n2){ _n2.focus(); try{ _n2.setSelectionRange(_n2.value.length,_n2.value.length); }catch(e){} } };
         let _gSearchComposing=false;
         _gSearchInp.oncompositionstart=()=>{ _gSearchComposing=true; };
@@ -10663,6 +10665,7 @@ width:"34px",background:C.bg2,border:`1px solid ${C.border}`,borderRadius:"4px",
         _gSearchBox.append(_gSearchIcon,_gSearchInp,_gSearchClearBtn);
         _gSearchRow.appendChild(_gSearchBox);
         _inspireBody.appendChild(_gSearchRow);
+        }
         if(_inspireSearchTerm){
           _inspireShowFullBtn.style.display="none";
           const _gsScroll=mk("div",{flex:"1",overflowY:"auto",display:"flex",flexDirection:"column",gap:"12px",scrollbarWidth:"thin"});
