@@ -3397,7 +3397,8 @@ const _paintSubSeg=_mkSubModeSeg("Mode",[{v:"sketch",t:"Sketch"},{v:"outpaint",t
         if(typeof _lineUpRow!=="undefined"&&_lineUpRow) _lineUpRow.style.display=(dep&&S.editUseOrigSize)?"flex":"none";
         _washRow.style.display=wash?"flex":"none";
         _washMaskIcon.style.display=dep?"none":"flex"; if(wash) _washMaskRefresh();
-        _washRefRow.style.display=(!dep)?"flex":"none"; if(!dep) _washRefRebuild();
+        const _showRef=(!dep&&_paintSegKey()!=="outpaint");
+        _washRefRow.style.display=_showRef?"flex":"none"; if(_showRef) _washRefRebuild();
         _batchWrap.style.display=_canBatch()?"block":"none";
         _editResizeRow.style.display=(!dep&&_paintSegKey()!=="sketch")?"flex":"none";
         if(_editResizeRow.style.display!=="none") _editScaleApplyState();
@@ -12950,27 +12951,6 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
           set(WFO.loadImg,  "image",      _paintSlot.name||"example.png");
           // _opMaskName holds the white-on-black mask uploaded alongside the padded image
           set(WFO.loadMask, "image",      _opMaskName||"example_mask.png");
-          // 扩图多参考图：遍历 S.washRefs，每张链 ReferenceLatent 对，
-          // 重指 InpaintModelConditioning 的 positive/negative，喂给 FLUX.2(和洗图一致)。
-          if(Array.isArray(S.washRefs) && S.washRefs.length){
-            const _opRefVae = extVae || ["FKO:196",0];
-            let _oPos=["FKO:6",0], _oNeg=["FKO:190",0], _on=0;
-            S.washRefs.forEach((rn)=>{
-              if(!rn) return; _on++;
-              const imgId="FKO:ref"+_on+"img", encId="FKO:ref"+_on+"vae", scId="FKO:ref"+_on+"sc", rpId="FKO:ref"+_on+"pos", rnId="FKO:ref"+_on+"neg";
-              prompt[imgId]={class_type:"LoadImage",inputs:{image:rn},_meta:{title:"Load Reference "+_on}};
-              prompt[encId]={class_type:"VAEEncode",inputs:{pixels:[imgId,0],vae:_opRefVae},_meta:{title:"VAE Encode Reference "+_on}};
-              if(S.downscaleRef){
-                const mp=+(S.downscaleRefMP)>0?+(S.downscaleRefMP):1.0;
-                prompt[scId]={class_type:"ImageScaleToTotalPixels",inputs:{image:[imgId,0],upscale_method:"nearest-exact",megapixels:mp,resolution_steps:1},_meta:{title:"Scale Reference "+_on}};
-                prompt[encId].inputs.pixels=[scId,0];
-              }
-              prompt[rpId]={class_type:"ReferenceLatent",inputs:{conditioning:_oPos,latent:[encId,0]},_meta:{title:"Reference Positive "+_on}};
-              prompt[rnId]={class_type:"ReferenceLatent",inputs:{conditioning:_oNeg,latent:[encId,0]},_meta:{title:"Reference Negative "+_on}};
-              _oPos=[rpId,0]; _oNeg=[rnId,0];
-            });
-            if(_on>0){ prompt["FKO:210"].inputs.positive=_oPos; prompt["FKO:210"].inputs.negative=_oNeg; }
-          }
           const seed=S.randomizeSeed?Math.floor(Math.random()*999999999999):S.seed;
           if(S.randomizeSeed){S.seed=seed;seedInp.setVal(seed);_advSeedInp.setVal(seed);_advSeedRefresh();persist();}
           set(WFO.sampler,"seed",seed); _setAdv(WFO.sampler);
