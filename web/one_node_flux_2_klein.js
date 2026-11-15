@@ -14868,6 +14868,7 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
       var _chatModel = "qwen3-vl:4b";
       var _chatReady = false;
       var _chatBusy = false;
+      var _chatCtrl=null; // 对话流式生成的中止控制器
       var _chatAttachList = [];
       var _chatScene = "";
       // Sessions: each holds its own history + attachment.
@@ -15210,7 +15211,7 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
       function _chatModelTag(t){ if(chatModelTag) tx(chatModelTag,t); }
       chatModelSel.onchange=function(){ if(chatModelSel.value){ _chatModel=chatModelSel.value; _chatModelTag("已就绪:"+_chatModel); } };
 
-      async function _chatCall(messages,onDelta){
+      async function _chatCall(messages,onDelta,signal){
         var arr=messages||[], last=arr.length-1;
         var clean=arr.map(function(m,i){
           var o={role:m.role||"user",content:m.content||""};
@@ -15218,7 +15219,7 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
           return o;
         });
         var payload={model:_chatModel,messages:clean,stream:!!onDelta};
-        var r=await fetch("/flux_klein/chat",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});
+        var r=await fetch("/flux_klein/chat",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload),signal:signal||undefined});
         if(!r.ok){ var ej=await r.json().catch(function(){return {};}); throw new Error(ej.error||("HTTP "+r.status)); }
         if(!onDelta){ var data=await r.json(); if(data.error) throw new Error(data.error); return data.reply||""; }
         var reader=r.body.getReader(), dec=new TextDecoder(), buf="";
@@ -15250,18 +15251,25 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
         userMsg._shown=shown||text||"[图片]"; if(_imgs.length){ userMsg._imgs=_imgs; }
         msgs.push(userMsg);
         _chatMsg("user", userMsg._shown, userMsg._imgs);
-        _chatBusy=true; chatSend.style.opacity="0.5";
+        _chatBusy=true;
+        var _sendIconHTML=chatSend.innerHTML;
+        chatSend.innerHTML='<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" stroke="none"><rect x="7" y="7" width="10" height="10" rx="2"/></svg>';
+        chatSend.title=_fkLang==="zh"?"停止生成":"Stop";
+        _chatCtrl=(typeof AbortController!=="undefined")?new AbortController():null;
         var thinking=_chatMsg("ai","思考中…");
-        var _t0=Date.now(), _hasOut=false;
+        var _t0=Date.now(), _hasOut=false, _partial="";
         var _tick=setInterval(function(){ if(_hasOut) return; thinking.textContent="思考中… "+Math.floor((Date.now()-_t0)/1000)+"s"; },1000);
         try{
-          var reply=await _chatCall(msgs, function(partial){ _hasOut=true; thinking.textContent=partial; chatBody.scrollTop=chatBody.scrollHeight; });
+          var reply=await _chatCall(msgs, function(partial){ _hasOut=true; _partial=partial; thinking.textContent=partial; chatBody.scrollTop=chatBody.scrollHeight; }, _chatCtrl?_chatCtrl.signal:undefined);
           thinking.textContent=reply||"(空回复)";
           sess.history.push(userMsg); sess.history.push({role:"assistant",content:reply});
           if(sess.history.length>16) sess.history=sess.history.slice(-16);
-        }catch(e){ thinking.textContent="出错了:"+e.message; }
+        }catch(e){ if(e&&e.name==="AbortError"){ thinking.textContent=(_partial?_partial+String.fromCharCode(10,10)+"（已停止）":"（已停止）"); } else { thinking.textContent="出错了:"+e.message; } }
         clearInterval(_tick);
-        _chatBusy=false; chatSend.style.opacity="1";
+        _chatBusy=false;
+        chatSend.innerHTML=_sendIconHTML;
+        chatSend.title="";
+        _chatCtrl=null;
         chatBody.scrollTop=chatBody.scrollHeight;
       }
 
@@ -15287,7 +15295,7 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
 
       chatPlus.onclick=function(){ var img=_chatCurrentImageB64(); if(img){ _chatSetAttach(img); } else { _chatMsg("note","预览区暂无图片。可直接在输入框粘贴(Ctrl+V)一张图。"); } };
       chatInput.addEventListener("paste",function(e){ var cd=e.clipboardData||window.clipboardData; if(!cd) return; var items=cd.items||[]; for(var i=0;i<items.length;i++){ if(items[i].type&&items[i].type.indexOf("image")===0){ var file=items[i].getAsFile(); if(!file) continue; var url=URL.createObjectURL(file); var im=new Image(); im.onload=function(){var b=_chatImgToB64(im);if(b){_chatSetAttach(b);}URL.revokeObjectURL(url);}; im.onerror=function(){URL.revokeObjectURL(url);}; im.src=url; e.preventDefault(); } } });
-      chatSend.onclick=function(){ var v=chatInput.value; var imgs=_chatAttachList.slice(); chatInput.value=""; _chatGrow(); _chatClearAttach(); _chatSend(v,imgs); };
+      chatSend.onclick=function(){ if(_chatBusy){ if(_chatCtrl){ try{_chatCtrl.abort();}catch(_e){} } return; } var v=chatInput.value; var imgs=_chatAttachList.slice(); chatInput.value=""; _chatGrow(); _chatClearAttach(); _chatSend(v,imgs); };
       chatInput.addEventListener("keydown",function(e){ if(e.key==="Enter"&&!e.shiftKey){ e.preventDefault(); var v=chatInput.value; var imgs=_chatAttachList.slice(); chatInput.value=""; _chatClearAttach(); _chatSend(v,imgs); } });
       chatBtn.onclick=function(){ var open=chatPanel.style.display==="flex"; if(open){ chatPanel.style.display="none"; } else { chatPanel.style.display="flex"; chatSessMenu.style.display="none"; _chatRenderThread(); if(!_chatReady) _chatEnsureModel(); } };
       document.addEventListener("mousedown",function(e){ if(chatSessMenu.style.display==="flex" && !chatSessMenu.contains(e.target) && !chatSessBtn.contains(e.target)) chatSessMenu.style.display="none"; });
