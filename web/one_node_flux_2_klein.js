@@ -1287,7 +1287,7 @@ app.registerExtension({
           quickUpscaleFactor:S.quickUpscaleFactor,
           cutoutImage:S.cutoutImage, cutoutInvert:S.cutoutInvert, cutoutEdge:S.cutoutEdge, cutoutRefine:S.cutoutRefine, cutoutAdv:S.cutoutAdv, cutoutBgMode:S.cutoutBgMode, cutoutBgColor:S.cutoutBgColor, cutoutEdgeShrink:S.cutoutEdgeShrink, cutoutEdgeFeather:S.cutoutEdgeFeather, cutoutPaintMask:S.cutoutPaintMask,
           toneOriginal:S.toneOriginal, promptTone:S.promptTone, toneBlend:S.toneBlend, washRefs:S.washRefs,
-          prompt:S.prompt, promptT2i:S.promptT2i, promptEdit:S.promptEdit, promptFull:S.promptFull, promptDepth:S.promptDepth, promptWash:S.promptWash, promptLine:S.promptLine, paintImgPaint:S.paintImgPaint, paintImgDepth:S.paintImgDepth, paintImgWash:S.paintImgWash, paintImgLine:S.paintImgLine,
+          prompt:S.prompt, promptT2i:S.promptT2i, promptEdit:S.promptEdit, promptFull:S.promptFull, promptDepth:S.promptDepth, promptWash:S.promptWash, promptLine:S.promptLine, paintImgPaint:S.paintImgPaint, paintImgDepth:S.paintImgDepth, paintImgWash:S.paintImgWash, paintImgLine:S.paintImgLine, paintImgSketch:S.paintImgSketch, paintImgOutpaint:S.paintImgOutpaint, paintImgInpaint:S.paintImgInpaint,
           promptPaint:S.promptPaint, promptFs:S.promptFs, promptPose:S.promptPose, promptProduct:S.promptProduct, promptScene:S.promptScene, promptStyle:S.promptStyle, promptCutout:S.promptCutout,
           inpaintDenoise:S.inpaintDenoise, sketchDenoise:S.sketchDenoise, inpColorMatch:S.inpColorMatch, inpFeather:S.inpFeather, inpMaskGrow:S.inpMaskGrow, inpSharpen:S.inpSharpen,
           userLoras:S.userLoras, soundEnabled, extLoaders:S.extLoaders,
@@ -3312,7 +3312,8 @@ app.registerExtension({
       const _fullInpaintBtn=_mkPaintActionBtn("◈ Full Inpaint","Repaint the whole image");
       // Paint sub-mode: which workflow button is active
       let _paintMode=null; // "sketch" | "inpaint" | null
-      let _lastPaintSub=null; // last applied paint sub-mode, for image stash/restore
+      let _lastPaintSub=null; // last applied paint sub-mode, for prompt stash/restore
+      let _lastPaintSubImg=null; // last applied 6-way seg key, for image stash/restore
       let _fkPaintBtnMode=null; // last paint sub-mode button: sketch|inpaint|outpaint|full|null
       let _fkAutoFillMask=false; // set when 全幅重绘 opens the editor -> auto-fill the mask
       // Each paint sub-mode keeps its OWN prompt: full repaint uses promptFull, the
@@ -3344,9 +3345,10 @@ app.registerExtension({
       _paintActCol.append(_outpaintBtn,_inpaintBtn,_sketchBtn);
       // Paint/Depth sub-mode segment on the single-edit page
       const _paintSegKey=()=>{ const sub=S.paintSubMode||"paint"; if(sub==="wash"||sub==="depth"||sub==="line") return sub; const btn=_fkPaintBtnMode; if(btn==="outpaint") return "outpaint"; if(btn==="inpaint"||btn==="full") return "inpaint"; return "sketch"; };
+      const _paintImgKey=(seg)=>seg==="depth"?"paintImgDepth":seg==="line"?"paintImgLine":seg==="wash"?"paintImgWash":seg==="sketch"?"paintImgSketch":seg==="outpaint"?"paintImgOutpaint":"paintImgInpaint";
 const _paintSubSeg=_mkSubModeSeg("Mode",[{v:"sketch",t:"Sketch"},{v:"outpaint",t:"Outpaint"},{v:"inpaint",t:"重绘"},{v:"wash",t:"Wash"},{v:"depth",t:"Depth"},{v:"line",t:"Lineart"}],_paintSegKey(),(v)=>{
-  if(v==="sketch"||v==="outpaint"||v==="inpaint"){ S.paintSubMode="paint"; persist(); _paintSubApply(); if(v==="sketch"){ _setPaintMode("sketch"); } else if(v==="outpaint"){ _setPaintMode("outpaint"); } else { _setPaintMode("inpaint"); } }
-  else { S.paintSubMode=v; persist(); _paintSubApply(); }
+  if(v==="sketch"||v==="outpaint"||v==="inpaint"){ S.paintSubMode="paint"; persist(); _paintSubApply(v); if(v==="sketch"){ _setPaintMode("sketch"); } else if(v==="outpaint"){ _setPaintMode("outpaint"); } else { _setPaintMode("inpaint"); } }
+  else { S.paintSubMode=v; persist(); _paintSubApply(v); }
 });
       // Global batch capability: a single source of truth for both the xN selector visibility
       // and the actual batch size used at submit. Modes that build the latent from an empty
@@ -3363,28 +3365,27 @@ const _paintSubSeg=_mkSubModeSeg("Mode",[{v:"sketch",t:"Sketch"},{v:"outpaint",t
         }
         return true;
       }
-      const _paintSubApply=()=>{
+      const _paintSubApply=(incomingSeg)=>{
         const _sub=S.paintSubMode||"paint";
-        // Each paint sub-mode keeps its OWN input image. On sub-mode switch, stash the
-        // current slot image into the outgoing sub-mode's key and restore the incoming
-        // sub-mode's recorded image (if it was ever set). _restorePreview does NOT fire
-        // onFile, so switching never wipes the painted mask. First visit to a sub-mode
-        // (key still undefined) keeps the current image so the slot is never left empty.
-        const _imgKey=(s)=>s==="depth"?"paintImgDepth":s==="line"?"paintImgLine":s==="wash"?"paintImgWash":"paintImgPaint";
-        // Prompt key per sub-mode: depth/wash each own a key; paint reuses the button-level
-        // keys (promptFull for full repaint, promptPaint otherwise) so _setPaintMode is consistent.
-        if(_lastPaintSub&&_lastPaintSub!==_sub){
-          S[_imgKey(_lastPaintSub)]=_paintSlot.hasFile()?_paintSlot.name:null;
-          const _incoming=S[_imgKey(_sub)];
+        // 图片按 6 路模式键(sketch/outpaint/inpaint/wash/depth/line)各自独立：切模式时把
+        // 当前槽图存进"上一个模式"的键、再恢复"目标模式"自己的键。注意 _paintSubApply 常在
+        // _setPaintMode 之前调用，此时 _paintSegKey() 仍是旧值，故目标模式由 incomingSeg 显式传入。
+        const _segNow=_paintSegKey();
+        const _segIn=incomingSeg||_segNow;
+        if(_lastPaintSubImg!==null&&_lastPaintSubImg!==_segIn){
+          S[_paintImgKey(_lastPaintSubImg)]=_paintSlot.hasFile()?_paintSlot.name:null;
+          const _incoming=S[_paintImgKey(_segIn)];
           if(_incoming!==undefined){ _paintSlot._restorePreview(_incoming); }
-          // Stash the outgoing sub-mode's prompt under ITS key (before S.paintSubMode is read as _sub).
+        }
+        // prompt 仍按 4 值 sub-mode 逻辑各自独立（depth/line/wash 各一键，paint 用按钮级键）
+        if(_lastPaintSub&&_lastPaintSub!==_sub){
           if(_promptTARef){ S[_fkPromptKey(_lastPaintSub)]=_promptTARef.value; }
-          // Restore the incoming sub-mode's own prompt (empty on first visit).
           S.prompt=S[_fkPromptKey(_sub)]||"";
           if(_promptTARef){ _promptTARef.value=S.prompt; if(typeof _promptOvTA!=="undefined"&&_promptOvTA) _promptOvTA.value=S.prompt; }
           persist();
         }
         _lastPaintSub=_sub;
+        _lastPaintSubImg=_segIn;
         const dep=(_sub==="depth"||_sub==="line");
         const _isLine=(_sub==="line");
         const wash=_sub==="wash";
@@ -9558,7 +9559,7 @@ width:"34px",background:C.bg2,border:`1px solid ${C.border}`,borderRadius:"4px",
             ()=>_pu("Image 2","◆",n=>{S.image2Name=n;img2Slot._restorePreview(n);updateSizeControls();persist();}),
             ()=>_pu("Reference","◇",n=>{_addExtraImage(n);})],
           inpaint:()=>[()=>_sec("Single-Edit"),
-            ()=>_mkPUItem("Paint slot","◆",()=>_puUpload(n=>{_paintSlot._restorePreview(n);_maskName=null;_fkMaskFull=false;_opMaskName=null;_opCropSnapshot="";_opActive=false;_maskSavedData=null;_maskSavedW=0;_maskSavedH=0;if(typeof _fkRefreshMaskUI==="function")_fkRefreshMaskUI();persist();}))],
+            ()=>_mkPUItem("Paint slot","◆",()=>_puUpload(n=>{_paintSlot._restorePreview(n);["paintImgSketch","paintImgOutpaint","paintImgInpaint","paintImgWash","paintImgDepth","paintImgLine"].forEach(k=>S[k]=n);_maskName=null;_fkMaskFull=false;_opMaskName=null;_opCropSnapshot="";_opActive=false;_maskSavedData=null;_maskSavedW=0;_maskSavedH=0;if(typeof _fkRefreshMaskUI==="function")_fkRefreshMaskUI();persist();}))],
           faceswap:()=>[()=>_sec("Faceswap"),
             ()=>_pu("Target","◆",n=>{S.fsTarget=n;_fsTargetSlot._restorePreview(n);persist();}),
             ()=>_pu("Source","◇",n=>{S.fsSource=n;_fsSourceSlot._restorePreview(n);persist();})],
@@ -14659,7 +14660,7 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
         let inputName;
         try{ inputName=await _uploadOutputToInput(v); }
         catch(err){ console.warn("[FluxKlein] load-into-paint:",err); inputName=v.filename; }
-        _paintSlot._restorePreview(inputName);
+        _paintSlot._restorePreview(inputName);["paintImgSketch","paintImgOutpaint","paintImgInpaint","paintImgWash","paintImgDepth","paintImgLine"].forEach(k=>S[k]=inputName);
         _maskName=null;_opMaskName=null;_opCropSnapshot="";_opActive=false;_opPaddedW=0;_opPaddedH=0;_opLetterbox=null;_maskSavedData=null;_maskSavedW=0;_maskSavedH=0;
         const sub=_inpaintBtn.querySelectorAll("div")[1];
         if(sub) tx(sub,"Paint mask over image");
