@@ -7115,6 +7115,36 @@ width:"34px",background:C.bg2,border:`1px solid ${C.border}`,borderRadius:"4px",
       // Compact the slot for the floating panel
       try{ _refSlot.el.style.width="80px"; _refSlot.el.style.height="80px"; }catch(e){}
       _refPanel.append(_refPanelLbl,_refSlot.el,_refPanelHint);
+      const _refPanelWashRow=mk("div",{display:"flex",flexDirection:"column",gap:"6px",alignItems:"center",marginTop:"6px",maxWidth:"130px"});
+      const _refPanelWashRebuild=()=>{
+        _refPanelWashRow.innerHTML="";
+        const _list=(Array.isArray(S.washRefs)?S.washRefs:[]);
+        _list.forEach((nm,idx)=>{
+          const slot=ImgSlot(false,(name)=>{ if(name) S.washRefs[idx]=name; else S.washRefs.splice(idx,1); persist(); _refPanelWashRebuild(); if(typeof _washRefRebuild==="function")_washRefRebuild(); });
+          if(nm) slot._restorePreview(nm);
+          try{ slot.el.style.width="76px"; slot.el.style.height="76px"; }catch(e){}
+          const del=mk("button",{position:"absolute",top:"3px",left:"3px",width:"18px",height:"18px",borderRadius:"50%",background:"rgba(0,0,0,.85)",border:"1px solid "+C.border,color:"rgba(255,255,255,.7)",cursor:"pointer",display:"flex",alignItems:"center",justifyContent:"center",padding:"0",zIndex:"3"});
+          tx(del,"✕");
+          del.onclick=(e)=>{ e.stopPropagation(); S.washRefs.splice(idx,1); persist(); _refPanelWashRebuild(); if(typeof _washRefRebuild==="function")_washRefRebuild(); };
+          const nameLbl=mk("div",{fontSize:"8px",fontWeight:"700",color:C.muted,textAlign:"center"});
+          tx(nameLbl,"参考"+(idx+1));
+          const cell=mk("div",{position:"relative",display:"flex",flexDirection:"column",alignItems:"center",gap:"2px"});
+          cell.append(slot.el,nameLbl);
+          cell.appendChild(del);
+          _refPanelWashRow.appendChild(cell);
+        });
+        const add=mk("div",{width:"76px",height:"76px",borderRadius:"10px",border:"1.5px dashed "+C.border,background:C.bg2,display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center",gap:"3px",cursor:"pointer",color:C.muted,flexShrink:"0"});
+        add.innerHTML='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>';
+        const addLbl=mk("div",{fontSize:"8px",fontWeight:"600"});
+        tx(addLbl,"添加图片");
+        add.appendChild(addLbl);
+        const addInp=mk("input",{display:"none"},{type:"file",accept:"image/*"});
+        addInp.onchange=()=>{ if(addInp.files[0]) _washRefAddAndLoad(addInp.files[0]); addInp.value=""; _refPanelWashRebuild(); if(typeof _washRefRebuild==="function")_washRefRebuild(); };
+        add.appendChild(addInp);
+        add.onclick=()=>addInp.click();
+        _refPanelWashRow.appendChild(add);
+      };
+      _refPanel.append(_refPanelWashRow);
       _maskViewport.appendChild(_refPanel);
       if(_paintRefName){ try{ _refSlot._restorePreview(_paintRefName); }catch(e){} }
       _maskOv.append(_opHintBar,_maskViewport,_opBar,_inpBar,_maskTopBar,_maskErrBar);
@@ -7146,7 +7176,7 @@ width:"34px",background:C.bg2,border:`1px solid ${C.border}`,borderRadius:"4px",
         _opRow2.style.display="none";
         _maskRectStart=null;_maskRectEnd=null;_maskRectPreview.style.display="none";
         _maskOv.style.display="flex";
-        try{ _refPanel.appendChild(_washRefRow); _washRefRow.style.display="flex"; _washRefRebuild(); }catch(_e){}
+        try{ _refPanelWashRebuild(); }catch(_e){}
         _maskOv.focus();
         requestAnimationFrame(()=>_maskOv.style.opacity="1");
         _setMaskMode(mode||"inpaint");
@@ -7174,7 +7204,7 @@ width:"34px",background:C.bg2,border:`1px solid ${C.border}`,borderRadius:"4px",
         }
       };
       const _closeMaskOv=()=>{
-        try{ _paintTopRow.appendChild(_washRefRow); }catch(_e){}
+        try{ if(typeof _washRefRebuild==="function") _washRefRebuild(); }catch(_e){}
         _maskOv.style.opacity="0";
         setTimeout(()=>_maskOv.style.display="none",160);
         _maskSourceImgEl=null;
