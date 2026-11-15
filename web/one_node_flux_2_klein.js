@@ -10651,11 +10651,13 @@ width:"34px",background:C.bg2,border:`1px solid ${C.border}`,borderRadius:"4px",
         _fkCopyToast(mode==="cut"?("✓ 已剪切到「"+_navLabel(tgtMod)+"」"):("✓ 已复制到「"+_navLabel(tgtMod)+"」"));
         _buildInspireBody();
       };
+      const _PRESET_MODS={t2i:1,edit:1,inpaint:1,faceswap:1,scene:1,style:1,pose:1,product:1};
+      const _fkPresetMods=()=>{ const o=(typeof _navOrderValid==="function")?_navOrderValid():["t2i","edit","inpaint","faceswap","scene","style","pose","product"]; const r=o.filter(id=>_PRESET_MODS[id]); if(activePill&&_PRESET_MODS[activePill]&&r.indexOf(activePill)<0)r.push(activePill); return r; };
       const _buildInspireBody=()=>{
         _inspireBody.innerHTML="";
         // 按模块切换预设库：顶部一排模块标签，点击即切到该模块并显示其预设。
         const _modTabRow=mk("div",{display:"flex",gap:"5px",flexWrap:"wrap",marginBottom:"8px",flexShrink:"0"});
-        ["t2i","edit","inpaint","faceswap","scene","style","pose","product"].forEach(_mp=>{
+        _fkPresetMods().forEach(_mp=>{
           const _on=activePill===_mp;
           const _tb=mk("button",{borderRadius:"999px",padding:"4px 11px",fontSize:"10px",fontWeight:"700",cursor:"pointer",outline:"none",whiteSpace:"nowrap",transition:"all .12s",background:_on?LIME:C.bg2,color:_on?"#111":C.text,border:"1px solid "+(_on?LIME:C.borderH)});
           tx(_tb,_navLabel(_mp));
@@ -10669,7 +10671,7 @@ width:"34px",background:C.bg2,border:`1px solid ${C.border}`,borderRadius:"4px",
           _inspireShowFullBtn.style.display="none";
           const _gsScroll=mk("div",{flex:"1",overflowY:"auto",display:"flex",flexDirection:"column",gap:"12px",scrollbarWidth:"thin"});
           _gsScroll.addEventListener("wheel",e=>e.stopPropagation(),{passive:true});
-          const _gsMods=["t2i","edit","inpaint","faceswap","scene","style","pose","product"];
+          const _gsMods=_fkPresetMods();
           let _gsAny=false;
           _gsMods.forEach(_gm=>{
             const _gdef=INSPIRE_BY_PILL[_gm];
@@ -11012,9 +11014,9 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
                   mkItem("删除",async()=>{ _inspireSel.clear(); _inspireDelSelUpdate(); items.splice(itemIdx,1); await _saveDiscoverPrompts(); _inspirePromptsLoaded=false; _buildInspireBody(); }),
                   (()=>{ const _sep=mk("div",{height:"1px",background:C.border,margin:"3px 6px"}); return _sep; })(),
                   (()=>{ const _h=mk("div",{fontSize:"8px",fontWeight:"700",color:C.muted,padding:"2px 12px",letterSpacing:".06em",textTransform:"uppercase"}); tx(_h,(_fkLang==="zh"?"复制到其他模块":"Copy to module")); return _h; })(),
-                  ...["t2i","edit","inpaint","faceswap","scene","style","pose","product"].filter(t=>t!==activePill).map(t=>mkItem("→ "+_navLabel(t),()=>_fkMovePill("copy",catIdx,itemIdx,t))),
+                  ..._fkPresetMods().filter(t=>t!==activePill).map(t=>mkItem("→ "+_navLabel(t),()=>_fkMovePill("copy",catIdx,itemIdx,t))),
                   (()=>{ const _h=mk("div",{fontSize:"8px",fontWeight:"700",color:"var(--fk-err)",padding:"2px 12px",letterSpacing:".06em",textTransform:"uppercase"}); tx(_h,(_fkLang==="zh"?"剪切到其他模块":"Cut to module")); return _h; })(),
-                  ...["t2i","edit","inpaint","faceswap","scene","style","pose","product"].filter(t=>t!==activePill).map(t=>mkItem("→ "+_navLabel(t),()=>_fkMovePill("cut",catIdx,itemIdx,t)))
+                  ..._fkPresetMods().filter(t=>t!==activePill).map(t=>mkItem("→ "+_navLabel(t),()=>_fkMovePill("cut",catIdx,itemIdx,t)))
                 );
                 document.body.appendChild(menu);
                 const mw=menu.offsetWidth||110, mh=menu.offsetHeight||150;
