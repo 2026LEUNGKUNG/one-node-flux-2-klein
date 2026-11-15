@@ -3187,10 +3187,10 @@ app.registerExtension({
           _paintUseDimsFromImg=true;
           // Global rule: the badge is highlighted exactly when the OUTPUT uses this
           // native size. Paint sub-mode always outputs at image size, so it is always
-          // highlighted and not clickable. Depth/wash may scale by longer side, so the
+          // highlighted and not clickable. Depth/line/wash/inpaint/outpaint may scale, so the
           // highlight follows editUseOrigSize and clicking the badge toggles it.
           const _sub0=(S.paintSubMode||"paint");
-          const _scalable=_sub0==="depth"||_sub0==="line"||_sub0==="wash";
+          const _scalable=_sub0==="depth"||_sub0==="line"||_sub0==="wash"||_paintMode==="inpaint";
           const _applied=_scalable?!!S.editUseOrigSize:true;
           if(_applied){
             _paintDimsLbl.style.color="var(--fk-lime-text)";
@@ -3209,7 +3209,7 @@ app.registerExtension({
             _paintDimsLbl.onclick=null;
             _paintDimsLbl.title="";
           }
-          // Snap preview only for sketch mode (EmptyLatent used); inpaint/outpaint output = input dims
+          // Snap preview only for sketch mode (EmptyLatent used); other modes honor editUseOrigSize
           if(_paintMode==="sketch"){
             const sw=snapRes(_paintDimsW), sh=snapRes(_paintDimsH);
             if(sw!==_paintDimsW||sh!==_paintDimsH){
