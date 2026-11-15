@@ -10580,7 +10580,8 @@ width:"34px",background:C.bg2,border:`1px solid ${C.border}`,borderRadius:"4px",
       // Dynamic content area — rebuilt each time overlay opens
       const _inspireBody=mk("div",{display:"flex",flexDirection:"column",flex:"1",minHeight:"0",gap:"0"});
       // 搜索框常驻(不放进会被 innerHTML 重建的 _inspireBody),否则每次输入都销毁输入框、打断中文输入法组合
-      const _gSearchBox=mk("div",{display:"flex",alignItems:"center",gap:"6px",width:"auto",background:C.bg2,border:"1px solid "+C.border,borderRadius:"999px",padding:"3px 10px",boxSizing:"border-box",marginRight:"8px",flexShrink:"0"});
+      const _gSearchRow=mk("div",{display:"flex",alignItems:"center",justifyContent:"center",padding:"8px 12px",flexShrink:"0"});
+      const _gSearchBox=mk("div",{display:"flex",alignItems:"center",gap:"6px",width:"auto",background:C.bg2,border:"1px solid "+C.border,borderRadius:"999px",padding:"4px 12px",boxSizing:"border-box",flexShrink:"0"});
       const _gSearchIcon=mk("span",{display:"flex",alignItems:"center",color:C.muted,flexShrink:"0",cursor:"pointer"});
       _gSearchIcon.innerHTML='<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"></circle><line x1="21" y1="21" x2="16.5" y2="16.5"></line></svg>';
       const _gSearchInp=mk("input",{width:"9ch",minWidth:"5ch",maxWidth:"26ch",background:"transparent",border:"none",outline:"none",color:C.text,fontSize:"12px",padding:"0",boxSizing:"content-box"},{type:"text",placeholder:_fkLang==="zh"?"搜索预设…":"Search…"});
@@ -10597,7 +10598,7 @@ width:"34px",background:C.bg2,border:`1px solid ${C.border}`,borderRadius:"4px",
       _gSearchInp.oncompositionend=()=>{ _gSearchComposing=false; _doGSearch(); };
       _gSearchInp.oninput=()=>{ if(_gSearchComposing) return; _doGSearch(); };
       _gSearchBox.append(_gSearchIcon,_gSearchInp,_gSearchClearBtn);
-      _inspireHdrRight.insertBefore(_gSearchBox,_inspireMultiBtn);
+      _gSearchRow.appendChild(_gSearchBox);
       const _usePrompt=(p)=>{
         // 追加 mode: insert the preset at the caret position of the prompt box,
         // keeping everything that is already there. Off = replace (old behavior).
@@ -11324,7 +11325,7 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
       };
       _inspireHdr.style.position="relative"; _inspireHdr.style.zIndex="1";
       _inspireBody.style.position="relative"; _inspireBody.style.zIndex="1";
-      _inspireOverlay.append(_inspireHdr,_inspireBody);
+      _inspireOverlay.append(_inspireHdr,_inspireBody,_gSearchRow);
       // ── Get Inspired button ───────────────────────────────────────────────
       const _inspireBtn=mk("button",{
         background:"none",border:`1px solid ${C.border}`,cursor:"pointer",
