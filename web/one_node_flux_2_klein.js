@@ -10507,6 +10507,7 @@ width:"34px",background:C.bg2,border:`1px solid ${C.border}`,borderRadius:"4px",
       let _inspireShowFull=false;
       let _t2iTemplates=[]; // persistent across _buildInspireBody rebuilds
       let _inspireSearchTerm=""; // 预设库搜索框当前关键词
+      let _gSearchMode="group"; // 搜索结果显示方式: group=按分类分组 / word=单词平铺
       const _inspireSections=[]; // 每个分类的 {section,pillsRow}，供搜索过滤显示/隐藏
       let _t2iTemplatesLoaded=false;
       const _inspireShowFullBtn=mk("button",{
@@ -10598,7 +10599,12 @@ width:"34px",background:C.bg2,border:`1px solid ${C.border}`,borderRadius:"4px",
       _gSearchInp.oncompositionend=()=>{ _gSearchComposing=false; _doGSearch(); };
       _gSearchInp.oninput=()=>{ if(_gSearchComposing) return; _doGSearch(); };
       _gSearchBox.append(_gSearchIcon,_gSearchInp,_gSearchClearBtn);
-      _gSearchRow.appendChild(_gSearchBox);
+      const _gSearchModeBtn=mk("button",{background:C.bg2,border:"1px solid "+C.border,borderRadius:"999px",padding:"4px 10px",fontSize:"10px",fontWeight:"700",color:C.muted,cursor:"pointer",outline:"none",flexShrink:"0",whiteSpace:"nowrap",transition:"all .15s"});
+      const _gSearchModePaint=()=>{ tx(_gSearchModeBtn,_gSearchMode==="group"?(_fkLang==="zh"?"分组":"Group"):(_fkLang==="zh"?"单词":"Word")); _gSearchModeBtn.style.background=_gSearchMode==="group"?"rgba(240,255,65,.12)":"transparent"; _gSearchModeBtn.style.borderColor=_gSearchMode==="group"?LIME:C.border; _gSearchModeBtn.style.color=_gSearchMode==="group"?"var(--fk-lime-text)":C.muted; };
+      _gSearchModeBtn.title=_fkLang==="zh"?"切换显示方式：分组(按分类)/单词(平铺)":"Toggle display";
+      _gSearchModeBtn.onclick=()=>{ _gSearchMode=_gSearchMode==="group"?"word":"group"; _gSearchModePaint(); _buildInspireBody(); };
+      _gSearchModePaint();
+      _gSearchRow.append(_gSearchBox,_gSearchModeBtn);
       const _usePrompt=(p)=>{
         // 追加 mode: insert the preset at the caret position of the prompt box,
         // keeping everything that is already there. Off = replace (old behavior).
@@ -10685,9 +10691,7 @@ width:"34px",background:C.bg2,border:`1px solid ${C.border}`,borderRadius:"4px",
             tx(_gLbl,_navLabel(_gm));
             _gSec.appendChild(_gLbl);
             _gGroups.forEach(_gg=>{
-              const _gCatLbl=mk("div",{fontSize:"8px",fontWeight:"700",letterSpacing:".06em",textTransform:"uppercase",color:C.muted});
-              tx(_gCatLbl,String(_gg.cat||"").split("(")[0].trim());
-              _gSec.appendChild(_gCatLbl);
+              if(_gSearchMode==="group"){ const _gCatLbl=mk("div",{fontSize:"8px",fontWeight:"700",letterSpacing:".06em",textTransform:"uppercase",color:C.muted}); tx(_gCatLbl,String(_gg.cat||"").split("(")[0].trim()); _gSec.appendChild(_gCatLbl); }
               const _gPills=mk("div",{display:"flex",flexWrap:"wrap",gap:"6px"});
               _gg.hits.forEach(h=>{
               const _gp=mk("button",{padding:"7px 14px",borderRadius:"999px",cursor:"pointer",fontSize:"10px",fontWeight:"500",lineHeight:"1.5",border:"1px solid "+C.border,background:C.bg1,color:C.text,outline:"none",textAlign:"left",transition:"background .12s,border-color .12s,color .12s"});
