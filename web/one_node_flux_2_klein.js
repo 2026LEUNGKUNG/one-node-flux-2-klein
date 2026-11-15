@@ -10666,23 +10666,30 @@ width:"34px",background:C.bg2,border:`1px solid ${C.border}`,borderRadius:"4px",
           _gsMods.forEach(_gm=>{
             const _gdef=INSPIRE_BY_PILL[_gm];
             if(!_gdef||!Array.isArray(_gdef.categories)) return;
-            const _gRows=[];
+            const _gGroups=[];
             _gdef.categories.forEach((_gcat,_gci)=>{
               const _gItems=_gcat.items||[];
               // 关键词命中分类名时, 该分类下全部预设都算命中
               const _catHit=String(_gcat.cat||"").toLowerCase().indexOf(_inspireSearchTerm)>=0;
+              const _hits=[];
               _gItems.forEach((_git,_gii)=>{
                 const _s=(String(_git.label||"")+" "+String(_git.prompt||"")).toLowerCase();
-                if(_catHit||_s.indexOf(_inspireSearchTerm)>=0) _gRows.push({_git,_gii,_gci});
+                if(_catHit||_s.indexOf(_inspireSearchTerm)>=0) _hits.push({_git,_gii,_gci});
               });
+              if(_hits.length) _gGroups.push({cat:_gcat.cat,hits:_hits});
             });
-            if(!_gRows.length) return;
+            if(!_gGroups.length) return;
             _gsAny=true;
-            const _gSec=mk("div",{});
-            const _gLbl=mk("div",{fontSize:"9px",fontWeight:"700",letterSpacing:".1em",textTransform:"uppercase",color:_gm===activePill?LIME:C.muted,marginBottom:"5px"});
+            const _gSec=mk("div",{display:"flex",flexDirection:"column",gap:"8px"});
+            const _gLbl=mk("div",{fontSize:"9px",fontWeight:"700",letterSpacing:".1em",textTransform:"uppercase",color:_gm===activePill?LIME:C.muted,marginBottom:"2px"});
             tx(_gLbl,_navLabel(_gm));
-            const _gPills=mk("div",{display:"flex",flexWrap:"wrap",gap:"6px"});
-            _gRows.forEach(h=>{
+            _gSec.appendChild(_gLbl);
+            _gGroups.forEach(_gg=>{
+              const _gCatLbl=mk("div",{fontSize:"8px",fontWeight:"700",letterSpacing:".06em",textTransform:"uppercase",color:C.muted});
+              tx(_gCatLbl,String(_gg.cat||"").split("(")[0].trim());
+              _gSec.appendChild(_gCatLbl);
+              const _gPills=mk("div",{display:"flex",flexWrap:"wrap",gap:"6px"});
+              _gg.hits.forEach(h=>{
               const _gp=mk("button",{padding:"7px 14px",borderRadius:"999px",cursor:"pointer",fontSize:"10px",fontWeight:"500",lineHeight:"1.5",border:"1px solid "+C.border,background:C.bg1,color:C.text,outline:"none",textAlign:"left",transition:"background .12s,border-color .12s,color .12s"});
               tx(_gp,h._git.label);
               _gp.onmouseenter=()=>{ _gp.style.background="rgba(240,255,65,.10)";_gp.style.borderColor=LIME;_gp.style.color="var(--fk-lime-text)"; };
@@ -10712,8 +10719,9 @@ width:"34px",background:C.bg2,border:`1px solid ${C.border}`,borderRadius:"4px",
                 _m.style.left=_mx+"px"; _m.style.top=_my+"px";
               });
               _gPills.appendChild(_gp);
+              });
+              _gSec.appendChild(_gPills);
             });
-            _gSec.append(_gLbl,_gPills);
             _gsScroll.appendChild(_gSec);
           });
           if(!_gsAny){
