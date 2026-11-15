@@ -10669,9 +10669,11 @@ width:"34px",background:C.bg2,border:`1px solid ${C.border}`,borderRadius:"4px",
             const _gRows=[];
             _gdef.categories.forEach((_gcat,_gci)=>{
               const _gItems=_gcat.items||[];
+              // 关键词命中分类名时, 该分类下全部预设都算命中
+              const _catHit=String(_gcat.cat||"").toLowerCase().indexOf(_inspireSearchTerm)>=0;
               _gItems.forEach((_git,_gii)=>{
                 const _s=(String(_git.label||"")+" "+String(_git.prompt||"")).toLowerCase();
-                if(_s.indexOf(_inspireSearchTerm)>=0) _gRows.push({_git,_gii,_gci});
+                if(_catHit||_s.indexOf(_inspireSearchTerm)>=0) _gRows.push({_git,_gii,_gci});
               });
             });
             if(!_gRows.length) return;
