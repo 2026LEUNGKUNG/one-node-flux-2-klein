@@ -10641,7 +10641,51 @@ width:"34px",background:C.bg2,border:`1px solid ${C.border}`,borderRadius:"4px",
       const _collectSelItems=()=>{ const def=INSPIRE_BY_PILL[activePill]||INSPIRE_BY_PILL.t2i; const out=[]; if(!def||!def.categories) return out; _inspireSel.forEach(k=>{ const pp=k.split(":"); const c=+pp[0],i=+pp[1]; const it=def.categories[c]&&def.categories[c].items[i]; if(it) out.push(JSON.parse(JSON.stringify(it))); }); return out; };
       _inspireCopySelBtn.onclick=()=>{ const items=_collectSelItems(); if(!items.length){ _fkCopyToast(_fkLang==="zh"?"请先勾选要复制的预设":"Select presets first"); return; } _fkPresetClip={mode:"copy",items}; _inspireClipUpdate(); _fkCopyToast(_fkLang==="zh"?("✓ 已复制 "+items.length):("✓ Copied "+items.length)); };
       _inspireCutSelBtn.onclick=async()=>{ const items=_collectSelItems(); if(!items.length){ _fkCopyToast(_fkLang==="zh"?"请先勾选要剪切的预设":"Select presets first"); return; } _fkPresetClip={mode:"cut",items}; const def=INSPIRE_BY_PILL[activePill]||INSPIRE_BY_PILL.t2i; const byCat={}; _inspireSel.forEach(k=>{ const pp=k.split(":"); (byCat[+pp[0]]=byCat[+pp[0]]||[]).push(+pp[1]); }); Object.keys(byCat).forEach(c=>{ const cat=def.categories[c]; if(!cat) return; byCat[c].sort((a,b)=>b-a).forEach(i=>{ if(i<cat.items.length) cat.items.splice(i,1); }); }); _inspireSel.clear(); await _saveDiscoverPrompts(); _inspirePromptsLoaded=false; _inspireMultiUpdate(); _buildInspireBody(); _fkCopyToast(_fkLang==="zh"?("✓ 已剪切 "+items.length):("✓ Cut "+items.length)); };
-      _inspirePasteBtn.onclick=async()=>{ if(!_fkPresetClip||!_fkPresetClip.items.length) return; let def=INSPIRE_BY_PILL[activePill]; if(!def||!Array.isArray(def.categories)){ def=INSPIRE_BY_PILL[activePill]={categories:[]}; } if(def.categories.length===0) def.categories.push({cat:"导入",items:[]}); const tcat=def.categories[0]; if(!Array.isArray(tcat.items)) tcat.items=[]; const lm={}; tcat.items.forEach(it=>{ lm[it.label]=it; }); _fkPresetClip.items.forEach(it=>{ lm[it.label]=JSON.parse(JSON.stringify(it)); }); tcat.items=Object.values(lm); await _saveDiscoverPrompts(); _inspirePromptsLoaded=false; _buildInspireBody(); _fkCopyToast(_fkLang==="zh"?("✓ 已粘贴到 "+_navLabel(activePill)):("✓ Pasted to "+activePill)); };
+      _inspirePasteBtn.onclick=async()=>{
+        if(!_fkPresetClip||!_fkPresetClip.items.length) return;
+        let def=INSPIRE_BY_PILL[activePill];
+        if(!def||!Array.isArray(def.categories)){ def=INSPIRE_BY_PILL[activePill]={categories:[]}; }
+        const old=document.querySelector('.fk-paste-cat-menu'); if(old) old.remove();
+        const menu=mk("div",{position:"fixed",zIndex:"999999",background:C.bg1,border:"1px solid "+C.borderH,borderRadius:"8px",boxShadow:"0 8px 28px rgba(0,0,0,.9)",display:"flex",flexDirection:"column",overflow:"hidden",padding:"4px"});
+        menu.classList.add("fk-paste-cat-menu");
+        const r2=_inspirePasteBtn.getBoundingClientRect();
+        menu.style.left=Math.max(4,Math.min(r2.left,window.innerWidth-200))+"px";
+        menu.style.top=(r2.bottom+4)+"px";
+        const doPaste=async(catObj)=>{
+          menu.remove();
+          if(!Array.isArray(catObj.items)) catObj.items=[];
+          const lm={}; catObj.items.forEach(it=>{ lm[it.label]=it; });
+          _fkPresetClip.items.forEach(it=>{ lm[it.label]=JSON.parse(JSON.stringify(it)); });
+          catObj.items=Object.values(lm);
+          await _saveDiscoverPrompts(); _inspirePromptsLoaded=false; _buildInspireBody();
+          _fkCopyToast(_fkLang==="zh"?("\u2713 已粘贴到「"+catObj.cat+"」"):("\u2713 Pasted to「"+catObj.cat+"」"));
+        };
+        def.categories.forEach(c=>{
+          const b=mk("div",{padding:"7px 12px",fontSize:"11px",cursor:"pointer",color:C.text,whiteSpace:"nowrap",borderRadius:"5px"});
+          tx(b,c.cat);
+          b.onmouseenter=()=>b.style.background=C.bg2;
+          b.onmouseleave=()=>b.style.background="transparent";
+          b.onclick=()=>doPaste(c);
+          menu.appendChild(b);
+        });
+        if(def.categories.length){ const sep=mk("div",{height:"1px",background:C.border,margin:"3px 6px"}); menu.appendChild(sep); }
+        const newB=mk("div",{padding:"7px 12px",fontSize:"11px",cursor:"pointer",color:"var(--fk-lime-text)",whiteSpace:"nowrap",borderRadius:"5px",fontWeight:"700"});
+        tx(newB,_fkLang==="zh"?"+ 新建分类":"+ New category");
+        newB.onmouseenter=()=>newB.style.background=C.bg2;
+        newB.onmouseleave=()=>newB.style.background="transparent";
+        newB.onclick=async()=>{
+          menu.remove();
+          const nm=prompt(_fkLang==="zh"?"新分类名称：":"New category name:");
+          if(!nm||!nm.trim()) return;
+          const nc={cat:nm.trim(),items:[]};
+          def.categories.push(nc);
+          await doPaste(nc);
+        };
+        menu.appendChild(newB);
+        document.body.appendChild(menu);
+        const off=(e)=>{ if(!menu.contains(e.target)){ menu.remove(); document.removeEventListener("mousedown",off,true); } };
+        setTimeout(()=>document.addEventListener("mousedown",off,true),0);
+      };
       const _inspireHdrRight=mk("div",{display:"flex",alignItems:"center"});
       _inspireHdrRight.append(_inspireMultiBtn,_inspireCopySelBtn,_inspireCutSelBtn,_inspirePasteBtn,_inspireDelSelBtn,_inspireShowFullBtn,_inspireCloseBtn);
       _inspireHdr.append(_inspireTitleEl,_inspireHdrRight);
