@@ -132,7 +132,7 @@ const _ZH = {
   "Required!":"必填！","Optional — guides the fill":"可选 — 引导填充","Paint mask over image":"在图上涂遮罩","✏ Sketch":"✏ 草图","Sketch":"草图","Outpaint":"扩图","Draw on a blank canvas":"在空白画布上绘制草图","◈ Inpaint / Outpaint":"◈ 局部重绘 / 扩图","◈ Inpaint":"◈ 局部重绘","◈ Full Inpaint":"◈ 整图重绘","Repaint the whole image":"整图重绘（点击后自动铺满遮罩，无需绘制）","⤢ Outpaint":"⤢ 扩图","Expand image beyond edges":"向四周扩展画面","Image slot is empty — add an image first":"图片槽为空，需添加图片","Clear all layers":"一键清除全部层（可撤销）","Draw":"绘制","Tools":"工具","Brush":"画笔","Eraser":"橡皮","Circle":"圆形","Rect":"矩形","Transform":"变换","Color":"颜色","Shapes":"形状","Stroke":"描边","Fill":"填充","Hardness":"硬度","Rotate":"旋转","Undo":"撤销","↩ Undo":"↩ 撤销","Clear":"清除","Reset Mask":"重置遮罩","Clear Mask":"清除遮罩", "Invert Mask":"反相蒙版","Inpaint":"局部重绘","Outpaint":"扩图","Top":"上","Right":"右","Bottom":"下","Left":"左","Auto":"自动",
   "Using size from Image.":"使用图片的尺寸。","Using size from Input image.":"使用输入图的尺寸。","Using size from Target image.":"使用目标图的尺寸。",
   "Scale by longer side":"按长边缩放","Downscale reference images to":"参考图降采样到","Pre-resize source":"预缩源图",
-  "Keep":"保留","Snap":"吸附","Seam feather":"接缝羽化","Mask grow":"蒙版扩展","Color match":"颜色回正","Keep subject":"\u4fdd\u7559\u4e3b\u4f53","New background":"\u65b0\u80cc\u666f\u8272","Repaint sharpen":"重绘锐化","USM-sharpen the repainted area to remove flux softness. Works at any strength. 0 = off. Drag or type (0.01 steps).":"对重绘区域做 USM 锐化，消除 flux 留下的软边；任意强度都生效，0=关闭。可拖动或直接输入（精确到 0.01）。","Change strength":"改动强度","Hard":"硬度","Strength":"重绘强度","Select":"多选","Selected":"已选","Select all":"全选","Deselect all":"取消全选","Copy prompt":"复制提示词","Prompt copied":"提示词已复制","Delete selected":"删除所选","Delete all":"全删","Deleting…":"删除中…","Download selected":"下载所选","Exit select":"退出多选","Edit nav":"编辑导航","Edit toolbar":"编辑工具栏","Exit toolbar edit":"退出工具栏编辑","Exit nav edit":"退出导航编辑","Restore hidden":"恢复隐藏","Restore":"恢复","All":"全部","Double-click: rename / drag: reorder / right-click: hide":"双击重命名 / 拖动排序 / 右键隐藏",
+  "Keep":"保留","Snap":"吸附","Seam feather":"接缝羽化","Mask grow":"蒙版扩展","Color match":"颜色回正","Keep subject":"\u4fdd\u7559\u4e3b\u4f53","New background":"\u65b0\u80cc\u666f\u8272","Repaint sharpen":"重绘锐化","USM-sharpen the repainted area to remove flux softness. Works at any strength. 0 = off. Drag or type (0.01 steps).":"对重绘区域做 USM 锐化，消除 flux 留下的软边；任意强度都生效，0=关闭。可拖动或直接输入（精确到 0.01）。","Change strength":"改动强度","Hard":"硬度","Strength":"重绘强度","Select":"多选","Cut":"剪切","Paste":"粘贴","Import: reset":"恢复默认提示词","Selected":"已选","Select all":"全选","Deselect all":"取消全选","Copy prompt":"复制提示词","Prompt copied":"提示词已复制","Delete selected":"删除所选","Delete all":"全删","Deleting…":"删除中…","Download selected":"下载所选","Exit select":"退出多选","Edit nav":"编辑导航","Edit toolbar":"编辑工具栏","Exit toolbar edit":"退出工具栏编辑","Exit nav edit":"退出导航编辑","Restore hidden":"恢复隐藏","Restore":"恢复","All":"全部","Double-click: rename / drag: reorder / right-click: hide":"双击重命名 / 拖动排序 / 右键隐藏",
   // 画廊 / 灯箱
   "Favorites":"收藏","Set as output":"设为输出","Use as input":"作为输入","Use as…":"用作…","Save":"保存","Saved ✓":"已保存 ✓",
   "No images found.":"未找到图片。","Generated image will appear here":"生成的图片将显示在此处","Copy":"复制","✓ Copied":"✓ 已复制",
@@ -10537,6 +10537,7 @@ width:"34px",background:C.bg2,border:`1px solid ${C.border}`,borderRadius:"4px",
           {cat:"POSE",items:[{label:"Apply pose",prompt:"apply pose from image 1 with reference from image 2"}]},
         ]},
       };
+      const _INSPIRE_DEFAULT=JSON.parse(JSON.stringify(INSPIRE_BY_PILL));
       // ── Get Inspired overlay — inside root (position:absolute like _promptOverlay) ──
       const _inspireOverlay=mk("div",{
         position:"absolute",inset:"0",zIndex:"260",background:C.bg0,
@@ -10619,7 +10620,7 @@ width:"34px",background:C.bg2,border:`1px solid ${C.border}`,borderRadius:"4px",
       tx(_inspireMultiBtn,"Select");
       const _inspireDelSelBtn=mk("button",{background:"rgba(160,25,25,.55)",border:"1px solid rgba(255,80,80,.4)",borderRadius:"5px",padding:"3px 8px",fontSize:"8px",fontWeight:"700",letterSpacing:".05em",textTransform:"uppercase",cursor:"pointer",outline:"none",color:"rgba(255,180,180,.9)",marginRight:"6px",display:"none",flexShrink:"0"});
       const _inspireDelSelUpdate=()=>{ _inspireDelSelBtn.style.display=(_inspireMulti&&_inspireSel.size)?"":"none"; tx(_inspireDelSelBtn,_T("Delete selected")+" ("+_inspireSel.size+")"); };
-      const _inspireMultiUpdate=()=>{ _inspireMultiBtn.style.display=_inspireShowFull?"":"none"; tx(_inspireMultiBtn,_inspireMulti?"Cancel select":"Select"); if(!_inspireMulti)_inspireSel.clear(); _inspireDelSelUpdate(); };
+      const _inspireMultiUpdate=()=>{ _inspireMultiBtn.style.display=_inspireShowFull?"":"none"; tx(_inspireMultiBtn,_inspireMulti?"Cancel select":"Select"); if(!_inspireMulti)_inspireSel.clear(); _inspireDelSelUpdate(); _inspireClipUpdate(); };
       _inspireMultiBtn.onclick=()=>{ _inspireMulti=!_inspireMulti; _inspireSel.clear(); _inspireMultiUpdate(); _buildInspireBody(); };
       _inspireDelSelBtn.onclick=async()=>{
         if(!_inspireSel.size) return;
@@ -10631,8 +10632,18 @@ width:"34px",background:C.bg2,border:`1px solid ${C.border}`,borderRadius:"4px",
         _inspireSel.clear();
         await _saveDiscoverPrompts(); _inspirePromptsLoaded=false; _inspireMultiUpdate(); _buildInspireBody();
       };
+      let _fkPresetClip=null;
+      const _mkClipBtn=()=>mk("button",{background:"var(--fk-editbtn-bg)",border:"1px solid var(--fk-editbtn-border)",borderRadius:"5px",padding:"3px 8px",fontSize:"8px",fontWeight:"700",letterSpacing:".05em",textTransform:"uppercase",cursor:"pointer",outline:"none",color:"var(--fk-editbtn-fg)",marginRight:"6px",display:"none",flexShrink:"0"});
+      const _inspireCopySelBtn=_mkClipBtn(); tx(_inspireCopySelBtn,"Copy");
+      const _inspireCutSelBtn=_mkClipBtn(); tx(_inspireCutSelBtn,"Cut");
+      const _inspirePasteBtn=_mkClipBtn(); tx(_inspirePasteBtn,"Paste");
+      const _inspireClipUpdate=()=>{ const sel=_inspireMulti&&_inspireSel.size; _inspireCopySelBtn.style.display=sel?"":"none"; _inspireCutSelBtn.style.display=sel?"":"none"; _inspirePasteBtn.style.display=(_fkPresetClip&&_fkPresetClip.items&&_fkPresetClip.items.length)?"":"none"; };
+      const _collectSelItems=()=>{ const def=INSPIRE_BY_PILL[activePill]||INSPIRE_BY_PILL.t2i; const out=[]; if(!def||!def.categories) return out; _inspireSel.forEach(k=>{ const pp=k.split(":"); const c=+pp[0],i=+pp[1]; const it=def.categories[c]&&def.categories[c].items[i]; if(it) out.push(JSON.parse(JSON.stringify(it))); }); return out; };
+      _inspireCopySelBtn.onclick=()=>{ const items=_collectSelItems(); if(!items.length) return; _fkPresetClip={mode:"copy",items}; _inspireClipUpdate(); _fkCopyToast(_fkLang==="zh"?("✓ 已复制 "+items.length):("✓ Copied "+items.length)); };
+      _inspireCutSelBtn.onclick=async()=>{ const items=_collectSelItems(); if(!items.length) return; _fkPresetClip={mode:"cut",items}; const def=INSPIRE_BY_PILL[activePill]||INSPIRE_BY_PILL.t2i; const byCat={}; _inspireSel.forEach(k=>{ const pp=k.split(":"); (byCat[+pp[0]]=byCat[+pp[0]]||[]).push(+pp[1]); }); Object.keys(byCat).forEach(c=>{ const cat=def.categories[c]; if(!cat) return; byCat[c].sort((a,b)=>b-a).forEach(i=>{ if(i<cat.items.length) cat.items.splice(i,1); }); }); _inspireSel.clear(); await _saveDiscoverPrompts(); _inspirePromptsLoaded=false; _inspireMultiUpdate(); _buildInspireBody(); _fkCopyToast(_fkLang==="zh"?("✓ 已剪切 "+items.length):("✓ Cut "+items.length)); };
+      _inspirePasteBtn.onclick=async()=>{ if(!_fkPresetClip||!_fkPresetClip.items.length) return; let def=INSPIRE_BY_PILL[activePill]; if(!def||!Array.isArray(def.categories)){ def=INSPIRE_BY_PILL[activePill]={categories:[]}; } if(def.categories.length===0) def.categories.push({cat:"导入",items:[]}); const tcat=def.categories[0]; if(!Array.isArray(tcat.items)) tcat.items=[]; const lm={}; tcat.items.forEach(it=>{ lm[it.label]=it; }); _fkPresetClip.items.forEach(it=>{ lm[it.label]=JSON.parse(JSON.stringify(it)); }); tcat.items=Object.values(lm); await _saveDiscoverPrompts(); _inspirePromptsLoaded=false; _buildInspireBody(); _fkCopyToast(_fkLang==="zh"?("✓ 已粘贴到 "+_navLabel(activePill)):("✓ Pasted to "+activePill)); };
       const _inspireHdrRight=mk("div",{display:"flex",alignItems:"center"});
-      _inspireHdrRight.append(_inspireMultiBtn,_inspireDelSelBtn,_inspireShowFullBtn,_inspireCloseBtn);
+      _inspireHdrRight.append(_inspireMultiBtn,_inspireCopySelBtn,_inspireCutSelBtn,_inspirePasteBtn,_inspireDelSelBtn,_inspireShowFullBtn,_inspireCloseBtn);
       _inspireHdr.append(_inspireTitleEl,_inspireHdrRight);
       // Dynamic content area — rebuilt each time overlay opens
       const _inspireBody=mk("div",{display:"flex",flexDirection:"column",flex:"1",minHeight:"0",gap:"0"});
@@ -10766,15 +10777,6 @@ width:"34px",background:C.bg2,border:`1px solid ${C.border}`,borderRadius:"4px",
                 _fkPillMenuEl=_m;
                 const _mi=(t,fn)=>{ const b=mk("button",{background:"transparent",border:"none",borderRadius:"6px",padding:"6px 12px",fontSize:"11px",fontWeight:"600",color:C.text,cursor:"pointer",outline:"none",textAlign:"left",whiteSpace:"nowrap"}); tx(b,t); b.onmouseenter=()=>b.style.background="rgba(240,255,65,.14)"; b.onmouseleave=()=>b.style.background="transparent"; b.onclick=(ev)=>{ ev.stopPropagation(); _fkClosePillMenu(); fn(); }; return b; };
                 _m.append(_mi("使用",()=>{ if(_gm!==activePill) setPill(_gm); _usePrompt(h._git.prompt); }),_mi("复制提示词",()=>{ try{ navigator.clipboard.writeText(h._git.prompt); }catch(_e){} }));
-                const _mm=mk("div",{fontSize:"8px",fontWeight:"700",color:C.muted,padding:"4px 12px 2px",letterSpacing:".06em",textTransform:"uppercase"});
-                tx(_mm,(_fkLang==="zh"?"复制到模块":"Copy to module"));
-                _m.appendChild(_mm);
-                _gsMods.filter(t=>t!==_gm).forEach(t=>{ _m.appendChild(_mi("→ "+_navLabel(t),async()=>{ const _o=activePill; if(_o!==_gm) setPill(_gm); await _fkMovePill("copy",h._gci,h._gii,t); if(_o!==_gm) setPill(_o); })); });
-                const _mk2=mk("div",{height:"1px",background:C.border,margin:"3px 6px"});_m.appendChild(_mk2);
-                const _mcut=mk("div",{fontSize:"8px",fontWeight:"700",color:"var(--fk-err)",padding:"2px 12px",letterSpacing:".06em",textTransform:"uppercase"});
-                tx(_mcut,(_fkLang==="zh"?"剪切到模块":"Cut to module"));
-                _m.appendChild(_mcut);
-                _gsMods.filter(t=>t!==_gm).forEach(t=>{ _m.appendChild(_mi("→ "+_navLabel(t),async()=>{ const _o=activePill; if(_o!==_gm) setPill(_gm); await _fkMovePill("cut",h._gci,h._gii,t); if(_o!==_gm) setPill(_o); })); });
                 document.body.appendChild(_m);
                 const _mw=_m.offsetWidth||130, _mh=_m.offsetHeight||260;
                 let _mx=e.clientX, _my=e.clientY;
@@ -11489,10 +11491,21 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
         menu.style.left=Math.max(4,Math.min(r.left,window.innerWidth-150))+"px";
         menu.style.top=(r.bottom+4)+"px";
         const mkIt=(label,mode)=>{ const b=mk("div",{padding:"8px 12px",fontSize:"11px",cursor:"pointer",color:C.text,whiteSpace:"nowrap"}); tx(b,label); b.onmouseenter=()=>b.style.background=C.bg2; b.onmouseleave=()=>b.style.background="transparent"; b.onclick=()=>{ _importMode=mode; menu.remove(); _importPresetInp.click(); }; return b; };
-        menu.append(mkIt("Import: replace","replace"), mkIt("Import: append","append"));
+        const mkReset=()=>{ const b=mk("div",{padding:"8px 12px",fontSize:"11px",cursor:"pointer",color:"var(--fk-err)",whiteSpace:"nowrap"}); tx(b,"Import: reset"); b.onmouseenter=()=>b.style.background=C.bg2; b.onmouseleave=()=>b.style.background="transparent"; b.onclick=async()=>{ menu.remove(); await _resetPresetDefaults(); }; return b; };
+        menu.append(mkIt("Import: replace","replace"), mkIt("Import: append","append"), mkReset());
         document.body.appendChild(menu);
         const off=(e)=>{ if(!menu.contains(e.target)){ menu.remove(); document.removeEventListener("mousedown",off,true); } };
         setTimeout(()=>document.addEventListener("mousedown",off,true),0);
+      };
+      const _resetPresetDefaults=async()=>{
+        if(!window.confirm(_fkLang==="zh"?"恢复默认会用内置预设词覆盖当前所有预设词，确定继续？":"Reset restores built-in presets and overwrites current ones. Continue?")) return;
+        try{
+          INSPIRE_BY_PILL=JSON.parse(JSON.stringify(_INSPIRE_DEFAULT));
+          _inspirePromptsLoaded=true;
+          await _saveDiscoverPrompts();
+          if(_inspireOverlay.style.display!=="none") _buildInspireBody();
+          _flashBtn(_importPresetBtn,_fkLang==="zh"?"✓ 已恢复默认":"✓ Reset");
+        }catch(e){ console.warn("[FluxKlein] reset presets:",e); }
       };
       _importPresetInp.onchange=async()=>{
         const f=_importPresetInp.files&&_importPresetInp.files[0];
@@ -11503,6 +11516,7 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
           const data=JSON.parse(text);
           if(!data||typeof data!=="object") throw new Error("invalid file");
           const _mode=_importMode||"replace";
+          if(_mode==="replace"&&!window.confirm(_fkLang==="zh"?"导入替换会清空当前所有预设词，确定继续？":"Import (replace) clears all current presets. Continue?")){ _importPresetInp.value=""; return; }
           let cur={};
           if(_mode==="append"){ try{ const rr=await api.fetchApi("/flux_klein/config"); cur=(await rr.json())||{}; }catch(e){ cur={}; } }
           const patch={};
