@@ -1907,37 +1907,37 @@ app.registerExtension({
       const modelsList=mk("div",{display:"flex",flexDirection:"column",gap:"2px",marginBottom:"8px"});
       modelsList.append(
         _mkModelRow("Diffusion Model","models/diffusion_models/",[
-          {name:"flux-2 klein 9b distilled",url:"https://huggingface.co/black-forest-labs/FLUX.2-klein-9B/resolve/main/flux-2-klein-9b.safetensors"},
-          {name:"flux-2 klein 9b fp8 distilled",url:"https://huggingface.co/black-forest-labs/FLUX.2-klein-9b-fp8/resolve/main/flux-2-klein-9b-fp8.safetensors"},
-          {name:"flux-2 klein 4b distilled",url:"https://huggingface.co/black-forest-labs/FLUX.2-klein-4B/resolve/main/flux-2-klein-4b.safetensors"},
-          {name:"flux-2 klein 4b fp8 distilled",url:"https://huggingface.co/black-forest-labs/FLUX.2-klein-4b-fp8/resolve/main/flux-2-klein-4b-fp8.safetensors"},
+          {name:"flux-2 klein 9b distilled",url:"https://hf-mirror.com/black-forest-labs/FLUX.2-klein-9B/resolve/main/flux-2-klein-9b.safetensors"},
+          {name:"flux-2 klein 9b fp8 distilled",url:"https://hf-mirror.com/black-forest-labs/FLUX.2-klein-9b-fp8/resolve/main/flux-2-klein-9b-fp8.safetensors"},
+          {name:"flux-2 klein 4b distilled",url:"https://hf-mirror.com/black-forest-labs/FLUX.2-klein-4B/resolve/main/flux-2-klein-4b.safetensors"},
+          {name:"flux-2 klein 4b fp8 distilled",url:"https://hf-mirror.com/black-forest-labs/FLUX.2-klein-4b-fp8/resolve/main/flux-2-klein-4b-fp8.safetensors"},
         ]),
         _mkModelRow("Text Encoder (9b)","models/text_encoders/",[
-          {name:"qwen_3_8b_fp8mixed",url:"https://huggingface.co/Comfy-Org/vae-text-encorder-for-flux-klein-9b/resolve/main/split_files/text_encoders/qwen_3_8b_fp8mixed.safetensors"},
-          {name:"qwen_3_8b_fp4mixed",url:"https://huggingface.co/Comfy-Org/vae-text-encorder-for-flux-klein-9b/resolve/main/split_files/text_encoders/qwen_3_8b_fp4mixed.safetensors"},
+          {name:"qwen_3_8b_fp8mixed",url:"https://hf-mirror.com/Comfy-Org/vae-text-encorder-for-flux-klein-9b/resolve/main/split_files/text_encoders/qwen_3_8b_fp8mixed.safetensors"},
+          {name:"qwen_3_8b_fp4mixed",url:"https://hf-mirror.com/Comfy-Org/vae-text-encorder-for-flux-klein-9b/resolve/main/split_files/text_encoders/qwen_3_8b_fp4mixed.safetensors"},
         ],"For flux-2 klein 9b models"),
         _mkModelRow("Text Encoder (4b)","models/text_encoders/",[
-          {name:"qwen_3_4b",url:"https://huggingface.co/Comfy-Org/vae-text-encorder-for-flux-klein-4b/resolve/main/split_files/text_encoders/qwen_3_4b.safetensors"},
-          {name:"qwen_3_4b_fp4",url:"https://huggingface.co/Comfy-Org/vae-text-encorder-for-flux-klein-4b/resolve/main/split_files/text_encoders/qwen_3_4b_fp4_flux2.safetensors"},
+          {name:"qwen_3_4b",url:"https://hf-mirror.com/Comfy-Org/vae-text-encorder-for-flux-klein-4b/resolve/main/split_files/text_encoders/qwen_3_4b.safetensors"},
+          {name:"qwen_3_4b_fp4",url:"https://hf-mirror.com/Comfy-Org/vae-text-encorder-for-flux-klein-4b/resolve/main/split_files/text_encoders/qwen_3_4b_fp4_flux2.safetensors"},
         ],"For flux-2 klein 4b model"),
         _mkModelRow("VAE","models/vae/",[
-          {name:"flux2-vae",url:"https://huggingface.co/Comfy-Org/vae-text-encorder-for-flux-klein-9b/resolve/main/split_files/vae/flux2-vae.safetensors"},
+          {name:"flux2-vae",url:"https://hf-mirror.com/Comfy-Org/vae-text-encorder-for-flux-klein-9b/resolve/main/split_files/vae/flux2-vae.safetensors"},
         ]),
         _mkModelRow("Faceswap LoRA","models/loras/",[
-          {name:"bfs head swap v1 (9b)",url:"https://huggingface.co/Alissonerdx/BFS-Best-Face-Swap/resolve/main/bfs_head_v1_flux-klein_9b_step3500_rank128.safetensors"},
-          {name:"bfs head swap v1 (4b)",url:"https://huggingface.co/Alissonerdx/BFS-Best-Face-Swap/resolve/main/bfs_head_v1_flux-klein_4b.safetensors"},
+          {name:"bfs head swap v1 (9b)",url:"https://hf-mirror.com/Alissonerdx/BFS-Best-Face-Swap/resolve/main/bfs_head_v1_flux-klein_9b_step3500_rank128.safetensors"},
+          {name:"bfs head swap v1 (4b)",url:"https://hf-mirror.com/Alissonerdx/BFS-Best-Face-Swap/resolve/main/bfs_head_v1_flux-klein_4b.safetensors"},
         ]),
         _mkModelRow("Pose LoRA","models/loras/",[
-          {name:"refcontrol v2 poses (9b)",url:"https://huggingface.co/thedeoxen/refcontrol-FLUX.2-klein-9B-reference-pose-lora/resolve/main/refcontrol_v2_poses.safetensors?download=true"},
+          {name:"refcontrol v2 poses (9b)",url:"https://hf-mirror.com/thedeoxen/refcontrol-FLUX.2-klein-9B-reference-pose-lora/resolve/main/refcontrol_v2_poses.safetensors?download=true"},
         ]),
         _mkModelRow("BG Removal","models/background_removal/",[
-          {name:"birefnet",url:"https://huggingface.co/Comfy-Org/BiRefNet/resolve/main/background_removal/birefnet.safetensors"},
+          {name:"birefnet",url:"https://hf-mirror.com/Comfy-Org/BiRefNet/resolve/main/background_removal/birefnet.safetensors"},
         ]),
         _mkModelRow("Upscale Model","models/diffusion_models/",[
-          {name:"seedvr2 (pick a variant)",url:"https://huggingface.co/Comfy-Org/SeedVR2/tree/main/diffusion_models"},
+          {name:"seedvr2 (pick a variant)",url:"https://hf-mirror.com/Comfy-Org/SeedVR2/tree/main/diffusion_models"},
         ],"For UPSCALE mode — pick the variant that fits your VRAM"),
         _mkModelRow("Upscale VAE","models/vae/",[
-          {name:"ema_vae_fp16",url:"https://huggingface.co/Comfy-Org/SeedVR2/resolve/main/vae/ema_vae_fp16.safetensors"},
+          {name:"ema_vae_fp16",url:"https://hf-mirror.com/Comfy-Org/SeedVR2/resolve/main/vae/ema_vae_fp16.safetensors"},
         ]),
       );
       // ── Bottom row: Official Links (left) + My channels (right) ─────────
