@@ -11068,11 +11068,6 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
                   mkItem("复制",()=>{ try{ navigator.clipboard.writeText(prompt); }catch(_e){} }),
                   mkItem("编辑",()=>{ if(_openDetailIdx!==itemIdx){ pill.onclick(); } setTimeout(()=>{ if(editForm.style.display!=="flex") detailEditBtn.onclick(new Event("click")); },10); }),
                   mkItem("删除",async()=>{ _inspireSel.clear(); _inspireDelSelUpdate(); items.splice(itemIdx,1); await _saveDiscoverPrompts(); _inspirePromptsLoaded=false; _buildInspireBody(); }),
-                  (()=>{ const _sep=mk("div",{height:"1px",background:C.border,margin:"3px 6px"}); return _sep; })(),
-                  (()=>{ const _h=mk("div",{fontSize:"8px",fontWeight:"700",color:C.muted,padding:"2px 12px",letterSpacing:".06em",textTransform:"uppercase"}); tx(_h,(_fkLang==="zh"?"复制到其他模块":"Copy to module")); return _h; })(),
-                  ..._fkPresetMods().filter(t=>t!==activePill).map(t=>mkItem("→ "+_navLabel(t),()=>_fkMovePill("copy",catIdx,itemIdx,t))),
-                  (()=>{ const _h=mk("div",{fontSize:"8px",fontWeight:"700",color:"var(--fk-err)",padding:"2px 12px",letterSpacing:".06em",textTransform:"uppercase"}); tx(_h,(_fkLang==="zh"?"剪切到其他模块":"Cut to module")); return _h; })(),
-                  ..._fkPresetMods().filter(t=>t!==activePill).map(t=>mkItem("→ "+_navLabel(t),()=>_fkMovePill("cut",catIdx,itemIdx,t)))
                 );
                 document.body.appendChild(menu);
                 const mw=menu.offsetWidth||110, mh=menu.offsetHeight||150;
@@ -13097,7 +13092,7 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
               // 按比例叠回：强度=1 时 factor=0（完全不变，保持现有行为），强度越低越保留原图锐度。
               const _rstDen=+S.inpaintDenoise;
               if(_rstDen>=0 && _rstDen<0.95){
-                prompt["FKI:rstBlend"]={class_type:"ImageBlend",inputs:{image1:["FKI:rstComp",0],image2:_rstSrc,blend_factor:Math.max(0,Math.min(1,1-_rstDen)),blend_mode:"normal",mask:["FKI:rstMsk",0]},_meta:{title:"Restore Sharpness Inside Mask"}};
+                prompt["FKI:rstBlend"]={class_type:"ImageBlend",inputs:{image1:["FKI:rstComp",0],image2:_rstSrc,blend_factor:Math.max(0,Math.min(1,1-_rstDen)),blend_mode:"normal"},_meta:{title:"Restore Sharpness Inside Mask"}};
                 _opFinalRef=["FKI:rstBlend",0];
                 prompt[WFI.save].inputs.images=_opFinalRef;
               }
