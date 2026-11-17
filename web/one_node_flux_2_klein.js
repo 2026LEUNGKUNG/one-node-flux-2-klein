@@ -3336,7 +3336,6 @@ app.registerExtension({
       // rest (partial/outpaint/sketch) share promptPaint. On switch we stash the outgoing sub-mode
       // prompt and restore the incoming one into S.prompt + the visible textarea so the
       // submit path (which reads S.prompt / the box) always sees the right text.
-      const _paintPromptKey=(m)=>m==="full"?"promptFull":m==="outpaint"?"promptOutpaint":m==="sketch"?"promptSketch":"promptPaint";
       const _setPaintMode=(mode)=>{
         if(_promptTARef&&_fkPaintBtnMode&&_fkPaintBtnMode!==mode){
           S[_fkPromptKey(undefined,_fkPaintBtnMode)]=_promptTARef.value;
@@ -4700,35 +4699,6 @@ const _paintSubSeg=_mkSubModeSeg("Mode",[{v:"sketch",t:"Sketch"},{v:"outpaint",t
         });
       };
       // Ask for a custom W:H ratio. Returns "w:h" or null. Bilingual.
-      const _askRatio=()=>{
-        const _ph=_fkLang==="zh"?"输入比例 宽:高（例 3:2）":"Enter ratio W:H (e.g. 3:2)";
-        const _s=window.prompt(_ph,""); if(_s===null) return null;
-        const _m=String(_s).trim().match(/^(\d+(?:\.\d+)?)\s*[:xX/\-]\s*(\d+(?:\.\d+)?)$/);
-        if(!_m) return null;
-        return _m[1]+":"+_m[2];
-      };
-      // Inline custom-ratio popover: two number boxes separated by ":". Calls cb("w:h") or cb(null).
-      const _openRatioPicker=(cb)=>{
-        const ov=mk("div",{position:"fixed",inset:"0",zIndex:"9999999",background:"rgba(0,0,0,.5)",display:"flex",alignItems:"center",justifyContent:"center"});
-        const box=mk("div",{background:C.bg1,border:`1px solid ${C.borderH}`,borderRadius:"10px",padding:"16px 18px",display:"flex",flexDirection:"column",gap:"12px",boxShadow:"0 10px 40px rgba(0,0,0,.6)"});
-        const ttl=mk("div",{fontSize:"12px",fontWeight:"700",color:C.text});tx(ttl,"Custom ratio");
-        const row=mk("div",{display:"flex",alignItems:"center",gap:"8px"});
-        const _ri=(ph)=>mk("input",{width:"72px",background:C.bg2,border:`1px solid ${C.border}`,borderRadius:"6px",color:C.text,fontSize:"13px",textAlign:"center",padding:"6px 4px",outline:"none"},{type:"number",min:"1",step:"1",placeholder:ph});
-        const wIn=_ri("W"),hIn=_ri("H");
-        const sep=mk("span",{fontSize:"16px",color:C.muted});sep.textContent=":";
-        row.append(wIn,sep,hIn);
-        const btns=mk("div",{display:"flex",justifyContent:"flex-end",gap:"8px"});
-        const cancel=mk("button",{background:C.bg2,border:`1px solid ${C.border}`,borderRadius:"6px",padding:"6px 14px",color:C.text,fontSize:"12px",cursor:"pointer"});tx(cancel,"Cancel");
-        const ok=mk("button",{background:LIME,border:"none",borderRadius:"6px",padding:"6px 16px",color:"#111",fontSize:"12px",fontWeight:"700",cursor:"pointer"});tx(ok,"Apply");
-        btns.append(cancel,ok);
-        box.append(ttl,row,btns);ov.appendChild(box);document.body.appendChild(ov);
-        const done=(v)=>{if(ov.parentNode)ov.parentNode.removeChild(ov);cb(v);};
-        cancel.onclick=()=>done(null);
-        ok.onclick=()=>{const w=parseFloat(wIn.value),h=parseFloat(hIn.value);if(w>0&&h>0)done(w+":"+h);else wIn.focus();};
-        wIn.onkeydown=hIn.onkeydown=(e)=>{if(e.key==="Enter")ok.click();};
-        ov.onclick=(e)=>{if(e.target===ov)done(null);};
-        setTimeout(()=>wIn.focus(),30);
-      };
       // Crop the canvas DOCUMENT to a W:H ratio (center window). Layers are NOT
       // resampled or moved — only the canvas bounds change, so content outside the
       // new frame is simply clipped from the output. Undoable via history.
@@ -10482,7 +10452,6 @@ width:"34px",background:C.bg2,border:`1px solid ${C.border}`,borderRadius:"4px",
       let _inspireSearchTerm=""; // 预设库搜索框当前关键词
       let _gSearchMode="group"; // 搜索结果显示方式: group=按分类分组 / word=单词平铺
       const _inspireSections=[]; // 每个分类的 {section,pillsRow}，供搜索过滤显示/隐藏
-      let _t2iTemplatesLoaded=false;
       const _inspireShowFullBtn=mk("button",{
         background:"var(--fk-editbtn-bg)",border:"1px solid var(--fk-editbtn-border)",borderRadius:"5px",
         padding:"3px 8px",fontSize:"8px",fontWeight:"700",letterSpacing:".05em",textTransform:"uppercase",
@@ -10656,27 +10625,6 @@ width:"34px",background:C.bg2,border:`1px solid ${C.border}`,borderRadius:"4px",
         if(ta) ta.value=np;
         if(typeof _promptOvTA!=="undefined") _promptOvTA.value=np;
         persist();_closeInspire();
-      };
-      const _fkMovePill=async(mode,srcCatIdx,srcItemIdx,tgtMod)=>{
-        const sdef=INSPIRE_BY_PILL[activePill];
-        if(!sdef||!sdef.categories||!sdef.categories[srcCatIdx]) return;
-        const sitems=sdef.categories[srcCatIdx].items;
-        const entry=sitems[srcItemIdx];
-        if(!entry) return;
-        let tdef=INSPIRE_BY_PILL[tgtMod];
-        if(!tdef) tdef=INSPIRE_BY_PILL[tgtMod]={categories:[]};
-        if(!Array.isArray(tdef.categories)) tdef.categories=[];
-        if(tdef.categories.length===0) tdef.categories.push({cat:"导入",items:[]});
-        const tcat=tdef.categories[0];
-        if(!Array.isArray(tcat.items)) tcat.items=[];
-        const cp={label:entry.label,prompt:entry.prompt};
-        if(entry.dual) cp.dual=true;
-        tcat.items.push(cp);
-        if(mode==="cut") sitems.splice(srcItemIdx,1);
-        await _saveDiscoverPrompts();
-        _inspirePromptsLoaded=false;
-        _fkCopyToast(mode==="cut"?("✓ 已剪切到「"+_navLabel(tgtMod)+"」"):("✓ 已复制到「"+_navLabel(tgtMod)+"」"));
-        _buildInspireBody();
       };
       const _PRESET_MODS={t2i:1,edit:1,inpaint:1,faceswap:1,scene:1,style:1,pose:1,product:1};
       const _fkPresetMods=()=>{ const o=(typeof _navOrderValid==="function")?_navOrderValid():["t2i","edit","inpaint","faceswap","scene","style","pose","product"]; const r=o.filter(id=>_PRESET_MODS[id]); if(activePill&&_PRESET_MODS[activePill]&&r.indexOf(activePill)<0)r.push(activePill); return r; };
@@ -14628,21 +14576,6 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
         return upd.name||v.filename;
       };
       // Loads a gallery output image into Image 1 slot and switches to EDIT. Does not touch the preview box.
-      const _lbLoadIntoUI=async(v)=>{
-        if(activePill!=="edit") setPill("edit");
-        let inputName;
-        try{
-          inputName=await _uploadOutputToInput(v);
-        }catch(err){
-          console.warn("[FluxKlein] load-into-ui upload:",err);
-          inputName=v.filename;
-        }
-        S.image1Name=inputName;
-        img1Slot._restorePreview(inputName);
-        updateSizeControls();persist();
-        lightbox.style.display="none";_lbActiveImg=null;
-        closeOverlayFade(galleryOverlay);
-      };
       // Load a gallery image into a specific slot (1 or 2), switch to EDIT
       const _loadIntoSlot=async(v, slotNum)=>{
         if(activePill!=="edit") setPill("edit");
@@ -14792,19 +14725,6 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
           t2i:()=>setPill("t2i"),
         }[pillId];
         if(_jump){ Promise.resolve(_jump()).catch(e=>console.warn("[FK] quick-load:",e)); }
-      };
-            // mkApplyIcon for Load button (same as LTX node)
-      const _mkApplyIcon=(size)=>{
-        size=size||"13px";
-        const svg=document.createElementNS("http://www.w3.org/2000/svg","svg");
-        svg.setAttribute("viewBox","0 0 24 24");svg.setAttribute("width",size);svg.setAttribute("height",size);
-        svg.style.fill="currentColor";svg.style.display="block";svg.style.flexShrink="0";
-        const r1=document.createElementNS("http://www.w3.org/2000/svg","rect");
-        r1.setAttribute("x","3");r1.setAttribute("y","3");r1.setAttribute("width","13");r1.setAttribute("height","13");
-        r1.setAttribute("rx","2");r1.setAttribute("fill","none");r1.setAttribute("stroke","currentColor");r1.setAttribute("stroke-width","2");
-        const r2=document.createElementNS("http://www.w3.org/2000/svg","rect");
-        r2.setAttribute("x","8");r2.setAttribute("y","8");r2.setAttribute("width","13");r2.setAttribute("height","13");r2.setAttribute("rx","2");
-        svg.appendChild(r1);svg.appendChild(r2);return svg;
       };
       // Build / append grid cells
       const _galAppend=(images,startIdx)=>{
