@@ -1268,7 +1268,7 @@ app.registerExtension({
         if(S.pill==="style"&&!S.promptStyle){ S.promptStyle=DEFAULT_STYLE_PROMPT; S.prompt=DEFAULT_STYLE_PROMPT; }
       }
       let soundEnabled=S.soundEnabled;
-      const persist=()=>{
+      const _persistNow=()=>{
         S.soundEnabled=soundEnabled;
         saveState({
           modelVariant:S.modelVariant, model:S.model,
@@ -1301,6 +1301,14 @@ app.registerExtension({
           shift:S.shift, prodMaxRes:S.prodMaxRes, prodTiles:S.prodTiles, prodTileSize:S.prodTileSize, prodCC:S.prodCC, upSteps:S.upSteps, upCC:S.upCC,
         });
       };
+
+      // persist() 防抖：150ms 内多次调用合并为一次写盘(读实时内存 S，最终值必落盘)。
+      // pagehide/visibilitychange 兜底立即 flush，避免关标签/切后台丢状态。
+      let _fkPersistTimer=null;
+      const persist=()=>{ if(_fkPersistTimer) return; _fkPersistTimer=setTimeout(()=>{ _fkPersistTimer=null; _persistNow(); },150); };
+      const _fkPersistFlush=()=>{ if(_fkPersistTimer){ clearTimeout(_fkPersistTimer); _fkPersistTimer=null; } _persistNow(); };
+      window.addEventListener("pagehide",_fkPersistFlush);
+      document.addEventListener("visibilitychange",()=>{ if(document.visibilityState==="hidden") _fkPersistFlush(); });
       // getW/getH: 0 = "use image size via GetImageSize node", otherwise explicit pixels
       const getW=()=>{
         if(activePill==="edit"&&_useSizeSource) return 0;
