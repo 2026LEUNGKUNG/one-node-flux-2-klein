@@ -12551,7 +12551,15 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
           if(S.randomizeSeed){S.seed=_pseed;seedInp.setVal(_pseed);_advSeedInp.setVal(_pseed);_advSeedRefresh();persist();}
           set(PFX2+":ks","seed",_pseed);
           if(S.advancedUI){ _setAdv(PFX2+":ks",false); }
-          set(PFX2+":ks","denoise",(S.productDenoise!==undefined?+S.productDenoise:0.9));
+          set(PFX2+":ks","denoise",1.0);
+          { const _pDen=(S.productDenoise!==undefined?+S.productDenoise:0.9);
+            if(_pDen>=0&&_pDen<0.95&&_ow&&_oh){
+              prompt["FKP2:linSrc"]={class_type:"ImageScale",inputs:{image:[PFX2+":load",0],upscale_method:"lanczos",width:Math.max(8,Math.round(_ow)),height:Math.max(8,Math.round(_oh)),crop:"disabled"},_meta:{title:"Original (linear blend)"}};
+              prompt["FKP2:linBlend"]={class_type:"ImageBlend",inputs:{image1:[PFX2+":post",0],image2:["FKP2:linSrc",0],blend_factor:Math.max(0,Math.min(1,1-_pDen)),blend_mode:"normal"},_meta:{title:"Strength Linear Blend"}};
+              prompt[PFX2+":save"].inputs.images=["FKP2:linBlend",0];
+            }
+          }
+          
           set(PFX2+":save","filename_prefix","one-node-flux-2-klein/FK");
           _applyAutoSave(PFX2+":save");
         } else
@@ -12667,7 +12675,7 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
               }
             }
             if(_editSub==="line"&&prompt[PFX+":depth"]) set(PFX+":depth","preprocessor",S.linePre||"LineArtPreprocessor");
-            set(PFX+":ks","denoise",(S.depthDenoise!==undefined?+S.depthDenoise:1));
+            set(PFX+":ks","denoise",(_editSub==="depth"||_editSub==="line")?1.0:(S.depthDenoise!==undefined?+S.depthDenoise:1));
             if(S.depthReverse===false){
               // No VLM: feed the user prompt straight into the edit node, bypass the concat.
               if(prompt[PFX+":edit"]) prompt[PFX+":edit"].inputs.prompt=_effectivePrompt;
@@ -12689,6 +12697,17 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
             ["FKD:edit","FKD:ks","FKD:dec","FKD:save","FKD:samp","FKD:concat","FKD:extra","FKD:unet","FKD:clip","FKD:vae"].forEach(_nid=>{ delete prompt[_nid]; });
           }
           } else { _activeDepthNode=null; _activeDepthImgEl=null; }
+          if((_editSub==="depth"||_editSub==="line")&&_edD.w&&_edD.h){
+            const _dDen=(S.depthDenoise!==undefined?+S.depthDenoise:1);
+            if(_dDen>=0&&_dDen<0.95){
+              const _dFinal=prompt["FKX:post"]?["FKX:post",0]:[PFX+":dec",0];
+              prompt["FKD:linSz"]={class_type:"GetImageSize",inputs:{image:_dFinal},_meta:{title:"Output Size (linear blend)"}};
+              prompt["FKD:linSrc"]={class_type:"ImageScale",inputs:{image:[PFX+":load",0],upscale_method:"lanczos",width:["FKD:linSz",0],height:["FKD:linSz",1],crop:"disabled"},_meta:{title:"Original (linear blend)"}};
+              prompt["FKD:linBlend"]={class_type:"ImageBlend",inputs:{image1:_dFinal,image2:["FKD:linSrc",0],blend_factor:Math.max(0,Math.min(1,1-_dDen)),blend_mode:"normal"},_meta:{title:"Strength Linear Blend"}};
+              prompt[PFX+":save"].inputs.images=["FKD:linBlend",0];
+            }
+          }
+          
           set(PFX+":save","filename_prefix","one-node-flux-2-klein/FK");
           _applyAutoSave(PFX+":save");
         } else
