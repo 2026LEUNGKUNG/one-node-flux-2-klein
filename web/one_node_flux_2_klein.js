@@ -3425,7 +3425,7 @@ const _paintSubSeg=_mkSubModeSeg("Mode",[{v:"sketch",t:"Sketch"},{v:"outpaint",t
         if(typeof _lineUpRow!=="undefined"&&_lineUpRow) _lineUpRow.style.display=(dep&&S.editUseOrigSize)?"flex":"none";
         _washRow.style.display=wash?"flex":"none";
         _washMaskIcon.style.display=dep?"none":"flex"; if(wash) _washMaskRefresh();
-        const _showRef=(!dep&&_paintSegKey()!=="outpaint");
+        const _showRef=(_paintSegKey()!=="outpaint");
         _washRefRow.style.display=_showRef?"flex":"none"; if(_showRef) _washRefRebuild();
         _batchWrap.style.display=_canBatch()?"block":"none";
         _editResizeRow.style.display=(!dep&&_paintSegKey()!=="sketch")?"flex":"none";
@@ -12589,6 +12589,26 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
           const seedX=S.randomizeSeed?Math.floor(Math.random()*999999999999):S.seed;
           if(S.randomizeSeed){S.seed=seedX;seedInp.setVal(seedX);_advSeedInp.setVal(seedX);_advSeedRefresh();persist();}
           set(PFX+":ks","seed",seedX); _setAdv(PFX+":ks",true);
+          // 深度/线条多参考图: 每张 S.washRefs 链 ReferenceLatent 对到 FKD:ks 的 positive/negative(和洗图/重绘一致)。
+          if((_editSub==="depth"||_editSub==="line")&&Array.isArray(S.washRefs)&&S.washRefs.length){
+            const _dRefVae = extVae || [PFX+":vae",0];
+            let _dPosTail=PFX+":edit", _dNegTail=PFX+":edit", _dn=0;
+            S.washRefs.forEach((rn)=>{
+              if(!rn) return; _dn++;
+              const imgId=PFX+":dref"+_dn+"img", encId=PFX+":dref"+_dn+"enc", scId=PFX+":dref"+_dn+"sc", rpId=PFX+":dref"+_dn+"pos", rnId=PFX+":dref"+_dn+"neg";
+              prompt[imgId]={class_type:"LoadImage",inputs:{image:rn},_meta:{title:"Load Reference "+_dn}};
+              prompt[encId]={class_type:"VAEEncode",inputs:{pixels:[imgId,0],vae:_dRefVae},_meta:{title:"VAE Encode Reference "+_dn}};
+              if(S.downscaleRef){
+                const mp=+(S.downscaleRefMP)>0?+(S.downscaleRefMP):1.0;
+                prompt[scId]={class_type:"ImageScaleToTotalPixels",inputs:{image:[imgId,0],upscale_method:"lanczos",megapixels:mp,resolution_steps:1},_meta:{title:"Downscale Reference "+_dn}};
+                prompt[encId].inputs.pixels=[scId,0];
+              }
+              prompt[rpId]={class_type:"ReferenceLatent",inputs:{conditioning:[_dPosTail,0],latent:[encId,0]},_meta:{title:"Reference Positive "+_dn}};
+              prompt[rnId]={class_type:"ReferenceLatent",inputs:{conditioning:(_dn===1?[PFX+":edit",1]:[_dNegTail,0]),latent:[encId,0]},_meta:{title:"Reference Negative "+_dn}};
+              _dPosTail=rpId; _dNegTail=rnId;
+            });
+            if(_dn>0){ prompt[PFX+":ks"].inputs.positive=[_dPosTail,0]; prompt[PFX+":ks"].inputs.negative=[_dNegTail,0]; }
+          }
           // PRODUCT refine: SeedVR2 runs through the SAME UNet pipeline as UPSCALE
           // (UNETLoader + VAELoader + tiled VAE), so it accepts any local SeedVR2
           // file. The old SeedVR2LoadDiTModel node only accepted a fixed "ema" list
