@@ -1139,6 +1139,7 @@ app.registerExtension({
           seed:          saved.seed||0,
           inpaintDenoise: saved.inpaintDenoise!==undefined?saved.inpaintDenoise:1.0,
           sketchDenoise: saved.sketchDenoise!==undefined?saved.sketchDenoise:1.0,
+        productDenoise: saved.productDenoise!==undefined?saved.productDenoise:0.9,
           advancedUI:    saved.advancedUI!==false,
           steps:         saved.steps||4,
           cfg:           saved.cfg!==undefined?saved.cfg:1,
@@ -1293,7 +1294,7 @@ app.registerExtension({
           toneOriginal:S.toneOriginal, promptTone:S.promptTone, toneBlend:S.toneBlend, washRefs:S.washRefs, washRefsByMode:S.washRefsByMode,
           prompt:S.prompt, promptT2i:S.promptT2i, promptEdit:S.promptEdit, promptFull:S.promptFull, promptDepth:S.promptDepth, promptWash:S.promptWash, promptLine:S.promptLine, paintImgPaint:S.paintImgPaint, paintImgDepth:S.paintImgDepth, paintImgWash:S.paintImgWash, paintImgLine:S.paintImgLine, paintImgSketch:S.paintImgSketch, paintImgOutpaint:S.paintImgOutpaint, paintImgInpaint:S.paintImgInpaint,
           promptPaint:S.promptPaint, promptSketch:S.promptSketch, promptOutpaint:S.promptOutpaint, promptFs:S.promptFs, promptPose:S.promptPose, promptProduct:S.promptProduct, promptScene:S.promptScene, promptStyle:S.promptStyle, promptCutout:S.promptCutout,
-          inpaintDenoise:S.inpaintDenoise, sketchDenoise:S.sketchDenoise, inpColorMatch:S.inpColorMatch, inpFeather:S.inpFeather, inpMaskGrow:S.inpMaskGrow, inpSharpen:S.inpSharpen,
+          inpaintDenoise:S.inpaintDenoise, sketchDenoise:S.sketchDenoise, productDenoise:S.productDenoise, inpColorMatch:S.inpColorMatch, inpFeather:S.inpFeather, inpMaskGrow:S.inpMaskGrow, inpSharpen:S.inpSharpen,
           userLoras:S.userLoras, soundEnabled, extLoaders:S.extLoaders,
           downscaleRef:S.downscaleRef, downscaleRefMP:S.downscaleRefMP,
           layoutMode:S.layoutMode, navOrder:S.navOrder, navHidden:S.navHidden, navNames:S.navNames, toolOrder:S.toolOrder, toolHidden:S.toolHidden, toolNames:S.toolNames, opFeather:S.opFeather, opSnap:S.opSnap, opCropRatio:S.opCropRatio, appendMode:S.appendMode,
@@ -8916,6 +8917,18 @@ width:"34px",background:C.bg2,border:`1px solid ${C.border}`,borderRadius:"4px",
       _prodResizeRow.style.display="none";
       _prodSlotRow.append(_prodSlotCard);
       productPanel.append(_prodSlotRow);
+      // 精修重绘强度: 控制 FKP2:ks 的 denoise(默认 0.9)。100%=完全重绘, 越低越保留原图。
+      const _prodStrengthRow=mk("div",{display:"none",alignItems:"center",gap:"6px",border:"1px solid "+C.border,borderRadius:"6px",padding:"5px 10px",background:C.bg1,marginTop:"4px"});
+      const _prodStrengthLbl=mk("span",{fontSize:"9px",fontWeight:"600",color:C.muted,whiteSpace:"nowrap"});tx(_prodStrengthLbl,"Strength");
+      if(S.productDenoise===undefined) S.productDenoise=0.9;
+      S.productDenoise=Math.max(0,Math.min(1,+S.productDenoise));
+      const _prodStrengthSlider=mk("input",{flex:"1 1 0",minWidth:"0",accentColor:LIME},{type:"range",min:"0",max:"100",step:"1",value:String(Math.round(S.productDenoise*100))});
+      const _prodStrengthVal=mkPctInp(p=>_prodStrengthSet(p),Math.round(S.productDenoise*100),36);
+      const _prodStrengthSet=(pct)=>{pct=Math.max(0,Math.min(100,pct));_prodStrengthSlider.value=String(pct);S.productDenoise=pct/100;_prodStrengthVal.value=String(pct);persist();};
+      _prodStrengthSlider.oninput=()=>_prodStrengthSet(parseInt(_prodStrengthSlider.value));
+      _prodStrengthSlider.addEventListener("wheel",(e)=>{e.preventDefault();e.stopPropagation();_prodStrengthSet(parseInt(_prodStrengthSlider.value)+(e.deltaY<0?1:-1));},{passive:false});
+      _prodStrengthRow.append(_prodStrengthLbl,_prodStrengthSlider,_prodStrengthVal);
+      productPanel.append(_prodStrengthRow);
       // ── TONE module (AI style repaint) ──────────────────────────────────────
       // One image in, one out: the ORIGINAL is repainted toward a text-described
       // style via two-stage sampling + LatentBlend (keeps composition). Needs a
@@ -12533,6 +12546,7 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
           if(S.randomizeSeed){S.seed=_pseed;seedInp.setVal(_pseed);_advSeedInp.setVal(_pseed);_advSeedRefresh();persist();}
           set(PFX2+":ks","seed",_pseed);
           if(S.advancedUI){ _setAdv(PFX2+":ks",false); }
+          set(PFX2+":ks","denoise",(S.productDenoise!==undefined?+S.productDenoise:0.9));
           set(PFX2+":save","filename_prefix","one-node-flux-2-klein/FK");
           _applyAutoSave(PFX2+":save");
         } else
@@ -13552,6 +13566,7 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
         productPanel.style.display=activePill==="product"?"flex":"none";
         tonePanel.style.display=activePill==="tone"?"flex":"none";
         _prodResizeRow.style.display=activePill==="product"?"flex":"none";
+        if(typeof _prodStrengthRow!=="undefined") _prodStrengthRow.style.display=activePill==="product"?"flex":"none";
         if(activePill==="pose"){ _poseApplyBadges(); if(typeof _poseSubApply==="function") _poseSubApply(); }
         if(activePill==="edit"&&typeof _editSubApply==="function") _editSubApply();
         if(activePill==="inpaint"&&typeof _paintSubApply==="function") _paintSubApply();
