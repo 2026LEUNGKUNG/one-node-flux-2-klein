@@ -10510,6 +10510,9 @@ width:"34px",background:C.bg2,border:`1px solid ${C.border}`,borderRadius:"4px",
       const _inspireSel=new Set();
       let _dragFrom=null;
       let _catDragFrom=null;
+      let _inspireBrowsePill=null;
+      const _browseMod=()=>_inspireBrowsePill||activePill;
+      const _browseDef=()=>{ const _m=_browseMod(); if(!INSPIRE_BY_PILL[_m]||!Array.isArray(INSPIRE_BY_PILL[_m].categories)) INSPIRE_BY_PILL[_m]={categories:[]}; return INSPIRE_BY_PILL[_m]; };
       let _fkPillMenuEl=null;
       const _fkClosePillMenu=()=>{ if(_fkPillMenuEl){ _fkPillMenuEl.remove(); _fkPillMenuEl=null; } };
       document.addEventListener("mousedown",(e)=>{ if(_fkPillMenuEl&&!_fkPillMenuEl.contains(e.target)) _fkClosePillMenu(); },true);
@@ -10522,7 +10525,7 @@ width:"34px",background:C.bg2,border:`1px solid ${C.border}`,borderRadius:"4px",
       _inspireMultiBtn.onclick=()=>{ _inspireMulti=!_inspireMulti; _inspireSel.clear(); _inspireMultiUpdate(); _buildInspireBody(); };
       _inspireDelSelBtn.onclick=async()=>{
         if(!_inspireSel.size) return;
-        const def=INSPIRE_BY_PILL[activePill]||INSPIRE_BY_PILL.t2i;
+        const def=_browseDef();
         if(!def||!def.categories) return;
         const byCat={};
         _inspireSel.forEach(k=>{ const p=k.split(":"); const c=+p[0],i=+p[1]; (byCat[c]=byCat[c]||[]).push(i); });
@@ -10536,13 +10539,12 @@ width:"34px",background:C.bg2,border:`1px solid ${C.border}`,borderRadius:"4px",
       const _inspireCutSelBtn=_mkClipBtn(); tx(_inspireCutSelBtn,"Cut");
       const _inspirePasteBtn=_mkClipBtn(); tx(_inspirePasteBtn,"Paste");
       const _inspireClipUpdate=()=>{ const em=_inspireShowFull; _inspireCopySelBtn.style.display=em?"":"none"; _inspireCutSelBtn.style.display=em?"":"none"; _inspirePasteBtn.style.display=(_fkPresetClip&&_fkPresetClip.items&&_fkPresetClip.items.length)?"":"none"; };
-      const _collectSelItems=()=>{ const def=INSPIRE_BY_PILL[activePill]||INSPIRE_BY_PILL.t2i; const out=[]; if(!def||!def.categories) return out; _inspireSel.forEach(k=>{ const pp=k.split(":"); const c=+pp[0],i=+pp[1]; const it=def.categories[c]&&def.categories[c].items[i]; if(it) out.push(JSON.parse(JSON.stringify(it))); }); return out; };
+      const _collectSelItems=()=>{ const def=_browseDef(); const out=[]; if(!def||!def.categories) return out; _inspireSel.forEach(k=>{ const pp=k.split(":"); const c=+pp[0],i=+pp[1]; const it=def.categories[c]&&def.categories[c].items[i]; if(it) out.push(JSON.parse(JSON.stringify(it))); }); return out; };
       _inspireCopySelBtn.onclick=()=>{ const items=_collectSelItems(); if(!items.length){ _fkCopyToast(_fkLang==="zh"?"请先勾选要复制的预设":"Select presets first"); return; } _fkPresetClip={mode:"copy",items}; _inspireClipUpdate(); _fkCopyToast(_fkLang==="zh"?("✓ 已复制 "+items.length):("✓ Copied "+items.length)); };
-      _inspireCutSelBtn.onclick=async()=>{ const items=_collectSelItems(); if(!items.length){ _fkCopyToast(_fkLang==="zh"?"请先勾选要剪切的预设":"Select presets first"); return; } _fkPresetClip={mode:"cut",items}; const def=INSPIRE_BY_PILL[activePill]||INSPIRE_BY_PILL.t2i; const byCat={}; _inspireSel.forEach(k=>{ const pp=k.split(":"); (byCat[+pp[0]]=byCat[+pp[0]]||[]).push(+pp[1]); }); Object.keys(byCat).forEach(c=>{ const cat=def.categories[c]; if(!cat) return; byCat[c].sort((a,b)=>b-a).forEach(i=>{ if(i<cat.items.length) cat.items.splice(i,1); }); }); _inspireSel.clear(); await _saveDiscoverPrompts(); _inspirePromptsLoaded=false; _inspireMultiUpdate(); _buildInspireBody(); _fkCopyToast(_fkLang==="zh"?("✓ 已剪切 "+items.length):("✓ Cut "+items.length)); };
+      _inspireCutSelBtn.onclick=async()=>{ const items=_collectSelItems(); if(!items.length){ _fkCopyToast(_fkLang==="zh"?"请先勾选要剪切的预设":"Select presets first"); return; } _fkPresetClip={mode:"cut",items}; const def=_browseDef(); const byCat={}; _inspireSel.forEach(k=>{ const pp=k.split(":"); (byCat[+pp[0]]=byCat[+pp[0]]||[]).push(+pp[1]); }); Object.keys(byCat).forEach(c=>{ const cat=def.categories[c]; if(!cat) return; byCat[c].sort((a,b)=>b-a).forEach(i=>{ if(i<cat.items.length) cat.items.splice(i,1); }); }); _inspireSel.clear(); await _saveDiscoverPrompts(); _inspirePromptsLoaded=false; _inspireMultiUpdate(); _buildInspireBody(); _fkCopyToast(_fkLang==="zh"?("✓ 已剪切 "+items.length):("✓ Cut "+items.length)); };
       _inspirePasteBtn.onclick=async()=>{
         if(!_fkPresetClip||!_fkPresetClip.items.length) return;
-        let def=INSPIRE_BY_PILL[activePill];
-        if(!def||!Array.isArray(def.categories)){ def=INSPIRE_BY_PILL[activePill]={categories:[]}; }
+        let def=_browseDef();
         const old=document.querySelector('.fk-paste-cat-menu'); if(old) old.remove();
         const menu=mk("div",{position:"fixed",zIndex:"999999",background:C.bg1,border:"1px solid "+C.borderH,borderRadius:"8px",boxShadow:"0 8px 28px rgba(0,0,0,.9)",display:"flex",flexDirection:"column",overflow:"hidden",padding:"4px"});
         menu.classList.add("fk-paste-cat-menu");
@@ -10640,18 +10642,21 @@ width:"34px",background:C.bg2,border:`1px solid ${C.border}`,borderRadius:"4px",
         persist();_closeInspire();
       };
       const _PRESET_MODS={t2i:1,edit:1,inpaint:1,faceswap:1,scene:1,style:1,pose:1,product:1};
-      const _fkPresetMods=()=>{ const o=(typeof _navOrderValid==="function")?_navOrderValid():["t2i","edit","inpaint","faceswap","scene","style","pose","product"]; const r=o.filter(id=>_PRESET_MODS[id]); if(activePill&&_PRESET_MODS[activePill]&&r.indexOf(activePill)<0)r.push(activePill); return r; };
+      const _fkPresetMods=()=>{ const o=(typeof _navOrderValid==="function")?_navOrderValid():["t2i","edit","inpaint","faceswap","scene","style","pose","product","upscale","tone"]; if(activePill&&o.indexOf(activePill)<0)o.push(activePill); return o; };
       const _buildInspireBody=()=>{
         _inspireBody.innerHTML="";
-        // 按模块切换预设库：顶部一排模块标签，点击即切到该模块并显示其预设。
+        // 预设库顶部模块标签：点击只切换"浏览/编辑"哪个模块的预设，不改变当前工作模块；整分类可拖到别的标签=移入该模块。
         const _modTabRow=mk("div",{display:"flex",gap:"5px",flexWrap:"wrap",marginBottom:"8px",flexShrink:"0"});
         _fkPresetMods().forEach(_mp=>{
-          const _on=activePill===_mp;
+          const _on=_browseMod()===_mp;
           const _tb=mk("button",{borderRadius:"999px",padding:"4px 11px",fontSize:"10px",fontWeight:"700",cursor:"pointer",outline:"none",whiteSpace:"nowrap",transition:"all .12s",background:_on?LIME:C.bg2,color:_on?"#111":C.text,border:"1px solid "+(_on?LIME:C.borderH)});
           tx(_tb,_navLabel(_mp));
-          _tb.onmouseenter=()=>{ if(activePill!==_mp){_tb.style.borderColor=LIME;_tb.style.color="var(--fk-lime-text)";} };
-          _tb.onmouseleave=()=>{ if(activePill!==_mp){_tb.style.borderColor=C.borderH;_tb.style.color=C.text;} };
-          _tb.onclick=()=>{ if(activePill===_mp) return; setPill(_mp); _buildInspireBody(); };
+          _tb.onmouseenter=()=>{ if(_browseMod()!==_mp){_tb.style.borderColor=LIME;_tb.style.color="var(--fk-lime-text)";} };
+          _tb.onmouseleave=()=>{ if(_browseMod()!==_mp){_tb.style.borderColor=C.borderH;_tb.style.color=C.text;} };
+          _tb.onclick=()=>{ if(_browseMod()===_mp) return; _inspireBrowsePill=_mp; _buildInspireBody(); };
+          _tb.addEventListener("dragover",(e)=>{ if(_catDragFrom&&_catDragFrom.mod!==_mp){ e.preventDefault(); e.dataTransfer.dropEffect="move"; _tb.style.background=LIME; _tb.style.color="#111"; } });
+          _tb.addEventListener("dragleave",()=>{ _tb.style.background=""; _tb.style.color=""; });
+          _tb.addEventListener("drop",async(e)=>{ if(!_catDragFrom||_catDragFrom.mod===_mp) return; e.preventDefault(); e.stopPropagation(); _tb.style.background=""; _tb.style.color=""; const _sm=_catDragFrom.mod, _sc=_catDragFrom.catIdx; _catDragFrom=null; const _sdef=INSPIRE_BY_PILL[_sm]; if(!_sdef||!Array.isArray(_sdef.categories)) return; const _moved=_sdef.categories.splice(_sc,1)[0]; if(!_moved) return; if(!INSPIRE_BY_PILL[_mp]||!Array.isArray(INSPIRE_BY_PILL[_mp].categories)) INSPIRE_BY_PILL[_mp]={categories:[]}; INSPIRE_BY_PILL[_mp].categories.push(_moved); _inspireSel.clear(); _inspireDelSelUpdate(); await _saveDiscoverPrompts(); _inspirePromptsLoaded=false; _inspireBrowsePill=_mp; _buildInspireBody(); _fkCopyToast(_fkLang==="zh"?("✓ 已移动分类到「"+_navLabel(_mp)+"」"):("✓ Moved to「"+_navLabel(_mp)+"」")); });
           _modTabRow.appendChild(_tb);
         });
         _inspireBody.appendChild(_modTabRow);
@@ -10721,13 +10726,12 @@ width:"34px",background:C.bg2,border:`1px solid ${C.border}`,borderRadius:"4px",
         }
         if(!_inspireMulti)_inspireSel.clear();
         _inspireDelSelUpdate();
-        const def=INSPIRE_BY_PILL[activePill]||INSPIRE_BY_PILL.t2i;
-        if(activePill==="t2i"&&def&&!Array.isArray(def.categories)) def.categories=[];
+        const def=_browseDef();
         // ── Categories mode (new format) ────────────────────────────────────
         if(def.categories){
           const hasShortLabels=def.categories.some(({items})=>items.some(it=>typeof it==="object"&&it.label!==it.prompt));
           // T2I: show toggle for templates (name ≠ prompt). EDIT also has short labels.
-          _inspireShowFullBtn.style.display=hasShortLabels?"":"none";
+          _inspireShowFullBtn.style.display="";
           _inspireSections.length=0;
           // ── 预设库搜索框：实时过滤，命中的预设才显示，命中的分类才保留 ──
           const _inspireSearchRow=mk("div",{display:"flex",alignItems:"center",gap:"6px",marginTop:"10px",flexShrink:"0"});
@@ -10878,7 +10882,7 @@ const detailDelNo=mk("button",{background:C.bg3,border:`1px solid ${C.borderH}`,
               detailDelNo.onclick=(e)=>{ e.stopPropagation(); detailDelPop.style.display="none"; };
 const detailUseBtn=mk("button",{background:LIME,color:"#111",border:"none",borderRadius:"999px",padding:"4px 14px",fontSize:"11px",fontWeight:"800",cursor:"pointer",outline:"none",transition:"opacity .15s",flexShrink:"0"});
               tx(detailUseBtn,"Use"); detailUseBtn.onmouseenter=()=>detailUseBtn.style.opacity=".85"; detailUseBtn.onmouseleave=()=>detailUseBtn.style.opacity="1";
-              detailUseBtn.onclick=(e)=>{ e.stopPropagation(); _usePrompt(prompt); };
+              detailUseBtn.onclick=(e)=>{ e.stopPropagation(); if(_browseMod()!==activePill) setPill(_browseMod()); _usePrompt(prompt); };
 const detailTrBtn=mk("button",{background:"transparent",border:"1px solid var(--fk-border)",borderRadius:"999px",padding:"4px 11px",fontSize:"11px",fontWeight:"700",color:"var(--fk-muted)",cursor:"pointer",outline:"none",transition:"all .15s",flexShrink:"0",display:"flex",alignItems:"center",gap:"4px"});
               detailTrBtn.innerHTML='<svg viewBox="0 0 24 24" width="10" height="10" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>';
               const _trLbl=mk("span");tx(_trLbl,"Translate");detailTrBtn.appendChild(_trLbl);
@@ -10916,7 +10920,7 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
               editDualToggle.onclick=(e)=>{e.stopPropagation();_editDualVal=!_editDualVal;_editDualRefresh();};
               editBtns.append(editCancelBtn,editUpdateBtn);
               const editBottomRow=mk("div",{display:"flex",alignItems:"center",gap:"6px"});
-              if(activePill==="inpaint") editDualToggle.style.display="none";
+              if(_browseMod()==="inpaint") editDualToggle.style.display="none";
               editBottomRow.append(editDualToggle,mk("div",{flex:"1"}),editBtns);
               editForm.append(editTitleInp,editPromptTA,editBottomRow);
               const _setDetailEditMode=(on)=>{ detailUseBtn.style.display=on?"none":""; detailCopyBtn.style.display=on?"none":""; detailEditBtn.style.display=on?"none":""; detailDelWrap.style.display=on?"none":"inline-flex"; };
@@ -10936,7 +10940,7 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
                 pill.style.color=C.text;
               };
               pill.onclick=()=>{
-                if(!_inspireShowFull){ _usePrompt(prompt); return; }
+                if(!_inspireShowFull){ if(_browseMod()!==activePill) setPill(_browseMod()); _usePrompt(prompt); return; }
                 if(_inspireMulti){
                   const key=catIdx+":"+itemIdx;
                   if(_inspireSel.has(key)){ _inspireSel.delete(key); pill.style.background=dual?C.bg2:C.bg1; pill.style.borderColor=dual?C.borderH:C.border; pill.style.color=C.text; }
@@ -10987,7 +10991,7 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
                 _fkPillMenuEl=menu;
                 const mkItem=(txt,fn)=>{ const b=mk("button",{background:"transparent",border:"none",borderRadius:"6px",padding:"6px 12px",fontSize:"11px",fontWeight:"600",color:C.text,cursor:"pointer",outline:"none",textAlign:"left",whiteSpace:"nowrap"}); tx(b,txt); b.onmouseenter=()=>b.style.background="rgba(240,255,65,.14)"; b.onmouseleave=()=>b.style.background="transparent"; b.onclick=(ev)=>{ ev.stopPropagation(); _fkClosePillMenu(); fn(); }; return b; };
                 menu.append(
-                  mkItem("使用",()=>_usePrompt(prompt)),
+                  mkItem("使用",()=>{ if(_browseMod()!==activePill) setPill(_browseMod()); _usePrompt(prompt); }),
                   mkItem("复制",()=>{ try{ navigator.clipboard.writeText(prompt); }catch(_e){} }),
                   mkItem("编辑",()=>{ detail.style.display="flex"; detail.dataset.detailOpen="1"; _openDetailIdx=itemIdx; pill.style.background="rgba(240,255,65,.18)"; pill.style.borderColor=LIME; pill.style.color="var(--fk-lime-text)"; editTitleInp.value=label; editPromptTA.value=prompt; editDualChk.checked=!!dual; editForm.style.display="flex"; _setDetailEditMode(true); setTimeout(()=>{ try{ editTitleInp.focus(); }catch(e){} },30); }),
                   mkItem("删除",async()=>{ _inspireSel.clear(); _inspireDelSelUpdate(); items.splice(itemIdx,1); await _saveDiscoverPrompts(); _inspirePromptsLoaded=false; _buildInspireBody(); }),
@@ -11058,7 +11062,7 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
             addDualToggle.onclick=(e)=>{e.stopPropagation();_addDualVal=!_addDualVal;_addDualRefresh();};
             addFormBtns.append(addCancelBtn,addSaveBtn);
             const addBottomRow=mk("div",{display:"flex",alignItems:"center",gap:"6px"});
-            if(activePill==="inpaint") addDualToggle.style.display="none";
+            if(_browseMod()==="inpaint") addDualToggle.style.display="none";
             addBottomRow.append(addDualToggle,mk("div",{flex:"1"}),addFormBtns);
             addForm.append(addFormTitle,addTitleInp,addPromptTA,addBottomRow);
             addPill.onclick=()=>{
@@ -11106,15 +11110,15 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
               catLbl.draggable=true;
               catLbl.style.cursor="grab";
               catLbl.title="拖动排序分类";
-              catLbl.addEventListener("dragstart",(e)=>{ _catDragFrom=catIdx; e.dataTransfer.effectAllowed="move"; try{e.dataTransfer.setData("text/plain","fk-cat");}catch(err){} e.stopPropagation(); });
+              catLbl.addEventListener("dragstart",(e)=>{ _catDragFrom={mod:_browseMod(),catIdx:catIdx}; e.dataTransfer.effectAllowed="move"; try{e.dataTransfer.setData("text/plain","fk-cat");}catch(err){} e.stopPropagation(); });
               catLbl.addEventListener("dragend",()=>{ _catDragFrom=null; section.style.outline=""; section.style.outlineOffset=""; });
-              section.addEventListener("dragover",(e)=>{ if(_catDragFrom===null||_catDragFrom===catIdx) return; e.preventDefault(); e.dataTransfer.dropEffect="move"; section.style.outline="2px dashed "+LIME; section.style.outlineOffset="-2px"; });
+              section.addEventListener("dragover",(e)=>{ if(_catDragFrom===null||_catDragFrom.mod!==_browseMod()||_catDragFrom.catIdx===catIdx) return; e.preventDefault(); e.dataTransfer.dropEffect="move"; section.style.outline="2px dashed "+LIME; section.style.outlineOffset="-2px"; });
               section.addEventListener("dragleave",()=>{ if(_catDragFrom!==null){ section.style.outline=""; section.style.outlineOffset=""; } });
               section.addEventListener("drop",async(e)=>{
-                if(_catDragFrom===null||_catDragFrom===catIdx) return;
+                if(_catDragFrom===null||_catDragFrom.mod!==_browseMod()||_catDragFrom.catIdx===catIdx) return;
                 e.preventDefault(); e.stopPropagation();
                 section.style.outline=""; section.style.outlineOffset="";
-                const s=_catDragFrom; _catDragFrom=null;
+                const s=_catDragFrom.catIdx; _catDragFrom=null;
                 const moved=def.categories.splice(s,1)[0];
                 if(!moved) return;
                 def.categories.splice(catIdx,0,moved);
@@ -11222,7 +11226,7 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
                 row.title=prompt;
                 row.onmouseenter=()=>{ row.style.background=C.bg3;row.style.borderColor=LIME;row.style.color=C.text; };
                 row.onmouseleave=()=>{ row.style.background=C.bg1;row.style.borderColor=C.border;row.style.color=C.text; };
-                row.onclick=()=>_usePrompt(prompt);
+                row.onclick=()=>{ if(_browseMod()!==activePill) setPill(_browseMod()); _usePrompt(prompt); };
               }
               page.appendChild(row);
             });
@@ -11309,6 +11313,7 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
         }catch(e){ console.warn("[FluxKlein] load discover_prompts:",e); }
       };
       const _openInspire=async()=>{
+        _inspireBrowsePill=activePill;
         await _loadDiscoverPrompts();
         _buildInspireBody();
         _inspireOverlay.style.display="flex";
