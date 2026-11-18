@@ -1248,7 +1248,7 @@ app.registerExtension({
           opFeather:    saved.opFeather!==undefined?saved.opFeather:0,
           opSnap:       (saved.opSnap===64)?64:8,
           opCropRatio:  saved.opCropRatio||"",
-          appendMode:   !!saved.appendMode, // preset picks insert at caret // crop the outpaint result to W:H ("" = off) // outpaint size step: 8 (fine) | 64 (video/LTX)
+          appendMode:   false, // 追加功能已移除, 强制关闭避免老配置残留导致预设变成追加 // preset picks insert at caret // crop the outpaint result to W:H ("" = off) // outpaint size step: 8 (fine) | 64 (video/LTX)
           opScaleTiming: saved.opScaleTiming==="after"?"after":"before", // outpaint longer-side scale: before pad (pre) | after pad (post)
           shift: saved.shift!==undefined?saved.shift:3,
           prodMaxRes: saved.prodMaxRes||512, prodTiles: saved.prodTiles||6, prodTileSize: saved.prodTileSize||1024, prodCC: saved.prodCC||"lab",
@@ -9404,8 +9404,8 @@ width:"34px",background:C.bg2,border:`1px solid ${C.border}`,borderRadius:"4px",
       const _depthToggle=mk("div",{position:"absolute",bottom:"10px",left:"50%",transform:"translateX(-50%)",zIndex:"6",display:"none",alignItems:"center",gap:"6px",userSelect:"none",cursor:"pointer",background:"rgba(20,20,20,.78)",border:"1px solid rgba(255,255,255,.18)",borderRadius:"8px",height:"28px",padding:"0 10px",boxSizing:"border-box",backdropFilter:"blur(4px)"});
       const _dtLbl=mk("span",{fontSize:"9px",fontWeight:"700",color:"rgba(255,255,255,.85)",letterSpacing:".03em",whiteSpace:"nowrap"});
       _depthToggle.appendChild(_dtLbl);
-      const _dtState={depth:null,orig:null,isDepth:true};
-      const _dtRefresh=()=>{ const _ln=(S.paintSubMode==="line"); tx(_dtLbl, _dtState.isDepth?_T("Switch to original"):(_ln?_T("Switch to line map"):_T("Switch to depth map"))); };
+      const _dtState={depth:null,orig:null,isDepth:true,isLine:false};
+      const _dtRefresh=()=>{ const _ln=(_dtState.isLine===true); tx(_dtLbl, _dtState.isDepth?_T("Switch to original"):(_ln?_T("Switch to line map"):_T("Switch to depth map"))); };
       _depthToggle.onmouseenter=()=>_depthToggle.style.borderColor="rgba(240,255,65,.6)";
       _depthToggle.onmouseleave=()=>_depthToggle.style.borderColor="rgba(255,255,255,.18)";
       _depthToggle.onclick=()=>{ if(!_dtState.depth||!_dtState.orig) return; _dtState.isDepth=!_dtState.isDepth; comparerBase.src=_dtState.isDepth?_dtState.depth:_dtState.orig; _dtRefresh(); };
@@ -9445,7 +9445,7 @@ width:"34px",background:C.bg2,border:`1px solid ${C.border}`,borderRadius:"4px",
         _cmpSetPct(100);
         const _origUrl=_comparerBeforeUrl(snapMode,snapImg1);
         if(beforeUrlOverride && _origUrl && beforeUrlOverride!==_origUrl){
-          _dtState.depth=beforeUrlOverride; _dtState.orig=_origUrl; _dtState.isDepth=false;
+          _dtState.depth=beforeUrlOverride; _dtState.orig=_origUrl; _dtState.isDepth=false; _dtState.isLine=(S.paintSubMode==="line");
           comparerBase.src=_dtState.orig;
           _dtRefresh(); _depthToggle.style.display="flex";
         } else { _dtState.depth=null; _dtState.orig=null; _depthToggle.style.display="none"; }
@@ -10976,7 +10976,7 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
                 menu.append(
                   mkItem("使用",()=>_usePrompt(prompt)),
                   mkItem("复制",()=>{ try{ navigator.clipboard.writeText(prompt); }catch(_e){} }),
-                  mkItem("编辑",()=>{ if(_openDetailIdx!==itemIdx){ pill.onclick(); } setTimeout(()=>{ if(editForm.style.display!=="flex") detailEditBtn.onclick(new Event("click")); },10); }),
+                  mkItem("编辑",()=>{ detail.style.display="flex"; detail.dataset.detailOpen="1"; _openDetailIdx=itemIdx; pill.style.background="rgba(240,255,65,.18)"; pill.style.borderColor=LIME; pill.style.color="var(--fk-lime-text)"; editTitleInp.value=label; editPromptTA.value=prompt; editDualChk.checked=!!dual; editForm.style.display="flex"; _setDetailEditMode(true); setTimeout(()=>{ try{ editTitleInp.focus(); }catch(e){} },30); }),
                   mkItem("删除",async()=>{ _inspireSel.clear(); _inspireDelSelUpdate(); items.splice(itemIdx,1); await _saveDiscoverPrompts(); _inspirePromptsLoaded=false; _buildInspireBody(); }),
                 );
                 document.body.appendChild(menu);
@@ -11315,7 +11315,7 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
       _inspireBtn.innerHTML=`<span style="font-size:9px;font-weight:700;letter-spacing:.04em">${_T("✦ Discover")}</span>`;
       _inspireBtn.onmouseenter=()=>{_inspireBtn.style.color=C.text;_inspireBtn.style.borderColor="#555";};
       _inspireBtn.onmouseleave=()=>{_inspireBtn.style.color=C.muted;_inspireBtn.style.borderColor=C.border;};
-      _inspireBtn.onclick=()=>{ S.appendMode=false; persist(); _appendPaint(); _openInspire(); };
+      _inspireBtn.onclick=()=>{ S.appendMode=false; persist(); _openInspire(); };
       // ── One-click export / import of ALL prompt presets ───────────────────
       // Bundle = discover_prompts (Discover categories/tabs) + autofill_prompts
       // (sketch/inpaint/outpaint) + t2i_templates. Export downloads a single
@@ -11442,10 +11442,6 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
       };
       const _importPresetBtn=_mkPresetBtn("Import","Import all prompt presets in one click");
       // 追加 toggle — when lit, preset picks insert at the caret instead of replacing
-      const _appendBtn=_mkPresetBtn("追加","Preset appends at the caret without clearing the existing prompt");
-      const _appendPaint=()=>{ _appendBtn.style.background=S.appendMode?"rgba(240,255,65,.18)":C.bg2; _appendBtn.style.borderColor=S.appendMode?LIME:C.border; _appendBtn.style.color=S.appendMode?"var(--fk-lime-text)":C.text; };
-      _appendPaint();
-      _appendBtn.onclick=()=>{ S.appendMode=true; persist(); _appendPaint(); _openInspire(); };
       _importPresetBtn.onclick=()=>_openImportMenu(_importPresetBtn);
       // ── Prompt translation (auto zh⇄en, one click) ────────────────────────
       const _mkTrBtn=(getTA,route,iconOnly)=>{
@@ -11486,7 +11482,6 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
       // -- TOOLBAR row: render tools in saved order (edit machinery removed) --
       const TOOL_DEF=[
         {id:"discover",el:_inspireBtn,base:"✦ Discover"},
-        {id:"append",el:_appendBtn,base:"追加"},
         {id:"import",el:_importPresetBtn,base:"Import"},
         {id:"export",el:_exportPresetBtn,base:"Export"},
         {id:"lora",el:_ulBtn,base:"Add LoRA"},
