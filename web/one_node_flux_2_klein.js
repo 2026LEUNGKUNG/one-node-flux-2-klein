@@ -10695,14 +10695,14 @@ width:"34px",background:C.bg2,border:`1px solid ${C.border}`,borderRadius:"4px",
               tx(_gp,h._git.label);
               _gp.onmouseenter=()=>{ _gp.style.background="rgba(240,255,65,.10)";_gp.style.borderColor=LIME;_gp.style.color="var(--fk-lime-text)"; };
               _gp.onmouseleave=()=>{ _gp.style.background=C.bg1;_gp.style.borderColor=C.border;_gp.style.color=C.text; };
-              _gp.onclick=()=>{ if(_gm!==activePill) setPill(_gm); _usePrompt(h._git.prompt); };
+              _gp.onclick=()=>{ _usePrompt(h._git.prompt); };
               _gp.addEventListener("contextmenu",(e)=>{
                 e.preventDefault(); e.stopPropagation();
                 _fkClosePillMenu();
                 const _m=mk("div",{position:"fixed",zIndex:"99999",display:"flex",flexDirection:"column",gap:"2px",background:C.bg1,border:"1px solid "+C.borderH,borderRadius:"9px",padding:"5px",boxShadow:"0 6px 20px rgba(0,0,0,.55)",minWidth:"130px",maxHeight:"70vh",overflowY:"auto"});
                 _fkPillMenuEl=_m;
                 const _mi=(t,fn)=>{ const b=mk("button",{background:"transparent",border:"none",borderRadius:"6px",padding:"6px 12px",fontSize:"11px",fontWeight:"600",color:C.text,cursor:"pointer",outline:"none",textAlign:"left",whiteSpace:"nowrap"}); tx(b,t); b.onmouseenter=()=>b.style.background="rgba(240,255,65,.14)"; b.onmouseleave=()=>b.style.background="transparent"; b.onclick=(ev)=>{ ev.stopPropagation(); _fkClosePillMenu(); fn(); }; return b; };
-                _m.append(_mi("使用",()=>{ if(_gm!==activePill) setPill(_gm); _usePrompt(h._git.prompt); }),_mi("复制提示词",()=>{ try{ navigator.clipboard.writeText(h._git.prompt); }catch(_e){} }));
+                _m.append(_mi("使用",()=>{ _usePrompt(h._git.prompt); }),_mi("复制提示词",()=>{ try{ navigator.clipboard.writeText(h._git.prompt); }catch(_e){} }));
                 document.body.appendChild(_m);
                 const _mw=_m.offsetWidth||130, _mh=_m.offsetHeight||260;
                 let _mx=e.clientX, _my=e.clientY;
@@ -10882,7 +10882,7 @@ const detailDelNo=mk("button",{background:C.bg3,border:`1px solid ${C.borderH}`,
               detailDelNo.onclick=(e)=>{ e.stopPropagation(); detailDelPop.style.display="none"; };
 const detailUseBtn=mk("button",{background:LIME,color:"#111",border:"none",borderRadius:"999px",padding:"4px 14px",fontSize:"11px",fontWeight:"800",cursor:"pointer",outline:"none",transition:"opacity .15s",flexShrink:"0"});
               tx(detailUseBtn,"Use"); detailUseBtn.onmouseenter=()=>detailUseBtn.style.opacity=".85"; detailUseBtn.onmouseleave=()=>detailUseBtn.style.opacity="1";
-              detailUseBtn.onclick=(e)=>{ e.stopPropagation(); if(_browseMod()!==activePill) setPill(_browseMod()); _usePrompt(prompt); };
+              detailUseBtn.onclick=(e)=>{ e.stopPropagation(); _usePrompt(prompt); };
 const detailTrBtn=mk("button",{background:"transparent",border:"1px solid var(--fk-border)",borderRadius:"999px",padding:"4px 11px",fontSize:"11px",fontWeight:"700",color:"var(--fk-muted)",cursor:"pointer",outline:"none",transition:"all .15s",flexShrink:"0",display:"flex",alignItems:"center",gap:"4px"});
               detailTrBtn.innerHTML='<svg viewBox="0 0 24 24" width="10" height="10" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>';
               const _trLbl=mk("span");tx(_trLbl,"Translate");detailTrBtn.appendChild(_trLbl);
@@ -10940,7 +10940,7 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
                 pill.style.color=C.text;
               };
               pill.onclick=()=>{
-                if(!_inspireShowFull){ if(_browseMod()!==activePill) setPill(_browseMod()); _usePrompt(prompt); return; }
+                if(!_inspireShowFull){ _usePrompt(prompt); return; }
                 if(_inspireMulti){
                   const key=catIdx+":"+itemIdx;
                   if(_inspireSel.has(key)){ _inspireSel.delete(key); pill.style.background=dual?C.bg2:C.bg1; pill.style.borderColor=dual?C.borderH:C.border; pill.style.color=C.text; }
@@ -10991,7 +10991,7 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
                 _fkPillMenuEl=menu;
                 const mkItem=(txt,fn)=>{ const b=mk("button",{background:"transparent",border:"none",borderRadius:"6px",padding:"6px 12px",fontSize:"11px",fontWeight:"600",color:C.text,cursor:"pointer",outline:"none",textAlign:"left",whiteSpace:"nowrap"}); tx(b,txt); b.onmouseenter=()=>b.style.background="rgba(240,255,65,.14)"; b.onmouseleave=()=>b.style.background="transparent"; b.onclick=(ev)=>{ ev.stopPropagation(); _fkClosePillMenu(); fn(); }; return b; };
                 menu.append(
-                  mkItem("使用",()=>{ if(_browseMod()!==activePill) setPill(_browseMod()); _usePrompt(prompt); }),
+                  mkItem("使用",()=>{ _usePrompt(prompt); }),
                   mkItem("复制",()=>{ try{ navigator.clipboard.writeText(prompt); }catch(_e){} }),
                   mkItem("编辑",()=>{ detail.style.display="flex"; detail.dataset.detailOpen="1"; _openDetailIdx=itemIdx; pill.style.background="rgba(240,255,65,.18)"; pill.style.borderColor=LIME; pill.style.color="var(--fk-lime-text)"; editTitleInp.value=label; editPromptTA.value=prompt; editDualChk.checked=!!dual; editForm.style.display="flex"; _setDetailEditMode(true); setTimeout(()=>{ try{ editTitleInp.focus(); }catch(e){} },30); }),
                   mkItem("删除",async()=>{ _inspireSel.clear(); _inspireDelSelUpdate(); items.splice(itemIdx,1); await _saveDiscoverPrompts(); _inspirePromptsLoaded=false; _buildInspireBody(); }),
@@ -11226,7 +11226,7 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
                 row.title=prompt;
                 row.onmouseenter=()=>{ row.style.background=C.bg3;row.style.borderColor=LIME;row.style.color=C.text; };
                 row.onmouseleave=()=>{ row.style.background=C.bg1;row.style.borderColor=C.border;row.style.color=C.text; };
-                row.onclick=()=>{ if(_browseMod()!==activePill) setPill(_browseMod()); _usePrompt(prompt); };
+                row.onclick=()=>{ _usePrompt(prompt); };
               }
               page.appendChild(row);
             });
