@@ -134,7 +134,7 @@ const _ZH = {
   "Scale by longer side":"按长边缩放","Downscale reference images to":"参考图降采样到","Pre-resize source":"预缩源图",
   "Keep":"保留","Snap":"吸附","Seam feather":"接缝羽化","Mask grow":"蒙版扩展","Color match":"颜色回正","Keep subject":"\u4fdd\u7559\u4e3b\u4f53","New background":"\u65b0\u80cc\u666f\u8272","Repaint sharpen":"重绘锐化","USM-sharpen the repainted area to remove flux softness. Works at any strength. 0 = off. Drag or type (0.01 steps).":"对重绘区域做 USM 锐化，消除 flux 留下的软边；任意强度都生效，0=关闭。可拖动或直接输入（精确到 0.01）。","Change strength":"改动强度","Hard":"硬度","Strength":"重绘强度","Select":"多选","Cut":"剪切","Paste":"粘贴","Import: reset":"恢复默认提示词","Selected":"已选","Select all":"全选","Deselect all":"取消全选","Copy prompt":"复制提示词","Prompt copied":"提示词已复制","Delete selected":"删除所选","Delete all":"全删","Deleting…":"删除中…","Download selected":"下载所选","Exit select":"退出多选","Edit nav":"编辑导航","Edit toolbar":"编辑工具栏","Exit toolbar edit":"退出工具栏编辑","Exit nav edit":"退出导航编辑","Restore hidden":"恢复隐藏","Restore":"恢复","All":"全部","Double-click: rename / drag: reorder / right-click: hide":"双击重命名 / 拖动排序 / 右键隐藏",
   // 画廊 / 灯箱
-  "Favorites":"收藏","Set as output":"设为输出","Use as input":"作为输入","Use as…":"用作…","Save":"保存","Saved ✓":"已保存 ✓",
+  "Favorites":"收藏","Export favorites":"导出收藏","Import favorites":"导入收藏","Exporting…":"导出中…","Importing…":"导入中…","✓ Exported":"✓ 已导出","✓ Imported":"✓ 已导入","No favorites to export":"没有可导出的收藏","Import favorites (replace)?":"导入收藏会替换当前收藏列表(图片会合并写入)，确定继续？","Set as output":"设为输出","Use as input":"作为输入","Use as…":"用作…","Save":"保存","Saved ✓":"已保存 ✓",
   "No images found.":"未找到图片。","Generated image will appear here":"生成的图片将显示在此处","Copy":"复制","✓ Copied":"✓ 已复制",
   "✓ Output set":"✓ 已设为输出","Save this image to the gallery":"把此图保存到画廊","Save sketch":"保存草图","⚠ No metadata.":"⚠ 无元数据。",
   "(no prompt saved)":"（未保存提示词）","Upscale the image shown in the preview":"放大预览中显示的图",
@@ -13848,7 +13848,45 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
         }catch(e){ console.warn("[FK] delete-all failed", e); }
         finally{ galDelAllBtn.disabled=false; tx(galDelAllBtn,_T("Delete all")); }
       };
-      galHdrRight.append(galSelBtn,galFavBtn,galRefreshBtn,galDelAllBtn,galClose);
+      // 收藏导出/导入（打包所有收藏图+元数据为 zip，可在别的机器还原；UX 同提示词导入导出）
+      const galExportFavBtn=mk("button",{background:"transparent",border:"1px solid "+C.border,borderRadius:"6px",padding:"4px 10px",fontSize:"11px",color:C.muted,cursor:"pointer",outline:"none",transition:"border-color .15s,color .15s"});
+      tx(galExportFavBtn,_T("Export favorites"));
+      galExportFavBtn.onmouseenter=()=>{if(!galExportFavBtn.disabled){galExportFavBtn.style.borderColor=LIME;galExportFavBtn.style.color="var(--fk-lime-text)";}};
+      galExportFavBtn.onmouseleave=()=>{if(!galExportFavBtn.disabled){galExportFavBtn.style.borderColor=C.border;galExportFavBtn.style.color=C.muted;}};
+      galExportFavBtn.onclick=async()=>{
+        galExportFavBtn.disabled=true; tx(galExportFavBtn,_T("Exporting…"));
+        try{
+          const r=await api.fetchApi("/flux_klein/favorites_export");
+          if(!r.ok) throw new Error("HTTP "+r.status);
+          const cnt=+(r.headers.get("X-FK-Count")||0);
+          if(cnt===0){ _fkCopyToast(_T("No favorites to export")); return; }
+          const blob=await r.blob(); const url=URL.createObjectURL(blob);
+          const a=document.createElement("a"); a.href=url; a.download="flux-klein-favorites-"+new Date().toISOString().slice(0,10)+".zip";
+          document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(url),1000);
+          tx(galExportFavBtn,_T("✓ Exported"));
+        }catch(e){ console.warn("[FK] fav export:",e); tx(galExportFavBtn,_T("Export favorites")); }
+        finally{ galExportFavBtn.disabled=false; setTimeout(()=>{ if(!galExportFavBtn.disabled) tx(galExportFavBtn,_T("Export favorites")); },1200); }
+      };
+      const galImportFavInp=mk("input",{display:"none"}); galImportFavInp.type="file"; galImportFavInp.accept="application/zip,.zip"; document.body.appendChild(galImportFavInp);
+      const galImportFavBtn=mk("button",{background:"transparent",border:"1px solid "+C.border,borderRadius:"6px",padding:"4px 10px",fontSize:"11px",color:C.muted,cursor:"pointer",outline:"none",transition:"border-color .15s,color .15s"});
+      tx(galImportFavBtn,_T("Import favorites"));
+      galImportFavBtn.onmouseenter=()=>{if(!galImportFavBtn.disabled){galImportFavBtn.style.borderColor=LIME;galImportFavBtn.style.color="var(--fk-lime-text)";}};
+      galImportFavBtn.onmouseleave=()=>{if(!galImportFavBtn.disabled){galImportFavBtn.style.borderColor=C.border;galImportFavBtn.style.color=C.muted;}};
+      galImportFavBtn.onclick=()=>{ if(!galImportFavBtn.disabled) galImportFavInp.click(); };
+      galImportFavInp.onchange=async()=>{
+        const f=galImportFavInp.files&&galImportFavInp.files[0]; galImportFavInp.value="";
+        if(!f) return;
+        if(!window.confirm(_T("Import favorites (replace)?"))) return;
+        galImportFavBtn.disabled=true; tx(galImportFavBtn,_T("Importing…"));
+        try{
+          const fd=new FormData(); fd.append("file",f); fd.append("mode","replace");
+          const r=await api.fetchApi("/flux_klein/favorites_import",{method:"POST",body:fd});
+          const d=await r.json(); if(!d.ok) throw new Error(d.error||"import failed");
+          tx(galImportFavBtn,_T("✓ Imported")); _galNeedsRefresh=true; galLoad(true);
+        }catch(e){ console.warn("[FK] fav import:",e); tx(galImportFavBtn,_T("Import favorites")); }
+        finally{ galImportFavBtn.disabled=false; setTimeout(()=>{ if(!galImportFavBtn.disabled) tx(galImportFavBtn,_T("Import favorites")); },1200); }
+      };
+      galHdrRight.append(galSelBtn,galFavBtn,galExportFavBtn,galImportFavBtn,galRefreshBtn,galDelAllBtn,galClose);
       galHdr.append(galTitle,galHdrRight);
       // Grid + scroll area
       const galScroll=mk("div",{flex:"1",overflowY:"auto",scrollbarWidth:"thin",

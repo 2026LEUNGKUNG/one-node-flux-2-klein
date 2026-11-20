@@ -5,6 +5,8 @@ import time
 import uuid
 import subprocess
 import shutil
+import zipfile
+import io as _fk_io
 from pathlib import Path
 import folder_paths
 from aiohttp import web
@@ -1659,6 +1661,87 @@ async def _purge_vram_route(request):
 
 PromptServer.instance.routes.post("/flux_klein/free_vram")(_free_vram_route)
 PromptServer.instance.routes.post("/flux_klein/purge_vram")(_purge_vram_route)
+
+# ===================== Favorites export / import =====================
+# Bundle all favorited gallery images (+ their metadata sidecars) into one zip,
+# and restore them on another machine. Mirrors the prompt-preset export/import UX.
+
+@PromptServer.instance.routes.get('/flux_klein/favorites_export')
+async def favorites_export(request):
+    try:
+        output_dir = _get_output_dir()
+        subf_dir = os.path.normpath(_safe_resolve_output_path(output_dir, SUBFOLDER))
+        fav_names = sorted(_load_favorites())
+        buf = _fk_io.BytesIO()
+        added = 0
+        with zipfile.ZipFile(buf, 'w', zipfile.ZIP_DEFLATED) as zf:
+            for name in fav_names:
+                img = os.path.join(subf_dir, name)
+                if not os.path.isfile(img):
+                    continue
+                zf.write(img, arcname=name)
+                added += 1
+                for mp in (_meta_path(img), _meta_path_legacy(img)):
+                    if os.path.isfile(mp):
+                        zf.write(mp, arcname=os.path.join('metadata', os.path.basename(mp)))
+                        break
+            zf.writestr('favorites.json', json.dumps(fav_names, ensure_ascii=False, indent=2))
+        data = buf.getvalue()
+        fname = 'flux-klein-favorites-' + time.strftime('%Y-%m-%d') + '.zip'
+        return web.Response(body=data, content_type='application/zip', headers={'Content-Disposition': 'attachment; filename=' + chr(34) + fname + chr(34), 'X-FK-Count': str(added)})
+    except Exception as e:
+        print('[FluxKlein] favorites_export error: ' + str(e))
+        return web.json_response({'ok': False, 'error': str(e)}, status=500)
+
+
+@PromptServer.instance.routes.post('/flux_klein/favorites_import')
+async def favorites_import(request):
+    try:
+        reader = await request.multipart()
+        raw = None
+        mode = 'merge'
+        while True:
+            part = await reader.next()
+            if part is None:
+                break
+            if part.name == 'file':
+                raw = await part.read(decode=False)
+            elif part.name == 'mode':
+                mode = (await part.read(decode=True)).decode('utf-8', 'ignore').strip() or 'merge'
+        if not raw:
+            return web.json_response({'ok': False, 'error': 'no file'}, status=400)
+        output_dir = _get_output_dir()
+        subf_dir = os.path.normpath(_safe_resolve_output_path(output_dir, SUBFOLDER))
+        meta_dir = os.path.join(subf_dir, 'metadata')
+        os.makedirs(meta_dir, exist_ok=True)
+        imported = []
+        zf = zipfile.ZipFile(_fk_io.BytesIO(raw))
+        for info in zf.infolist():
+            if info.is_dir():
+                continue
+            arc = info.filename.replace(chr(92), '/')
+            base = os.path.basename(arc)
+            if not base:
+                continue
+            low = base.lower()
+            if arc.startswith('metadata/') or '/metadata/' in arc:
+                if low.endswith('.json'):
+                    with open(os.path.join(meta_dir, base), 'wb') as f:
+                        f.write(zf.read(info))
+            elif low.endswith('.png'):
+                with open(os.path.join(subf_dir, base), 'wb') as f:
+                    f.write(zf.read(info))
+                imported.append(base)
+        if mode == 'replace':
+            _save_favorites(set(imported))
+        else:
+            for nm in imported:
+                _favorites_add(nm)
+        return web.json_response({'ok': True, 'imported': len(imported)})
+    except Exception as e:
+        print('[FluxKlein] favorites_import error: ' + str(e))
+        return web.json_response({'ok': False, 'error': str(e)}, status=500)
+
 
 # ===================== One-click restart / shutdown =====================
 # Spawn the bundled service scripts as fully detached processes so they survive
