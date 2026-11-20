@@ -14962,7 +14962,7 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
         if(!window.confirm("确定重启 ComfyUI 后端？正在生成的任务会中断。重启约需 15-20 秒。")) return;
         restartBtn.disabled=true; restartBtn.style.opacity=".5";
         try{ await fetch("/flux_klein/restart",{method:"POST"}); }catch(e){}
-        window.alert("重启指令已发出，请约 15-20 秒后刷新页面。");
+        window.alert("重启指令已发出，请约 15-20 秒后刷新页面。重启后后端静默启动(无命令行窗口)；要查看后端运行输出，打开日志文件 ComfyUI/user/comfyui_restart.log");
       };
       shutdownBtn.onclick=async function(){
         if(!window.confirm("确定关闭 ComfyUI 后端？关闭后需手动运行 run_nvidia_gpu.bat 才能再用。")) return;
