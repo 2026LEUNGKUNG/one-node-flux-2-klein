@@ -851,6 +851,14 @@ function _oneNodeChainForward(srcId){
     // UPSCALE (SeedVR2): a single sampler step plus tiled VAE encode/decode passes, so
     // "Step 1/1" is meaningless and the tile counts look like a stuck/odd step counter.
     // Report what's actually happening instead.
+    // DEPTH/LINE inline SeedVR2 auto-upscale uses FKX: nodes; without a stage label
+    // the button sits on 生成中 with no progress during the long upscale and looks stuck.
+    if(typeof node==="string"&&node.startsWith("FKX:")){
+      const pctX=max>0?Math.round(value/max*100):0;
+      const labX=node==="FKX:enc"?"放大编码…":node==="FKX:dec"?"放大解码…":node==="FKX:samp"?"放大细节重建…":"自动放大中…";
+      if(_activeSetStage) _activeSetStage("Generating…",labX,pctX);
+      return;
+    }
     if(typeof node==="string"&&node.startsWith("FKU:")){
       const pctU=max>0?Math.round(value/max*100):0;
       const label=node==="FKU:enc"?"Encoding…":node==="FKU:dec"?"Decoding…":
