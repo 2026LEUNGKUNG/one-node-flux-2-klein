@@ -10618,12 +10618,12 @@ width:"34px",background:C.bg2,border:`1px solid ${C.border}`,borderRadius:"4px",
       _gSearchModeSel.onchange=()=>{ _gSearchMode=_gSearchModeSel.value||"group"; _buildInspireBody(); };
       _gSearchBox.append(_gSearchIcon,_gSearchInp,_gSearchClearBtn,_gSearchModeSel);
       _gSearchRow.appendChild(_gSearchBox);
-      const _usePrompt=(p)=>{
+      const _usePrompt=(p,forceAppend)=>{
         // 追加 mode: insert the preset at the caret position of the prompt box,
         // keeping everything that is already there. Off = replace (old behavior).
         const ta=_promptTARef;
         let np;
-        if(S.appendMode&&ta){
+        if((S.appendMode||forceAppend)&&ta){
           const cur=String(ta.value||S.prompt||"");
           let pos=(typeof ta.selectionStart==="number")?ta.selectionStart:cur.length;
           if(pos>cur.length)pos=cur.length;
@@ -10992,6 +10992,7 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
                 const mkItem=(txt,fn)=>{ const b=mk("button",{background:"transparent",border:"none",borderRadius:"6px",padding:"6px 12px",fontSize:"11px",fontWeight:"600",color:C.text,cursor:"pointer",outline:"none",textAlign:"left",whiteSpace:"nowrap"}); tx(b,txt); b.onmouseenter=()=>b.style.background="rgba(240,255,65,.14)"; b.onmouseleave=()=>b.style.background="transparent"; b.onclick=(ev)=>{ ev.stopPropagation(); _fkClosePillMenu(); fn(); }; return b; };
                 menu.append(
                   mkItem("使用",()=>{ _usePrompt(prompt); }),
+                  mkItem("追加",()=>{ _usePrompt(prompt,true); }),
                   mkItem("复制",()=>{ try{ navigator.clipboard.writeText(prompt); }catch(_e){} }),
                   mkItem("编辑",()=>{ detail.style.display="flex"; detail.dataset.detailOpen="1"; _openDetailIdx=itemIdx; pill.style.background="rgba(240,255,65,.18)"; pill.style.borderColor=LIME; pill.style.color="var(--fk-lime-text)"; editTitleInp.value=label; editPromptTA.value=prompt; editDualChk.checked=!!dual; editForm.style.display="flex"; _setDetailEditMode(true); setTimeout(()=>{ try{ editTitleInp.focus(); }catch(e){} },30); }),
                   mkItem("删除",async()=>{ _inspireSel.clear(); _inspireDelSelUpdate(); items.splice(itemIdx,1); await _saveDiscoverPrompts(); _inspirePromptsLoaded=false; _buildInspireBody(); }),
