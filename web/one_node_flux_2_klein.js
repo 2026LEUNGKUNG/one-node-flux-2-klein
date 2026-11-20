@@ -3272,7 +3272,11 @@ app.registerExtension({
         }
         const sub=_inpaintBtn?.querySelectorAll("div")[1];
         if(typeof _paintRefreshGate==="function"){ _paintRefreshGate(); }
-        if(name){ _paintSlot.el.style.borderColor=""; tx(_paintSlotLbl,"Image"); _paintSlotLbl.style.color=C.muted; }
+        if(name){ _paintSlot.el.style.borderColor=""; tx(_paintSlotLbl,"Image"); _paintSlotLbl.style.color=C.muted;
+          // 复制粘贴/Ctrl+click/拖拽/上传 都走这里：把图名同步进当前模式的键，
+          // 否则切模式或刷新后 _paintSubApply 从旧键恢复会拿到空图(进重绘没图)。
+          if(activePill==="inpaint"){ try{ S[_paintImgKey(_paintSegKey())]=name; }catch(_e){} }
+        }
       },(w,h)=>{
         _paintDimsW=w;_paintDimsH=h;
         if(w&&h&&!_paintUseDimsFromImg){ _paintUseDimsFromImg=true; }
