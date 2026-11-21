@@ -15101,12 +15101,17 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
           it.onmouseenter=function(){ if(s.id!==_chatActiveId) it.style.background="var(--fk-bg1)"; };
           it.onmouseleave=function(){ if(s.id!==_chatActiveId) it.style.background="transparent"; };
           it.onclick=function(){ _chatActiveId=s.id; _chatAttachList=[]; _chatClearAttach(); _chatRenderThread(); _chatRefreshSessTitle(); chatSessMenu.style.display="none"; };
-          it.addEventListener("dblclick",function(ev){ ev.stopPropagation(); ev.preventDefault(); var cur=(s.name&&String(s.name).trim())?String(s.name).trim():("对话 "+(idx+1)); var nv=window.prompt("重命名对话",cur); if(nv===null) return; var t=nv.trim(); if(t){ s.name=t; } else { delete s.name; } _chatRefreshSessTitle(); _chatRenderSessMenu(); });
+          var ren=mk("div",{width:"20px",height:"20px",flexShrink:"0",display:"flex",alignItems:"center",justifyContent:"center",borderRadius:"5px",color:C.dim,fontSize:"11px",lineHeight:"1"});
+          ren.textContent="\u270e"; _setT(ren,"重命名此对话");
+          ren.onmouseenter=function(){ ren.style.color="var(--fk-lime-text)"; ren.style.background="rgba(240,255,65,.12)"; };
+          ren.onmouseleave=function(){ ren.style.color=C.dim; ren.style.background="transparent"; };
+          ren.onclick=function(ev){ ev.stopPropagation(); var cur=(s.name&&String(s.name).trim())?String(s.name).trim():("对话 "+(idx+1)); var nv=window.prompt("重命名对话",cur); if(nv===null) return; var t=nv.trim(); if(t){ s.name=t; } else { delete s.name; } _chatRefreshSessTitle(); _chatRenderSessMenu(); };
           var del=mk("div",{width:"20px",height:"20px",flexShrink:"0",display:"flex",alignItems:"center",justifyContent:"center",borderRadius:"5px",color:C.dim,fontSize:"13px",lineHeight:"1"});
           del.textContent="✕"; _setT(del,"删除此对话");
           del.onmouseenter=function(){ del.style.color="#e05555"; del.style.background="rgba(224,85,85,.12)"; };
           del.onmouseleave=function(){ del.style.color=C.dim; del.style.background="transparent"; };
           del.onclick=function(ev){ ev.stopPropagation(); _chatDeleteSession(s.id); };
+          it.appendChild(ren);
           it.appendChild(del);
           chatSessMenu.appendChild(it);
         });
