@@ -1009,27 +1009,32 @@ function _oneNodeChainForward(srcId){
 let _activeSetStage=null;
 let _fkBooted=false;
 function _fkHasFK(){ const g=app.graph; return !!(g&&Array.isArray(g._nodes)&&g._nodes.some(function(n){return n&&n.type==="FluxKleinOneNode";})); }
+function _fkIsZImageDefault(){ const g=app.graph; if(!g||!Array.isArray(g._nodes)) return false; const loaders={UNETLoader:1,CLIPLoader:1,VAELoader:1,LoraLoaderModel:1,LoraLoader:1}; const sig=/z_image_turbo|qwen3_4b|(^|[^a-z])ae\.safetensors|lumina2/i; return g._nodes.some(function(n){ if(!n||!loaders[n.type]) return false; const vals=(n.widgets_values||[]); return vals.some(function(v){ return typeof v==="string" && sig.test(v); }); }); }
 function _fkBootAddAndFs(){
   let node=null;
   try{ node=app.canvas.addNode("FluxKleinOneNode"); }catch(e){}
   if(!node) return;
   requestAnimationFrame(function(){ try{ var cache=window.__fluxklein_nodes||{}; var c=cache[node.id]; if(!c){ for(var k in cache){ if(cache[k]&&cache[k].currentNode===node){c=cache[k];break;} } } if(c&&c.fns&&c.fns.enterFullscreen) c.fns.enterFullscreen(); }catch(e){} });
 }
+function _fkReplaceZImageWithPanel(){
+  try{ app.graph.clear(); }catch(e){ return; }
+  try{ app.canvas.setDirty(true,true); }catch(e){}
+  _fkBootAddAndFs();
+}
 function _fkAutoBoot(){
   if(_fkBooted) return;
   try{ if(localStorage.getItem("fkAutoFullscreen")==="0") return; }catch(e){}
-  const graph=app.graph;
-  if(!app.canvas||!graph||!Array.isArray(graph._nodes)){ setTimeout(_fkAutoBoot,300); return; }
-  if(_fkHasFK()||graph._nodes.length>0){ _fkBooted=true; return; }   // 已有面板或已有其它节点(默认工作流已加载)，不重复添加
-  // 当前空画布：再等稳定窗口复查，仍空才添加，避免默认工作流/恢复会话尚未加载完时误加
-  setTimeout(function(){
+  let tries=0;
+  function tick(){
     if(_fkBooted) return;
     const g=app.graph;
-    if(!g||!Array.isArray(g._nodes)) return;
-    if(_fkHasFK()||g._nodes.length>0){ _fkBooted=true; return; }
-    _fkBooted=true;
-    _fkBootAddAndFs();
-  }, 1500);
+    if(!app.canvas||!g||!Array.isArray(g._nodes)){ if(tries++<12) setTimeout(tick,300); return; }
+    if(_fkHasFK()){ _fkBooted=true; return; }
+    if(g._nodes.length>0){ _fkBooted=true; if(_fkIsZImageDefault()) _fkReplaceZImageWithPanel(); return; }
+    if(tries++<12){ setTimeout(tick,300); return; }
+    _fkBooted=true; _fkBootAddAndFs();
+  }
+  tick();
 }
 // ─────────────────────────────────────────────────────────────────────────────
 app.registerExtension({
