@@ -2713,17 +2713,19 @@ app.registerExtension({
         const row=mk("div",{display:"flex",alignItems:"center",gap:"6px",flexWrap:"wrap"});
         const lbl=mk("span",{fontSize:"9px",fontWeight:"700",color:C.muted,letterSpacing:".05em",textTransform:"uppercase"});
         tx(lbl,labelTxt);
-        const wrap=mk("div",{display:"flex",gap:"4px",flexWrap:"wrap"});
+        const wrap=mk("div",{display:"flex",gap:"0",flexWrap:"wrap",border:"1px solid "+C.border,borderRadius:"8px",overflow:"hidden",background:C.bg2});
         const els={};
         const paint=(v)=>Object.keys(els).forEach(k=>{
           const on=k===v;
-          els[k].style.background=on?LIME:C.bg2;
+          els[k]._segOn=on;
+          els[k].style.background=on?LIME:"transparent";
           els[k].style.color=on?"#111":C.text;
-          els[k].style.borderColor=on?LIME:C.border;
           els[k].style.fontWeight=on?"700":"400";
         });
         options.forEach(o=>{
-          const el=mk("button",{borderRadius:"6px",padding:"3px 9px",fontSize:"10px",cursor:"pointer",transition:"all .14s",outline:"none",whiteSpace:"nowrap"});
+          const el=mk("button",{border:"none",borderRadius:"0",padding:"4px 11px",fontSize:"10px",cursor:"pointer",transition:"background .14s,color .14s",outline:"none",whiteSpace:"nowrap",background:"transparent"});
+          el.onmouseenter=()=>{ if(!el._segOn) el.style.background="rgba(240,255,65,.12)"; };
+          el.onmouseleave=()=>{ if(!el._segOn) el.style.background="transparent"; };
           tx(el,o.t);
           el.onclick=()=>{ if(current===o.v) return; current=o.v; paint(o.v); onPick(o.v); };
           els[o.v]=el; wrap.appendChild(el);
