@@ -15060,12 +15060,13 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
         chatSessMenu.innerHTML="";
         _chatSessions.forEach(function(s,idx){
           var it=mk("div",{display:"flex",alignItems:"center",gap:"8px",padding:"7px 8px 7px 10px",borderRadius:"7px",cursor:"pointer",fontSize:"11px",color:C.text});
-          var _nm="对话 "+(idx+1); if(s.history.length){ _nm+="("+s.history.length+")"; }
+          var _nm=(s.name&&String(s.name).trim())?String(s.name).trim():("对话 "+(idx+1)); if(s.history.length){ _nm+="("+s.history.length+")"; }
           var lbl=mk("div",{flex:"1"});tx(lbl,_nm); it.appendChild(lbl);
           if(s.id===_chatActiveId){ it.style.background="var(--fk-bg3)"; }
           it.onmouseenter=function(){ if(s.id!==_chatActiveId) it.style.background="var(--fk-bg1)"; };
           it.onmouseleave=function(){ if(s.id!==_chatActiveId) it.style.background="transparent"; };
-          it.onclick=function(){ _chatActiveId=s.id; _chatAttachList=[]; _chatClearAttach(); _chatRenderThread(); chatSessMenu.style.display="none"; };
+          it.onclick=function(){ _chatActiveId=s.id; _chatAttachList=[]; _chatClearAttach(); _chatRenderThread(); _chatRefreshSessTitle(); chatSessMenu.style.display="none"; };
+          it.addEventListener("dblclick",function(ev){ ev.stopPropagation(); ev.preventDefault(); var cur=(s.name&&String(s.name).trim())?String(s.name).trim():("对话 "+(idx+1)); var nv=window.prompt("重命名对话",cur); if(nv===null) return; var t=nv.trim(); if(t){ s.name=t; } else { delete s.name; } _chatRefreshSessTitle(); _chatRenderSessMenu(); });
           var del=mk("div",{width:"20px",height:"20px",flexShrink:"0",display:"flex",alignItems:"center",justifyContent:"center",borderRadius:"5px",color:C.dim,fontSize:"13px",lineHeight:"1"});
           del.textContent="✕"; _setT(del,"删除此对话");
           del.onmouseenter=function(){ del.style.color="#e05555"; del.style.background="rgba(224,85,85,.12)"; };
@@ -15075,6 +15076,7 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
           chatSessMenu.appendChild(it);
         });
       }
+      function _chatRefreshSessTitle(){ try{ var s=_chatSess(); var idx=0; for(var i=0;i<_chatSessions.length;i++){ if(_chatSessions[i].id===_chatActiveId){ idx=i; break; } } var nm=(s&&s.name&&String(s.name).trim())?String(s.name).trim():((_chatSessions.length>1)?("对话 "+(idx+1)):"新对话"); chatSessLbl.textContent=nm; }catch(e){} }
       chatSessBtn.onclick=function(){ var open=chatSessMenu.style.display==="flex"; if(open){ chatSessMenu.style.display="none"; } else { _chatRenderSessMenu(); chatSessMenu.style.display="flex"; } };
 
       // ── Body / thread ──────────────────────────────────────────────────────
@@ -15132,16 +15134,16 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
       const chatInput=mk("textarea",{resize:"none",background:"transparent",border:"none",fontSize:"11px",color:C.text,fontFamily:"inherit",lineHeight:"1.5",maxHeight:"120px",minHeight:"26px",width:"100%",boxSizing:"border-box",outline:"none",padding:"2px 2px",overflowY:"auto",overflowX:"hidden"});
       chatInput.placeholder="开始你的创作，或让 AI 帮你写 / 改提示词…";
       function _chatGrow(){ if(!chatInput) return; chatInput.style.height="auto"; var sh=chatInput.scrollHeight; chatInput.style.height=Math.min(120,Math.max(26,sh))+"px"; chatInput.style.overflowY="auto"; }
-      const chatBottomRow=mk("div",{display:"flex",alignItems:"center",gap:"6px"});
+      const chatBottomRow=mk("div",{display:"flex",alignItems:"center",gap:"4px",minWidth:"0"});
       const chatPlus=mk("button",{background:"transparent",border:"none",borderRadius:"8px",width:"28px",height:"28px",cursor:"pointer",color:C.muted,display:"flex",alignItems:"center",justifyContent:"center",flexShrink:"0",transition:"background .12s, color .12s"});
       chatPlus.innerHTML='<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>';
       _setT(chatPlus,"附加当前预览图 / 粘贴图片");
       chatPlus.onmouseenter=function(){chatPlus.style.background="var(--fk-bg3)";chatPlus.style.color=C.text;};
       chatPlus.onmouseleave=function(){chatPlus.style.background="transparent";chatPlus.style.color=C.muted;};
-      const chatModelSel=mk("select",{background:"transparent",border:"none",fontSize:"11px",color:C.muted,cursor:"pointer",outline:"none",maxWidth:"130px",padding:"4px 2px"});
+      const chatModelSel=mk("select",{background:"transparent",border:"none",fontSize:"11px",color:C.muted,cursor:"pointer",outline:"none",padding:"4px 2px",minWidth:"0",flexShrink:"1"});
       chatModelSel.style.flex="1";
       // 批次BR: 技能下拉——选择技能后按输入框文案执行对话
-      const _chatSkillSel=mk("select",{background:"var(--fk-bg3)",border:"1px solid "+C.border,borderRadius:"6px",fontSize:"10px",color:C.text,cursor:"pointer",outline:"none",padding:"4px 6px",maxWidth:"112px",boxSizing:"border-box"});
+      const _chatSkillSel=mk("select",{background:"var(--fk-bg3)",border:"1px solid "+C.border,borderRadius:"6px",fontSize:"10px",color:C.text,cursor:"pointer",outline:"none",padding:"4px 6px",maxWidth:"96px",minWidth:"0",flexShrink:"1",boxSizing:"border-box"});
       (function(){ var _ops=[["","自由对话"],["describe","看图写提示词"],["rewrite","改写提示词"],["optimize","按模块优化"],["translate","翻译提示词"]]; _ops.forEach(function(o){ var op=document.createElement("option"); op.value=o[0]; op.textContent=o[1]; _chatSkillSel.appendChild(op); }); })();
       _setT(_chatSkillSel,"选择技能后，按输入框文案进行对话");
       const chatSend=mk("button",{background:C.lime,border:"none",borderRadius:"50%",width:"32px",height:"32px",cursor:"pointer",color:"#111",display:"flex",alignItems:"center",justifyContent:"center",flexShrink:"0",marginLeft:"auto",transition:"opacity .15s"});
@@ -15237,9 +15239,10 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
         if(chatEmpty.parentNode) chatEmpty.remove();
         var wrap=mk("div",{display:"flex",flexDirection:"column",maxWidth:"100%",marginBottom:"12px"});
         if(role==="user") wrap.style.alignItems="flex-end";
+        if(role==="user"||role==="ai"){ var _rl=mk("div",{fontSize:"8px",color:C.dim,letterSpacing:".08em",marginBottom:"3px",width:"100%",textAlign:role==="user"?"right":"left"}); tx(_rl,role==="user"?"我":"AI"); wrap.appendChild(_rl); }
         var bubble=mk("div",{padding:"7px 10px",borderRadius:"8px",fontSize:"10.5px",lineHeight:"1.5",whiteSpace:"pre-wrap",wordBreak:"break-word",maxWidth:"92%",boxSizing:"border-box"});
-        if(role==="user"){bubble.style.background="var(--fk-bg3)";bubble.style.color=C.text;bubble.style.borderRadius="8px 8px 3px 8px";}
-        else if(role==="ai"){bubble.style.background="var(--fk-bg2)";bubble.style.color=C.text;}
+        if(role==="user"){bubble.style.background="rgba(240,255,65,.16)";bubble.style.color=C.text;bubble.style.border="1px solid rgba(240,255,65,.45)";bubble.style.borderRadius="8px 8px 3px 8px";}
+        else if(role==="ai"){bubble.style.background="var(--fk-bg2)";bubble.style.color=C.text;bubble.style.border="1px solid "+C.border;}
         else {bubble.style.background="transparent";bubble.style.color=C.warn;bubble.style.fontSize="11px";bubble.style.padding="2px";}
         bubble.textContent=text;
         var _ia = imgArr ? (Array.isArray(imgArr)?imgArr:[imgArr]) : []; _ia.forEach(function(_b){ var _thumb=mk("img",{width:"64px",height:"64px",objectFit:"cover",borderRadius:"6px",border:"1px solid "+C.border,margin:"0 0 4px auto",cursor:"pointer",flexShrink:"0",display:"block"}); _thumb.src="data:image/png;base64,"+_b; _setT(_thumb,"点击查看大图"); _thumb.onclick=function(){ try{ window.open(_thumb.src,"_blank"); }catch(e){} }; wrap.appendChild(_thumb); });
@@ -15281,9 +15284,9 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
         if(idx<0) return;
         _chatSessions.splice(idx,1);
         if(_chatActiveId===id){ _chatActiveId=_chatSessions[Math.max(0,idx-1)].id; _chatAttachList=[]; _chatClearAttach(); _chatRenderThread(); }
-        _chatRenderSessMenu();
+        _chatRenderSessMenu(); _chatRefreshSessTitle();
       }
-      function _chatNewSession(){ _chatSessions.push({id:_chatNextId,history:[]}); _chatActiveId=_chatNextId; _chatNextId++; _chatAttachList=[]; _chatClearAttach(); _chatRenderThread(); }
+      function _chatNewSession(){ _chatSessions.push({id:_chatNextId,history:[]}); _chatActiveId=_chatNextId; _chatNextId++; _chatAttachList=[]; _chatClearAttach(); _chatRenderThread(); _chatRefreshSessTitle(); }
       function _chatClearSession(){ _chatSess().history=[]; _chatAttachList=[]; _chatClearAttach(); _chatRenderThread(); }
 
       async function _chatEnsureModel(){
