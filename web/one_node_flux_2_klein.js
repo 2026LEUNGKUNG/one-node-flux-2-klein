@@ -2137,7 +2137,7 @@ app.registerExtension({
       };
       fsNodeBtn.onclick=()=>{ if(_inFullscreen) _exitFullscreen(); else _enterFullscreen(); };
       const topBarLeft=mk("div",{display:"flex",gap:"3px",alignItems:"center",flexWrap:"nowrap"});
-      const topBarRight=mk("div",{display:"flex",gap:"6px",alignItems:"center",flexShrink:"0"});
+      const topBarRight=mk("div",{display:"flex",gap:"6px",alignItems:"center",flexShrink:"0",position:"relative"});
       const themeBtn=mk("button",{background:"transparent",border:`1.5px solid ${C.borderH}`,
         borderRadius:"6px",width:"28px",height:"28px",boxSizing:"border-box",padding:"0",cursor:"pointer",color:C.muted,
         fontSize:"13px",fontWeight:"700",display:"flex",alignItems:"center",justifyContent:"center",
@@ -11533,11 +11533,34 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
       const _toolOrderValid=()=>{ const o=Array.isArray(S.toolOrder)?S.toolOrder.filter(x=>TOOL_EL[x]):[]; TOOL_DEF.forEach(t=>{ if(o.indexOf(t.id)<0)o.push(t.id); }); return o; };
       const _toolApplyLabel=(id)=>{ const c=S.toolNames&&S.toolNames[id]; const base=TOOL_DEF.find(x=>x.id===id).base; const nm=(c&&String(c).trim())?String(c).trim():base; const sp=TOOL_EL[id].querySelector("span"); if(sp){ sp._fkSrc=nm; sp.textContent=_T(nm); } };
       let _fkCornerEl=null;
+      // 批次BT: 导入/导出收进 ⋯ 菜单(功能不减)
+      const _toolMoreMenu=mk("div",{position:"fixed",zIndex:"999999",background:C.bg1,border:"1px solid "+C.borderH,borderRadius:"8px",boxShadow:"0 8px 28px rgba(0,0,0,.9)",display:"none",flexDirection:"column",overflow:"hidden",minWidth:"120px"});
+      const _toolMoreBtn=_mkPresetBtn("⋯","更多工具：导入 / 导出预设");
+      _toolMoreBtn.onclick=(e)=>{
+        e.stopPropagation();
+        const open=_toolMoreMenu.style.display==="flex";
+        document.body.appendChild(_toolMoreMenu);
+        if(open){ _toolMoreMenu.style.display="none"; return; }
+        const r=_toolMoreBtn.getBoundingClientRect();
+        _toolMoreMenu.style.left=Math.max(4,Math.min(r.left,window.innerWidth-150))+"px";
+        _toolMoreMenu.style.top=(r.bottom+4)+"px";
+        TOOL_EL["import"].style.display=""; TOOL_EL["export"].style.display="";
+        _toolMoreMenu.appendChild(TOOL_EL["import"]); _toolMoreMenu.appendChild(TOOL_EL["export"]);
+        _toolMoreMenu.style.display="flex";
+        const off=(ev)=>{ if(!_toolMoreMenu.contains(ev.target)&&ev.target!==_toolMoreBtn){ _toolMoreMenu.style.display="none"; document.removeEventListener("mousedown",off,true); } };
+        setTimeout(()=>document.addEventListener("mousedown",off,true),0);
+      };
       const _toolRender=()=>{
         S.toolOrder=_toolOrderValid(); S.toolHidden=[];
         TOOL_DEF.forEach(t=>{ if(t.el.parentNode) t.el.parentNode.removeChild(t.el); });
-        S.toolOrder.forEach(id=>{ const el=TOOL_EL[id]; _toolApplyLabel(id); el.style.display=""; el.style.marginLeft=""; promptHdr.appendChild(el); });
-        if(S.toolOrder.length){ const _lastId=S.toolOrder[S.toolOrder.length-1]; TOOL_EL[_lastId].style.marginLeft=(_lastId==="lora")?"0":"auto"; }
+        S.toolOrder.forEach(id=>{
+          const el=TOOL_EL[id]; _toolApplyLabel(id); el.style.display=""; el.style.marginLeft="";
+          if(id==="import"||id==="export"){ if(_toolMoreMenu.style.display!=="flex"){ el.style.display="none"; } }
+          else promptHdr.appendChild(el);
+        });
+        const _vis=S.toolOrder.filter(id=>id!=="import"&&id!=="export");
+        if(_vis.length){ const _lastId=_vis[_vis.length-1]; TOOL_EL[_lastId].style.marginLeft=(_lastId==="lora")?"0":"auto"; }
+        promptHdr.appendChild(_toolMoreBtn);
         promptHdr.appendChild(errMinChip);
         if(_fkCornerEl && TOOL_EL.lora && TOOL_EL.lora.parentNode===promptHdr){ promptHdr.insertBefore(_fkCornerEl, TOOL_EL.lora); }
       };
@@ -15029,6 +15052,18 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
         purgeBtn._busy=false; purgeBtn.disabled=false; purgeBtn.style.opacity="1";
       };
       topBarRight.insertBefore(purgeBtn, restartBtn);
+      // 批次BT: 顶栏收纳——低频按钮(帮助/全屏/释放显存/重启/关闭后端)收进 ⋯ 菜单，功能不减
+      const _topMoreMenu=mk("div",{display:"none",position:"absolute",right:"0",top:"34px",zIndex:"600",background:C.bg1,border:"1px solid "+C.borderH,borderRadius:"10px",padding:"6px",boxShadow:"0 8px 24px rgba(0,0,0,.55)",flexDirection:"column",gap:"4px"});
+      const _topMoreBtn=mk("button",_svcBtnCss);
+      _topMoreBtn.textContent="⋯"; _topMoreBtn.style.fontSize="15px"; _topMoreBtn.style.fontWeight="700";
+      _setT(_topMoreBtn,"更多：帮助 / 全屏 / 释放显存 / 重启后端 / 关闭后端");
+      _topMoreBtn.onmouseenter=function(){_topMoreBtn.style.borderColor=LIME;_topMoreBtn.style.color="var(--fk-lime-text)";};
+      _topMoreBtn.onmouseleave=function(){_topMoreBtn.style.borderColor=C.borderH;_topMoreBtn.style.color=C.muted;};
+      _topMoreBtn.onclick=function(e){ e.stopPropagation(); var open=_topMoreMenu.style.display==="flex"; if(open){ _topMoreMenu.style.display="none"; } else { [tipsBtn,fsNodeBtn,purgeBtn,restartBtn,shutdownBtn].forEach(function(b){ _topMoreMenu.appendChild(b); b.style.display=""; }); _topMoreMenu.style.display="flex"; } };
+      topBarRight.appendChild(_topMoreBtn);
+      topBarRight.appendChild(_topMoreMenu);
+      [tipsBtn,fsNodeBtn,purgeBtn,restartBtn,shutdownBtn].forEach(function(b){ _topMoreMenu.appendChild(b); b.style.display=""; });
+      document.addEventListener("mousedown",function(ev){ if(_topMoreMenu.style.display==="flex" && !_topMoreMenu.contains(ev.target) && ev.target!==_topMoreBtn){ _topMoreMenu.style.display="none"; } },true);
 
       const chatPanel=mk("div",{position:"relative",flexShrink:"0",width:"320px",boxSizing:"border-box",background:"var(--fk-bg1)",border:"1px solid "+C.border,borderRadius:"10px",display:"none",flexDirection:"column",overflow:"hidden"});
       mainRow.appendChild(chatPanel);
