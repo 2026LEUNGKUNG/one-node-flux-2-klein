@@ -661,6 +661,7 @@ function ImgSlot(optional, onFile, onDims){
     _restorePreviewUrl,
     loadFile:_load,
   };
+  wrap._fkSlot=_slotRef;
   return _slotRef;
 }
 // ── State helpers ─────────────────────────────────────────────────────────────
@@ -7186,7 +7187,9 @@ width:"34px",background:C.bg2,border:`1px solid ${C.border}`,borderRadius:"4px",
           _maskCtx().putImageData(_maskSavedData,0,0);
         }
       };
+      let _maskOvPrevBtnMode=null;
       const _openMaskOv=(imgName,mode)=>{
+        _maskOvPrevBtnMode=_fkPaintBtnMode;
         // Re-sync inpaint sliders from state — covers values changed outside the editor
         // (e.g. restored from a gallery image's metadata via "Load settings into UI").
         _inpFeatherSlider.value=String(Math.max(0,Math.min(64,+S.inpFeather||0))); _inpFeatherFmt();
@@ -7821,7 +7824,7 @@ width:"34px",background:C.bg2,border:`1px solid ${C.border}`,borderRadius:"4px",
       _maskConfirmBtn.onclick=_maskUploadAndRun;
       _maskCancelBtn.onclick=()=>{
         _closeMaskOv();
-        if(!_maskName) _setPaintMode(null);
+        if(!_maskName) _setPaintMode(_maskOvPrevBtnMode);
       };
       _inpaintBtn.onclick=()=>{
         if(!_paintSlot.hasFile()){ _slotErr(_paintSlot,_paintSlotLbl); return; }
@@ -15119,7 +15122,7 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
       function _chatSceneRebuild(){ try{ Array.prototype.forEach.call(chatSceneSel.options,function(op){ if(op._fkNavId){ op.textContent=_T(_navLabel(op._fkNavId)); } }); }catch(e){} }
       chatSceneSel.onchange=function(){ _chatScene=chatSceneSel.value; };
       chatSceneWrap.append(chatSceneLbl,chatSceneSel);
-      chatEmpty.append(chatSphereWrap,chatTitleBig,chatModelTag,chatActions,chatSceneWrap);
+      chatEmpty.append(chatSphereWrap,chatTitleBig,chatModelTag,chatSceneWrap);
 
       // ── Input area ─────────────────────────────────────────────────────────
       const chatInputArea=mk("div",{padding:"8px 14px 14px",flexShrink:"0",display:"flex",flexDirection:"column",gap:"8px"});
@@ -15788,7 +15791,7 @@ pad.append(topBar,mainRow);
         const slotEl=e.target.closest(".fk-imgslot");
         if(!slotEl) return;
         if(e.target.closest("button")||e.target.closest("input")) return; // skip delete / fullscreen / file input
-        const slot=(_fkHoverSlot&&_fkHoverSlot.el===slotEl)?_fkHoverSlot:null;
+        const slot=(slotEl&&slotEl._fkSlot)||(_fkHoverSlot&&_fkHoverSlot.el===slotEl?_fkHoverSlot:null);
         if(!slot||!slot.loadFile) return;
         const v=_getLastSrc();
         if(!v||!v.filename) return;
