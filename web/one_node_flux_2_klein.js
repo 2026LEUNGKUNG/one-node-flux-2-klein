@@ -1007,9 +1007,34 @@ function _oneNodeChainForward(srcId){
   });
 })();
 let _activeSetStage=null;
+let _fkBooted=false;
+function _fkHasFK(){ const g=app.graph; return !!(g&&Array.isArray(g._nodes)&&g._nodes.some(function(n){return n&&n.type==="FluxKleinOneNode";})); }
+function _fkBootAddAndFs(){
+  let node=null;
+  try{ node=app.canvas.addNode("FluxKleinOneNode"); }catch(e){}
+  if(!node) return;
+  requestAnimationFrame(function(){ try{ var cache=window.__fluxklein_nodes||{}; var c=cache[node.id]; if(!c){ for(var k in cache){ if(cache[k]&&cache[k].currentNode===node){c=cache[k];break;} } } if(c&&c.fns&&c.fns.enterFullscreen) c.fns.enterFullscreen(); }catch(e){} });
+}
+function _fkAutoBoot(){
+  if(_fkBooted) return;
+  try{ if(localStorage.getItem("fkAutoFullscreen")==="0") return; }catch(e){}
+  const graph=app.graph;
+  if(!app.canvas||!graph||!Array.isArray(graph._nodes)){ setTimeout(_fkAutoBoot,300); return; }
+  if(_fkHasFK()||graph._nodes.length>0){ _fkBooted=true; return; }   // 已有面板或已有其它节点(默认工作流已加载)，不重复添加
+  // 当前空画布：再等稳定窗口复查，仍空才添加，避免默认工作流/恢复会话尚未加载完时误加
+  setTimeout(function(){
+    if(_fkBooted) return;
+    const g=app.graph;
+    if(!g||!Array.isArray(g._nodes)) return;
+    if(_fkHasFK()||g._nodes.length>0){ _fkBooted=true; return; }
+    _fkBooted=true;
+    _fkBootAddAndFs();
+  }, 1500);
+}
 // ─────────────────────────────────────────────────────────────────────────────
 app.registerExtension({
   name:"FluxKleinPlayground.v1",
+  async setup(){ try{ if(app.ready&&app.ready.then){ await app.ready; } _fkAutoBoot(); }catch(e){ try{ setTimeout(_fkAutoBoot,600); }catch(_){} } },
   async beforeRegisterNodeDef(nodeType,nodeData){
     if(nodeData.name!=="FluxKleinOneNode") return;
 
@@ -16055,7 +16080,7 @@ pad.append(topBar,mainRow);
       if(!window.__fluxklein_nodes) window.__fluxklein_nodes={};
       window.__fluxklein_nodes[this.id]={
         root,S,currentNode:this, // currentNode is repointed on workflow-switch reuse; _liveId() reads it
-        fns:{showFinal,showFinalBatch,showTemp,showPreview,resetBtn,setStage,showError,clearError,poseSkeleton,autoSend,getPromptId:()=>_activePromptId,triggerGenerate:_fkTriggerGenerate},
+        fns:{showFinal,showFinalBatch,showTemp,showPreview,resetBtn,setStage,showError,clearError,poseSkeleton,autoSend,getPromptId:()=>_activePromptId,triggerGenerate:_fkTriggerGenerate,enterFullscreen:_enterFullscreen},
       };
       _curCacheKey=this.id;
       // Track this node instance (cleaned up in onRemoved).
