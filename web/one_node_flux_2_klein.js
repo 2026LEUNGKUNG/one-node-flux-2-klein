@@ -2944,7 +2944,7 @@ app.registerExtension({
       tx(_editResizeLbl,"Scale by longer side");
       const _editResizeInp=NI("px",S.editResizeLonger||1280,256,4096,8,v=>{ S.editResizeLonger=v; persist(); _editScaleUpdatePreview(); },64);
       const _editResizePreview=mk("span",{fontSize:"9px",fontWeight:"700",color:"var(--fk-lime-text)",letterSpacing:".03em",whiteSpace:"nowrap"});
-      if(S.editUseOrigSize===undefined) S.editUseOrigSize=false;
+      if(S.editUseOrigSize===undefined) S.editUseOrigSize=true; // 批次BR: 默认应用原图尺寸
       const _editScaleSwitch=_mkMiniSwitch((v)=>{ S.editUseOrigSize=!v; persist(); _editScaleApplyState(); });
       const _editScaleHead=mk("div",{display:"flex",alignItems:"center",gap:"6px"});
       _editScaleHead.append(_editScaleSwitch.el,_editResizeLbl);
@@ -12659,7 +12659,7 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
               else if((+S.editResizeLonger||0)>0){ const _sc=(+S.editResizeLonger)/Math.max(_edD.w,_edD.h); _ow=Math.round(_edD.w*_sc/16)*16; _oh=Math.round(_edD.h*_sc/16)*16; }
               if(_ow&&_oh){
                 const _capL=1536;
-                const _needUp=(S.lineAutoUp!==false)&&S.editUseOrigSize&&(Math.max(_ow,_oh)>_capL)&&S.upscaleModel&&S.upscaleVae;
+                const _needUp=(S.lineAutoUp!==false)&&(Math.max(_ow,_oh)>_capL)&&S.upscaleModel&&S.upscaleVae; // 批次BR: 去掉editUseOrigSize门槛，未激活时同样封顶+自动放大
                 let _sw=_ow,_sh=_oh;
                 if(_needUp){ const _ssc=_capL/Math.max(_ow,_oh); _sw=Math.round(_ow*_ssc/16)*16; _sh=Math.round(_oh*_ssc/16)*16; }
                 prompt[PFX+":edit"].inputs.width=Math.max(64,Math.min(4096,_sw)); prompt[PFX+":edit"].inputs.height=Math.max(64,Math.min(4096,_sh));
