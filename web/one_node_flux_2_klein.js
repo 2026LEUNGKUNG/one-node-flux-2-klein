@@ -15768,7 +15768,7 @@ pad.append(topBar,mainRow);
       document.addEventListener("paste",async(e)=>{
         const _sketchOpen=_sketchOv&&_sketchOv.style.display!=="none";
         const _maskOpen=_maskOv&&_maskOv.style.display!=="none";
-        if(!_mouseOverRoot&&!_sketchOpen&&!_maskOpen) return;
+        if(!_mouseOverRoot&&!_sketchOpen&&!_maskOpen&&!_inFullscreen) return; // 全屏(模态)时即使鼠标在黑边也要拦截粘贴，否则跑到画布叠节点
         const tag=(document.activeElement||{}).tagName||"";
         if(tag==="INPUT"||tag==="TEXTAREA") return;
         const items=[...(e.clipboardData?.items||[])];
