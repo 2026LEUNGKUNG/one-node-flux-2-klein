@@ -3084,6 +3084,7 @@ app.registerExtension({
       // Wash extra reference images (multi-ref): chain ReferenceLatent per image.
       const _washRefRow=mk("div",{display:"none",flexWrap:"wrap",gap:"8px",alignItems:"flex-start",marginTop:"2px"});
       const _washRefSlots=[];
+      let _washDragFrom=-1; // 批次BR: 参考图拖动排序的源索引
       const MAX_WASH_REFS=6;
       const _washRefAdd=mk("div",{width:"64px",height:"64px",borderRadius:"10px",border:"1.5px dashed "+C.border,background:C.bg2,display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center",gap:"5px",cursor:"pointer",color:C.muted,boxSizing:"border-box",flexShrink:"0",transition:"border-color .18s,background .18s,color .18s"});
       _washRefAdd.innerHTML=`<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>`;
@@ -3114,13 +3115,21 @@ app.registerExtension({
       del.onmouseenter=()=>{ del.style.borderColor="#e05555"; del.style.color="#ff8080"; };
       del.onmouseleave=()=>{ del.style.borderColor=C.border; del.style.color="rgba(255,255,255,.7)"; };
       del.onclick=(e)=>{ e.stopPropagation(); S.washRefs.splice(idx,1); persist(); _washRefRebuild(); };
-      card.append(slot.el,nameLbl);
+      const _wgrip=mk("div",{position:"absolute",bottom:"2px",right:"2px",width:"16px",height:"16px",borderRadius:"4px",background:"rgba(0,0,0,.6)",color:"#ddd",fontSize:"9px",cursor:"grab",display:"flex",alignItems:"center",justifyContent:"center",zIndex:"4",lineHeight:"1",userSelect:"none",transition:"background .12s"});_wgrip.textContent="\u283f";_setT(_wgrip,"拖动排序");_wgrip.draggable=true;
+      _wgrip.addEventListener("dragstart",(ev)=>{ _washDragFrom=idx; ev.dataTransfer.effectAllowed="move"; try{ev.dataTransfer.setData("text/plain","fk-washref");}catch(_e){} setTimeout(()=>{card.style.opacity="0.4";},0); });
+      _wgrip.addEventListener("dragend",()=>{ _washDragFrom=-1; card.style.opacity="1"; });
+      card.dataset.washidx=idx;
+      card.append(slot.el,nameLbl,_wgrip);
       _washRefSlots.push(slot);
       _washRefRow.insertBefore(card,_washRefAdd);
       });
       };
       _washRefRow.append(_washRefAdd);
       _washRefRow.appendChild(_washRefAddInp);
+      // 批次BR: 参考图拖动排序(捕获阶段，仅当 _washDragFrom>=0 时接管，避免与拖文件上传冲突)
+      _washRefRow.addEventListener("dragover",(e)=>{ if(_washDragFrom<0) return; e.preventDefault(); e.stopPropagation(); e.dataTransfer.dropEffect="move"; const c=e.target.closest?e.target.closest("[data-washidx]"):null; if(c&&+c.dataset.washidx!==_washDragFrom){ c.style.borderColor=LIME; } },true);
+      _washRefRow.addEventListener("dragleave",(e)=>{ const c=e.target.closest?e.target.closest("[data-washidx]"):null; if(c) c.style.borderColor=""; },true);
+      _washRefRow.addEventListener("drop",(e)=>{ if(_washDragFrom<0) return; e.preventDefault(); e.stopPropagation(); const c=e.target.closest?e.target.closest("[data-washidx]"):null; const dst=c?(+c.dataset.washidx):-1; const src=_washDragFrom; _washDragFrom=-1; if(dst<0||dst===src||!Array.isArray(S.washRefs)){ _washRefRebuild(); return; } const mv=S.washRefs.splice(src,1)[0]; S.washRefs.splice(dst,0,mv); persist(); _washRefRebuild(); },true);
       const _washMaskRefresh=()=>{
         const has=!!_maskName && _maskName!=="__outpaint__";
         _washMaskIcon._on=has;
