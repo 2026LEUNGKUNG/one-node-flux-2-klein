@@ -14942,6 +14942,8 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
       var _chatCtrl=null; // 对话流式生成的中止控制器
       var _chatAttachList = [];
       var _chatScene = "";
+      // 批次BR: Flux2 Klein 专用系统提示词，强化对话出图方向
+      var _chatSys = "你是 ComfyUI 单节点 FluxKlein 助手，专门指导 FLUX.2 [klein] 模型的图像生成与编辑。写提示词时遵循 FLUX.2 klein 的特点：1) 用自然语言完整描述画面，主谓宾清晰，避免标签堆砌；2) 明确主体、构图、镜头视角、光线、色调、材质与风格；3) 编辑类任务(重绘/扩图/风格迁移/人物迁移/线条/深度)要写清改什么、保留什么，保留项要具体(构图/光照/姿态/背景不变)；4) 尺寸由输入图或按长边缩放控制，不要在提示词里写分辨率数字；5) 中英文均可，简洁不啰嗦，只输出结果本身，不要解释。";
       // Sessions: each holds its own history + attachment.
       var _chatSessions = [{ id: 1, history: [] }];
       var _chatActiveId = 1;
@@ -15126,6 +15128,10 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
       chatPlus.onmouseleave=function(){chatPlus.style.background="transparent";chatPlus.style.color=C.muted;};
       const chatModelSel=mk("select",{background:"transparent",border:"none",fontSize:"11px",color:C.muted,cursor:"pointer",outline:"none",maxWidth:"130px",padding:"4px 2px"});
       chatModelSel.style.flex="1";
+      // 批次BR: 技能下拉——选择技能后按输入框文案执行对话
+      const _chatSkillSel=mk("select",{background:"var(--fk-bg3)",border:"1px solid "+C.border,borderRadius:"6px",fontSize:"10px",color:C.text,cursor:"pointer",outline:"none",padding:"4px 6px",maxWidth:"112px",boxSizing:"border-box"});
+      (function(){ var _ops=[["","自由对话"],["describe","看图写提示词"],["rewrite","改写提示词"],["optimize","按模块优化"],["translate","翻译提示词"]]; _ops.forEach(function(o){ var op=document.createElement("option"); op.value=o[0]; op.textContent=o[1]; _chatSkillSel.appendChild(op); }); })();
+      _setT(_chatSkillSel,"选择技能后，按输入框文案进行对话");
       const chatSend=mk("button",{background:C.lime,border:"none",borderRadius:"50%",width:"32px",height:"32px",cursor:"pointer",color:"#111",display:"flex",alignItems:"center",justifyContent:"center",flexShrink:"0",marginLeft:"auto",transition:"opacity .15s"});
       chatSend.innerHTML='<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg>';
             const chatFree=mk("button",{background:"transparent",border:"none",borderRadius:"8px",width:"28px",height:"28px",cursor:"pointer",color:C.muted,display:"flex",alignItems:"center",justifyContent:"center",flexShrink:"0",transition:"background .12s, color .12s"});
@@ -15147,7 +15153,7 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
         }catch(e){ _chatModelTag("释放失败:"+(e&&e.message?e.message:e)); }
         chatFree._busy=false;
       };
-      chatBottomRow.append(chatPlus,chatModelSel,chatFree,chatSend);
+      chatBottomRow.append(chatPlus,_chatSkillSel,chatModelSel,chatFree,chatSend);
       chatBox.append(chatAttachChip,chatInput,chatBottomRow);
       chatInputArea.append(chatBox);
 
@@ -15290,7 +15296,7 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
           if(i===last && m.images && m.images.length) o.images=m.images;
           return o;
         });
-        var payload={model:_chatModel,messages:clean,stream:!!onDelta};
+        clean=[{role:"system",content:_chatSys}].concat(clean); var payload={model:_chatModel,messages:clean,stream:!!onDelta};
         var r=await fetch("/flux_klein/chat",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload),signal:signal||undefined});
         if(!r.ok){ var ej=await r.json().catch(function(){return {};}); throw new Error(ej.error||("HTTP "+r.status)); }
         if(!onDelta){ var data=await r.json(); if(data.error) throw new Error(data.error); return data.reply||""; }
@@ -15367,8 +15373,30 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
 
       chatPlus.onclick=function(){ var img=_chatCurrentImageB64(); if(img){ _chatSetAttach(img); } else { _chatMsg("note","预览区暂无图片。可直接在输入框粘贴(Ctrl+V)一张图。"); } };
       chatInput.addEventListener("paste",function(e){ var cd=e.clipboardData||window.clipboardData; if(!cd) return; var items=cd.items||[]; for(var i=0;i<items.length;i++){ if(items[i].type&&items[i].type.indexOf("image")===0){ var file=items[i].getAsFile(); if(!file) continue; var url=URL.createObjectURL(file); var im=new Image(); im.onload=function(){var b=_chatImgToB64(im);if(b){_chatSetAttach(b);}URL.revokeObjectURL(url);}; im.onerror=function(){URL.revokeObjectURL(url);}; im.src=url; e.preventDefault(); } } });
-      chatSend.onclick=function(){ if(_chatBusy){ if(_chatCtrl){ try{_chatCtrl.abort();}catch(_e){} } return; } var v=chatInput.value; var imgs=_chatAttachList.slice(); chatInput.value=""; _chatGrow(); _chatClearAttach(); _chatSend(v,imgs); };
-      chatInput.addEventListener("keydown",function(e){ if(e.key==="Enter"&&!e.shiftKey){ e.preventDefault(); var v=chatInput.value; var imgs=_chatAttachList.slice(); chatInput.value=""; _chatClearAttach(); _chatSend(v,imgs); } });
+      function _chatSkillSend(kind, typed){
+        var cur=(typed||"").trim();
+        if(kind==="describe"){
+          var imgs=_chatAttachList.slice(); if(!imgs.length){ var _ci=_chatCurrentImageB64(); if(_ci) imgs.push(_ci); }
+          if(!imgs.length){ _chatMsg("note","预览区没有可用图片，请先生成/加载一张图，或粘贴一张图。"); return false; }
+          var instr="请仔细观察这张图,输出一段简洁的英文提示词,覆盖主体、构图、人物动作、光线、色调与风格,便于 FLUX.2 klein 复现。只输出提示词本身,不要解释。";
+          if(cur) instr+="\n\n用户补充要求："+cur;
+          _chatSend(instr,imgs,"看图写提示词"); return true;
+        }
+        if(!cur){ _chatMsg("note","请先在输入框填写要处理的文案。"); return false; }
+        var _fkModeMap={"t2i":"文生图","edit":"多图编辑","inpaint":"局部重绘","paint":"绘画","sketch":"草图","outpaint":"扩图","depth":"深度","line":"线条","wash":"洗图","faceswap":"换脸","scene":"人物迁移","style":"风格迁移","pose":"姿势迁移","product":"精修","upscale":"放大","tone":"调色","cutout":"抠图"};
+        if(kind==="rewrite"){ _chatSend("请在保持原意的前提下改写并丰富这段提示词,补充画面细节、光线与风格,使其更适合 FLUX.2 klein 高质量出图。用中文输出改写结果,只输出提示词本身:\n\n"+cur,null,"改写提示词"); return true; }
+        if(kind==="optimize"){ var modHint=_fkModeMap[_chatScene||activePill]||"图像编辑"; _chatSend("当前模块是「"+modHint+"」(FLUX.2 klein)。请把下面这段提示词优化得更专业、更利于该模块稳定出图,补充必要细节与质量词,避免歧义。用中文输出优化结果,只输出提示词本身:\n\n"+cur,null,"按模块优化"); return true; }
+        if(kind==="translate"){ var isZh=/[\u4e00-\u9fff]/.test(cur); var target=isZh?"英文":"中文"; _chatSend("请把下面的提示词翻译成"+target+",保持原意与画面信息,适配 FLUX.2 klein。只输出翻译结果本身:\n\n"+cur,null,"翻译提示词"); return true; }
+        return false;
+      }
+      function _chatDoSend(){
+        if(_chatBusy){ if(_chatCtrl){ try{_chatCtrl.abort();}catch(_e){} } return; }
+        var v=chatInput.value; var skill=_chatSkillSel.value;
+        if(skill){ if(_chatSkillSend(skill, v)){ chatInput.value=""; _chatGrow(); _chatClearAttach(); _chatSkillSel.value=""; } return; }
+        var imgs=_chatAttachList.slice(); chatInput.value=""; _chatGrow(); _chatClearAttach(); _chatSend(v,imgs);
+      }
+      chatSend.onclick=_chatDoSend;
+      chatInput.addEventListener("keydown",function(e){ if(e.key==="Enter"&&!e.shiftKey){ e.preventDefault(); _chatDoSend(); } });
       chatBtn.onclick=function(){ var open=chatPanel.style.display==="flex"; if(open){ chatPanel.style.display="none"; } else { chatPanel.style.display="flex"; chatSessMenu.style.display="none"; try{ _chatSceneRebuild(); }catch(e){} _chatRenderThread(); if(!_chatReady) _chatEnsureModel(); } };
       document.addEventListener("mousedown",function(e){ if(chatSessMenu.style.display==="flex" && !chatSessMenu.contains(e.target) && !chatSessBtn.contains(e.target)) chatSessMenu.style.display="none"; });
 
