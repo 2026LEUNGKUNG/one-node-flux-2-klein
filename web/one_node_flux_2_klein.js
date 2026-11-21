@@ -15058,13 +15058,13 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
       const _topMoreMenu=mk("div",{display:"none",position:"absolute",right:"0",top:"34px",zIndex:"600",background:C.bg1,border:"1px solid "+C.borderH,borderRadius:"10px",padding:"6px",boxShadow:"0 8px 24px rgba(0,0,0,.55)",flexDirection:"column",gap:"4px"});
       const _topMoreBtn=mk("button",_svcBtnCss);
       _topMoreBtn.textContent="⋯"; _topMoreBtn.style.fontSize="15px"; _topMoreBtn.style.fontWeight="700";
-      _setT(_topMoreBtn,"更多：帮助");
+      _setT(_topMoreBtn,"更多");
       _topMoreBtn.onmouseenter=function(){_topMoreBtn.style.borderColor=LIME;_topMoreBtn.style.color="var(--fk-lime-text)";};
       _topMoreBtn.onmouseleave=function(){_topMoreBtn.style.borderColor=C.borderH;_topMoreBtn.style.color=C.muted;};
-      _topMoreBtn.onclick=function(e){ e.stopPropagation(); var open=_topMoreMenu.style.display==="flex"; if(open){ _topMoreMenu.style.display="none"; } else { tipsBtn.style.display=""; _topMoreMenu.appendChild(tipsBtn); _topMoreMenu.style.display="flex"; } };
+      _topMoreBtn.onclick=function(e){ e.stopPropagation(); var open=_topMoreMenu.style.display==="flex"; _topMoreMenu.style.display=open?"none":"flex"; };
       topBarRight.appendChild(_topMoreBtn);
       topBarRight.appendChild(_topMoreMenu);
-      tipsBtn.style.display=""; _topMoreMenu.appendChild(tipsBtn);
+      [galleryBtn,settingsBtn,themeBtn,fsNodeBtn,tipsBtn].forEach(function(b){ b.style.display=""; _topMoreMenu.appendChild(b); }); _topMoreMenu.addEventListener("click",function(){ _topMoreMenu.style.display="none"; });
       document.addEventListener("mousedown",function(ev){ if(_topMoreMenu.style.display==="flex" && !_topMoreMenu.contains(ev.target) && ev.target!==_topMoreBtn){ _topMoreMenu.style.display="none"; } },true);
 
       const chatPanel=mk("div",{position:"relative",flexShrink:"0",width:"320px",boxSizing:"border-box",background:"var(--fk-bg1)",border:"1px solid "+C.border,borderRadius:"10px",display:"none",flexDirection:"column",overflow:"hidden"});
