@@ -1033,20 +1033,29 @@ function _fkBootAddAndFs(){
       setTimeout(function(){ waitFs(tries+1); }, 200);
     })(0);
   }
-  var issued=false;
+  // 复刻前端"添加节点"命令的真实序列：createNode → 让出一个宏任务 → graph.add → graph.change
+  // 这一拍 await 是关键：Vue 渲染器在宏任务边界才挂载节点的 DOM widget，缺了它就得到黑框空壳
+  async function addFK(){
+    var node=null;
+    try{ node=LiteGraph.createNode("FluxKleinOneNode"); }catch(e){}
+    if(!node) return null;
+    await new Promise(function(res){ setTimeout(res,0); });
+    try{ node.pos=[120,120]; }catch(e){}
+    var added=null;
+    try{ added=app.graph.add(node); }catch(e){}
+    added=added||node;
+    try{ app.graph.change(); }catch(e){}
+    try{ app.canvas.setDirty(true,true); }catch(e){}
+    return added;
+  }
   function ensureNode(n){
     var node=null; try{ node=(app.graph._nodes||[]).filter(function(x){return x&&x.type==="FluxKleinOneNode";})[0]; }catch(e){}
     if(node){ tryFs(node); return; }
-    // 画布已有用户其它节点(含早期占位空节点)则不抢占
+    // 画布已有用户其它节点则不抢占
     try{ if(app.graph && app.graph._nodes && app.graph._nodes.length>0) return; }catch(e){}
-    if(n>=40){ try{ console.warn("[FK] 启动自动加面板失败：节点类型未注册或loadGraphData未生成面板"); }catch(e){} return; }
-    // 仅在节点类型注册完成后才发起，避免loadGraphData生成占位空节点
+    if(n>=40){ try{ console.warn("[FK] 启动自动加面板失败：节点类型未注册"); }catch(e){} return; }
     var ready=false; try{ ready=!!(window.LiteGraph&&LiteGraph.registered_node_types&&LiteGraph.registered_node_types["FluxKleinOneNode"]); }catch(e){}
-    if(ready && !issued){
-      issued=true;
-      var wf={nodes:[{id:1,type:"FluxKleinOneNode",pos:[120,120],size:[980,560],flags:{},order:-1,mode:0,inputs:[],outputs:[{name:"image",type:"IMAGE",links:null}],properties:{},widgets_values:[]}],links:[],groups:[],config:{},extra:{},version:0.4};
-      try{ app.loadGraphData(wf); }catch(e){ issued=false; }
-    }
+    if(ready){ addFK().then(function(nd){ if(nd) tryFs(nd); }); return; }
     setTimeout(function(){ ensureNode(n+1); }, 400);
   }
   ensureNode(0);
