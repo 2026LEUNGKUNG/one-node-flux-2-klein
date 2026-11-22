@@ -11729,7 +11729,7 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
       function _fkOpenAudit(){
         const txt=promptTA.value||"";
         const r=_fkAuditCheck(txt,{mode:"flux"});
-        const ov=mk("div",{position:"fixed",top:"0",left:"0",right:"0",bottom:"0",width:"100%",height:"100%",background:"rgba(0,0,0,.55)",zIndex:"9999",display:"flex",alignItems:"center",justifyContent:"center",padding:"16px",boxSizing:"border-box",fontFamily:"inherit"});
+        const ov=mk("div",{position:"fixed",transform:"none",top:"0",left:"0",right:"0",bottom:"0",width:"100%",height:"100%",background:"rgba(0,0,0,.55)",zIndex:"2147483647",display:"flex",alignItems:"center",justifyContent:"center",padding:"16px",boxSizing:"border-box",fontFamily:"inherit"});
         const card=mk("div",{width:"min(540px,94vw)",maxHeight:"84vh",overflowY:"auto",background:"var(--fk-pop)",border:"1px solid "+C.border,borderRadius:"12px",boxShadow:"0 24px 64px rgba(0,0,0,.55)",padding:"16px 18px",boxSizing:"border-box",color:C.text,fontSize:"12px",lineHeight:"1.5"});
         const head=mk("div",{display:"flex",alignItems:"center",justifyContent:"space-between",marginBottom:"4px"});
         const hT=mk("div",{fontSize:"13px",fontWeight:"700"});tx(hT,"出图前体检");
@@ -11759,7 +11759,8 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
         foot.append(closeBtn,fixBtn);card.appendChild(foot);
         ov.appendChild(card);
         ov.onclick=function(e){if(e.target===ov)ov.remove();};
-        document.body.appendChild(ov);
+        document.documentElement.appendChild(ov);
+        try{ var _rc=ov.getBoundingClientRect(); console.log("[FK体检] ov w/h/top/left=", _rc.width, _rc.height, _rc.top, _rc.left, "vw/vh=", window.innerWidth, window.innerHeight); var _hit=document.elementFromPoint(window.innerWidth/2, window.innerHeight/2); console.log("[FK体检] 中心命中=", _hit && (_hit.tagName+" ."+(_hit.className||""))); }catch(_d){ console.log("[FK体检] 诊断异常", _d); }
       }
       _fkAuditBtn.onclick=function(ev){
         try{ if(ev&&ev.stopPropagation) ev.stopPropagation(); }catch(_s){}
