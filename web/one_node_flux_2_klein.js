@@ -15194,17 +15194,12 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
 
       // Empty hero state
       const chatEmpty=mk("div",{display:"flex",flexDirection:"column",alignItems:"center",flexShrink:"0",marginTop:"8px"});
-      if(!document.getElementById("fkSphereHueStyle")){
-        var _fkHs=document.createElement("style"); _fkHs.id="fkSphereHueStyle";
-        _fkHs.textContent="@keyframes fkSphereHue{0%{filter:hue-rotate(0deg)}25%{filter:hue-rotate(48deg)}50%{filter:hue-rotate(-30deg)}75%{filter:hue-rotate(20deg)}100%{filter:hue-rotate(0deg)}}";
-        document.head.appendChild(_fkHs);
-      }
-      const chatSphereWrap=mk("div",{position:"relative",width:"96px",height:"96px",display:"flex",alignItems:"center",justifyContent:"center",margin:"8px 0 14px",overflow:"visible",animation:"fkSphereHue 14s ease-in-out infinite"});
-      const chatSphere=mk("div",{width:"68px",height:"68px",borderRadius:"50%",position:"relative",zIndex:"2",overflow:"hidden",background:"radial-gradient(circle at 42% 18%, rgba(255,255,255,.85) 0%, rgba(255,255,255,0) 40%), radial-gradient(circle at 26% 60%, rgba(167,139,248,.72) 0%, rgba(167,139,248,0) 46%), radial-gradient(circle at 30% 80%, rgba(244,114,182,.5) 0%, rgba(244,114,182,0) 40%), radial-gradient(circle at 62% 40%, #6ee7f9 0%, #22d3ee 32%, #38bdf8 56%, #60a5fa 82%, #3b82f6 100%)",boxShadow:"0 0 26px 6px rgba(103,232,249,.45), 0 10px 26px rgba(96,165,250,.28)"});
-      const chatHalo=mk("div",{position:"absolute",width:"96px",height:"96px",borderRadius:"50%",filter:"blur(18px)",zIndex:"1",background:"radial-gradient(circle at 60% 40%, rgba(103,232,249,.40) 0%, rgba(103,232,249,0) 60%), radial-gradient(circle at 30% 64%, rgba(167,139,248,.30) 0%, rgba(167,139,248,0) 55%)"});
-      const _fkEyeCss={position:"absolute",width:"6px",height:"7px",borderRadius:"50%",background:"#ffffff",zIndex:"3",transition:"transform .08s linear"};
-      const eyeL=mk("div",Object.assign({},_fkEyeCss,{left:"35%",top:"41%"}));
-      const eyeR=mk("div",Object.assign({},_fkEyeCss,{left:"60%",top:"41%"}));
+      const chatSphereWrap=mk("div",{position:"relative",width:"72px",height:"72px",display:"flex",alignItems:"center",justifyContent:"center",margin:"6px 0 12px",overflow:"visible"});
+      const chatSphere=mk("div",{width:"50px",height:"50px",borderRadius:"50%",position:"relative",zIndex:"2",overflow:"hidden",background:"radial-gradient(circle at var(--fx,42%) var(--fy,20%), rgba(255,255,255,.9) 0%, rgba(255,255,255,0) 42%), radial-gradient(circle at var(--gx,26%) var(--gy,60%), rgba(167,139,248,.7) 0%, rgba(167,139,248,0) 46%), radial-gradient(circle at var(--hx,30%) var(--hy,82%), rgba(244,114,182,.5) 0%, rgba(244,114,182,0) 40%), radial-gradient(circle at var(--cx,62%) var(--cy,40%), #6ee7f9 0%, #22d3ee 32%, #38bdf8 56%, #60a5fa 82%, #3b82f6 100%)",boxShadow:"0 0 18px 4px rgba(103,232,249,.42), 0 6px 18px rgba(96,165,250,.26)"});
+      const chatHalo=mk("div",{position:"absolute",width:"72px",height:"72px",borderRadius:"50%",filter:"blur(14px)",zIndex:"1",background:"radial-gradient(circle at 60% 40%, rgba(103,232,249,.38) 0%, rgba(103,232,249,0) 60%), radial-gradient(circle at 30% 64%, rgba(167,139,248,.28) 0%, rgba(167,139,248,0) 55%)"});
+      const _fkEyeCss={position:"absolute",width:"5px",height:"6px",borderRadius:"50%",background:"#ffffff",zIndex:"3",transition:"transform .1s linear"};
+      const eyeL=mk("div",Object.assign({},_fkEyeCss,{left:"36%",top:"40%"}));
+      const eyeR=mk("div",Object.assign({},_fkEyeCss,{left:"58%",top:"40%"}));
       chatSphere.appendChild(eyeL);
       chatSphere.appendChild(eyeR);
       chatSphereWrap.appendChild(chatHalo);
@@ -15216,10 +15211,20 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
           var cx=rct.left+rct.width/2, cy=rct.top+rct.height/2;
           var dx=e.clientX-cx, dy=e.clientY-cy;
           var ang=Math.atan2(dy,dx);
-          var dist=Math.min(2.6, Math.sqrt(dx*dx+dy*dy)/26);
+          var dist=Math.min(2.4, Math.sqrt(dx*dx+dy*dy)/26);
           var ox=Math.cos(ang)*dist, oy=Math.sin(ang)*dist;
           var tf="translate("+ox.toFixed(2)+"px,"+oy.toFixed(2)+"px)";
           eyeL.style.transform=tf; eyeR.style.transform=tf;
+          var nx=Math.max(-1,Math.min(1,dx/(rct.width*1.6)));
+          var ny=Math.max(-1,Math.min(1,dy/(rct.height*1.6)));
+          chatSphere.style.setProperty("--fx",(42+nx*30).toFixed(1)+"%");
+          chatSphere.style.setProperty("--fy",(20+ny*26).toFixed(1)+"%");
+          chatSphere.style.setProperty("--cx",(62+nx*18).toFixed(1)+"%");
+          chatSphere.style.setProperty("--cy",(40+ny*18).toFixed(1)+"%");
+          chatSphere.style.setProperty("--gx",(26+nx*16).toFixed(1)+"%");
+          chatSphere.style.setProperty("--gy",(60+ny*14).toFixed(1)+"%");
+          chatSphere.style.setProperty("--hx",(30+nx*16).toFixed(1)+"%");
+          chatSphere.style.setProperty("--hy",(82+ny*10).toFixed(1)+"%");
         }catch(_){}
       }
       document.addEventListener("mousemove",_fkEyeFollow);
