@@ -1025,52 +1025,10 @@ function _fkCreateFKNode(){
   return null;
 }
 function _fkBootAddAndFs(){
-  function tryFs(node){
-    (function waitFs(tries){
-      var c=null; try{ var cache=window.__fluxklein_nodes||{}; c=cache[node.id]; if(!c){ for(var k in cache){ if(cache[k]&&cache[k].currentNode===node){c=cache[k];break;} } } }catch(e){}
-      if(c&&c.fns&&c.fns.enterFullscreen){ try{ c.fns.enterFullscreen(); }catch(e){} return; }
-      if(tries>=30) return;
-      setTimeout(function(){ waitFs(tries+1); }, 200);
-    })(0);
-  }
-  // 复刻前端"添加节点"命令的真实序列：createNode → 让出一个宏任务 → graph.add → graph.change
-  // 这一拍 await 是关键：Vue 渲染器在宏任务边界才挂载节点的 DOM widget，缺了它就得到黑框空壳
-  async function addFK(){
-    var node=null;
-    try{ node=LiteGraph.createNode("FluxKleinOneNode"); }catch(e){}
-    if(!node) return null;
-    await new Promise(function(res){ setTimeout(res,0); });
-    try{ node.pos=[120,120]; }catch(e){}
-    var added=null;
-    try{ added=app.graph.add(node); }catch(e){}
-    added=added||node;
-    try{ app.graph.change(); }catch(e){}
-    // 真正让UI渲染出来的是 loadGraphData(configure路径)——即用户手动刷新能正常显示所走的那条。
-    // 裸 graph.add 不会挂载节点的 DOM widget，故把当前图序列化后立刻 loadGraphData 重载一次，
-    // 等同于自动执行"刷新"，让 onNodeCreated->_buildUI 正常构建面板。
-    try{
-      var ser=app.graph.serialize();
-      await new Promise(function(res){ setTimeout(res,0); });
-      app.loadGraphData(ser);
-    }catch(e){}
-    // 重载后节点是新实例，按类型重新取回
-    var re=null; try{ re=(app.graph._nodes||[]).filter(function(x){return x&&x.type==="FluxKleinOneNode";})[0]; }catch(e){}
-    return re||added;
-  }
-  function ensureNode(n){
-    var node=null; try{ node=(app.graph._nodes||[]).filter(function(x){return x&&x.type==="FluxKleinOneNode";})[0]; }catch(e){}
-    if(node){ tryFs(node); return; }
-    // 画布已有用户其它节点则不抢占
-    try{ if(app.graph && app.graph._nodes && app.graph._nodes.length>0) return; }catch(e){}
-    if(n>=40){ try{ console.warn("[FK] 启动自动加面板失败：节点类型未注册"); }catch(e){} return; }
-    var ready=false; try{ ready=!!(window.LiteGraph&&LiteGraph.registered_node_types&&LiteGraph.registered_node_types["FluxKleinOneNode"]); }catch(e){}
-    // 仅当画布 canvas 元素已真正挂进 DOM(Vue 渲染器已就绪)才添加，否则会得到黑框空壳；
-    // 这正是手动刷新能正常显示、而启动早期程序化添加失败的区别所在。
-    var canvasReady=false; try{ canvasReady=!!document.querySelector("canvas.litegraph,canvas#graph-canvas"); }catch(e){}
-    if(ready && canvasReady){ addFK().then(function(nd){ if(nd) tryFs(nd); }); return; }
-    setTimeout(function(){ ensureNode(n+1); }, 400);
-  }
-  ensureNode(0);
+  let node=_fkCreateFKNode();
+  if(!node){ try{ console.warn("[FK] 启动自动加面板失败：无法创建 FluxKleinOneNode 节点"); }catch(e){} return; }
+  try{ app.canvas.setDirty(true,true); }catch(e){}
+  requestAnimationFrame(function(){ try{ var cache=window.__fluxklein_nodes||{}; var c=cache[node.id]; if(!c){ for(var k in cache){ if(cache[k]&&cache[k].currentNode===node){c=cache[k];break;} } } if(c&&c.fns&&c.fns.enterFullscreen) c.fns.enterFullscreen(); }catch(e){} });
 }
 function _fkReplaceZImageWithPanel(){
   try{ app.graph.clear(); }catch(e){ return; }
