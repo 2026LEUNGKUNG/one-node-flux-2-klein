@@ -1025,10 +1025,21 @@ function _fkCreateFKNode(){
   return null;
 }
 function _fkBootAddAndFs(){
-  let node=_fkCreateFKNode();
-  if(!node){ try{ console.warn("[FK] 启动自动加面板失败：无法创建 FluxKleinOneNode 节点"); }catch(e){} return; }
-  try{ app.canvas.setDirty(true,true); }catch(e){}
-  requestAnimationFrame(function(){ try{ var cache=window.__fluxklein_nodes||{}; var c=cache[node.id]; if(!c){ for(var k in cache){ if(cache[k]&&cache[k].currentNode===node){c=cache[k];break;} } } if(c&&c.fns&&c.fns.enterFullscreen) c.fns.enterFullscreen(); }catch(e){} });
+  function attempt(n){
+    // 幂等守卫：重试期间若已有面板或用户手动放了节点，则停止，避免叠加
+    if(_fkHasFK()) return;
+    try{ if(app.graph && app.graph._nodes && app.graph._nodes.length>0) return; }catch(e){}
+    var node=_fkCreateFKNode();
+    if(node){
+      try{ app.canvas.setDirty(true,true); }catch(e){}
+      requestAnimationFrame(function(){ try{ var cache=window.__fluxklein_nodes||{}; var c=cache[node.id]; if(!c){ for(var k in cache){ if(cache[k]&&cache[k].currentNode===node){c=cache[k];break;} } } if(c&&c.fns&&c.fns.enterFullscreen) c.fns.enterFullscreen(); }catch(e){} });
+      return;
+    }
+    // 节点类型可能尚未注册完成(首启早期)，每隔400ms重试，最多约20次(8s)，刷新时第一次即成功
+    if(n>=20){ try{ console.warn("[FK] 启动自动加面板失败：多次重试仍无法创建 FluxKleinOneNode 节点"); }catch(e){} return; }
+    setTimeout(function(){ attempt(n+1); }, 400);
+  }
+  attempt(0);
 }
 function _fkReplaceZImageWithPanel(){
   try{ app.graph.clear(); }catch(e){ return; }
