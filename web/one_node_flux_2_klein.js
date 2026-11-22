@@ -1032,7 +1032,13 @@ function _fkBootAddAndFs(){
     var node=_fkCreateFKNode();
     if(node){
       try{ app.canvas.setDirty(true,true); }catch(e){}
-      requestAnimationFrame(function(){ try{ var cache=window.__fluxklein_nodes||{}; var c=cache[node.id]; if(!c){ for(var k in cache){ if(cache[k]&&cache[k].currentNode===node){c=cache[k];break;} } } if(c&&c.fns&&c.fns.enterFullscreen) c.fns.enterFullscreen(); }catch(e){} });
+      // 节点UI异步构建，缓存里出现enterFullscreen后再触发全屏；轮询等待最多约6s
+      (function waitFs(tries){
+        var c=null; try{ var cache=window.__fluxklein_nodes||{}; c=cache[node.id]; if(!c){ for(var k in cache){ if(cache[k]&&cache[k].currentNode===node){c=cache[k];break;} } } }catch(e){}
+        if(c&&c.fns&&c.fns.enterFullscreen){ try{ c.fns.enterFullscreen(); }catch(e){} return; }
+        if(tries>=30) return;
+        setTimeout(function(){ waitFs(tries+1); }, 200);
+      })(0);
       return;
     }
     // 节点类型可能尚未注册完成(首启早期)，每隔400ms重试，最多约20次(8s)，刷新时第一次即成功
