@@ -39,6 +39,25 @@ Works with any official FLUX.2 [klein] model from Black Forest Labs. You need a 
 
 The 4B model is Apache 2.0 (free, including commercial). The 9B model is under the **FLUX Non-Commercial License** by Black Forest Labs — personal and research only, no commercial use. Using this node does not change those model restrictions. See [LICENSE](LICENSE) for this repository's own terms (attribution + non-resale + disclaimer).
 
+## Responsible & Legal Use
+
+This tool is provided for lawful purposes only. By using it you agree that you alone are responsible for compliance with all applicable laws and for how you use it and any content you generate.
+
+You must NOT use this tool to:
+- Commit fraud, forgery, or create fake IDs, documents, receipts, or financial records.
+- Produce sexual, exploitative, or violent content, especially involving real people.
+- Violate anyone's portrait rights, privacy, or reputation. For FACESWAP and any person-related feature, you must have the **explicit consent of the person whose face or likeness is used**.
+- Impersonate real people or public figures, or spread misinformation or deepfakes presented as authentic footage.
+- Generate content that is illegal in your jurisdiction.
+
+In mainland China, AI-generated content is regulated (e.g. the Provisions on the Administration of Deep Synthesis of Internet Information Services and the Interim Measures for the Management of Generative AI Services). You must **clearly label AI-generated content** where required and comply with all filing, labeling, and content rules.
+
+Model licenses still apply: the FLUX.2 [klein] 9B model is non-commercial. You are responsible for ensuring your use (including any commercial use) complies with every model and dependency license.
+
+The author and the maintainer disclaim all liability for any unlawful or harmful use by anyone who runs this software.
+
+---
+
 ## Acknowledgements 致谢
 
 内置部分工作流参考 / 改编自以下社区作者的教程，特此致谢（排名不分先后）：
@@ -81,6 +100,25 @@ git clone https://github.com/2026LEUNGKUNG/one-node-flux-2-klein.git
 
 - 4B 模型 Apache 2.0（可商用）；9B 模型受 **FLUX 非商用许可**，仅限个人与研究，不可商用。
 - 本仓库代码采用自定义开源许可（见 [LICENSE](LICENSE)）：可自由使用 / 学习 / 修改，**须保留原作、维护者及工作流来源署名，禁止任何形式的倒卖与收费分发**，并附免责声明。
+
+## 合规使用（必读）
+
+本工具仅供合法用途。你一旦使用，即表示你独立承担全部合规责任，包括你如何使用它以及你用它生成的任何内容。
+
+严禁将本工具用于：
+- 诈骗、伪造，或制作虚假证件、票据、合同、财务凭证等；
+- 制作色情、剥削性或暴力内容，尤其涉及真实人物的；
+- 侵犯他人肖像权、隐私权或名誉。使用 FACESWAP 换脸及任何涉及真实人物的功能前，**必须取得被使用人的明确同意**；
+- 冒充真实人物或公众人物，或传播虚假信息、把深度合成内容伪装成真实影像；
+- 生成你所在地区法律禁止的内容。
+
+在中国大陆，AI 生成内容受监管（如《互联网信息服务深度合成管理规定》《生成式人工智能服务管理暂行办法》）。你必须按规定**对 AI 生成内容进行显著标识**，并履行备案、标识等义务。
+
+模型许可仍然有效：FLUX.2 [klein] 9B 为非商用许可。你是否可以商用（含一切使用场景），由你自行确保符合所有模型与依赖的许可。
+
+任何人运行本软件所实施的违法或有害行为，作者与维护者均不承担任何责任。
+
+---
 
 ## 免责声明
 
