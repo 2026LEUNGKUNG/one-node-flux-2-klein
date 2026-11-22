@@ -15029,6 +15029,7 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
       var _chatModel = "qwen3-vl:4b";
       var _chatReady = false;
       var _chatBusy = false;
+      var _chatQuoteText = "";
       var _chatCtrl=null; // 对话流式生成的中止控制器
       var _chatAttachList = [];
       var _chatScene = "";
@@ -15170,7 +15171,7 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
           if(s.id===_chatActiveId){ it.style.background="var(--fk-bg3)"; }
           it.onmouseenter=function(){ if(s.id!==_chatActiveId) it.style.background="var(--fk-bg1)"; };
           it.onmouseleave=function(){ if(s.id!==_chatActiveId) it.style.background="transparent"; };
-          it.onclick=function(){ _chatActiveId=s.id; _chatAttachList=[]; _chatClearAttach(); _chatRenderThread(); _chatRefreshSessTitle(); chatSessMenu.style.display="none"; };
+          it.onclick=function(){ _chatActiveId=s.id; _chatAttachList=[]; _chatClearAttach(); _chatClearQuote(); _chatRenderThread(); _chatRefreshSessTitle(); chatSessMenu.style.display="none"; };
           var ren=mk("div",{width:"20px",height:"20px",flexShrink:"0",display:"flex",alignItems:"center",justifyContent:"center",borderRadius:"5px",color:C.dim,fontSize:"11px",lineHeight:"1"});
           ren.textContent="\u270e"; _setT(ren,"重命名此对话");
           ren.onmouseenter=function(){ ren.style.color="var(--fk-lime-text)"; ren.style.background="rgba(240,255,65,.12)"; };
@@ -15276,6 +15277,17 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
       const chatInputArea=mk("div",{padding:"8px 14px 14px",flexShrink:"0",display:"flex",flexDirection:"column",gap:"8px"});
       const chatAttachChip=mk("div",{display:"none",flexWrap:"wrap",gap:"6px",alignSelf:"stretch",background:"transparent",border:"none",padding:"0",marginBottom:"4px"});
 
+      const chatQuoteBar=mk("div",{display:"none",alignSelf:"stretch",alignItems:"center",gap:"8px",background:"var(--fk-bg3)",border:"1px solid "+C.border,borderRadius:"8px",padding:"6px 8px",boxSizing:"border-box",marginBottom:"2px"});
+      const chatQuoteBarLine=mk("div",{width:"3px",height:"26px",flexShrink:"0",borderRadius:"2px",background:"var(--fk-lime)"});
+      const chatQuoteBarTxt=mk("div",{flex:"1",minWidth:"0",fontSize:"10px",color:C.muted,lineHeight:"1.4",whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis"});
+      const chatQuoteBarX=mk("div",{width:"20px",height:"20px",flexShrink:"0",display:"flex",alignItems:"center",justifyContent:"center",borderRadius:"5px",color:C.dim,fontSize:"14px",cursor:"pointer",lineHeight:"1"});
+      chatQuoteBarX.textContent="\u2715"; _setT(chatQuoteBarX,"取消引用");
+      chatQuoteBarX.onmouseenter=function(){chatQuoteBarX.style.color=C.text;};
+      chatQuoteBarX.onmouseleave=function(){chatQuoteBarX.style.color=C.dim;};
+      chatQuoteBarX.onclick=function(){ _chatClearQuote(); };
+      chatQuoteBar.append(chatQuoteBarLine,chatQuoteBarTxt,chatQuoteBarX);
+      function _chatSetQuote(txt){ _chatQuoteText=txt||""; if(_chatQuoteText){ chatQuoteBarTxt.textContent=_chatQuoteText; chatQuoteBar.style.display="flex"; } else { chatQuoteBar.style.display="none"; chatQuoteBarTxt.textContent=""; } }
+      function _chatClearQuote(){ _chatSetQuote(""); }
       const chatBox=mk("div",{border:"1px solid "+C.border,borderRadius:"8px",background:"var(--fk-bg2)",padding:"10px 11px 8px",display:"flex",flexDirection:"column",gap:"7px",transition:"border-color .15s"});
       const chatInput=mk("textarea",{resize:"none",background:"transparent",border:"none",fontSize:"11px",color:C.text,fontFamily:"inherit",lineHeight:"1.5",maxHeight:"120px",minHeight:"26px",width:"100%",boxSizing:"border-box",outline:"none",padding:"2px 2px",overflowY:"auto",overflowX:"hidden"});
       chatInput.placeholder="开始你的创作，或让 AI 帮你写 / 改提示词…";
@@ -15314,7 +15326,7 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
         chatFree._busy=false;
       };
       chatBottomRow.append(chatPlus,_chatSkillSel,chatModelSel,chatFree,chatSend);
-      chatBox.append(chatAttachChip,chatInput,chatBottomRow);
+      chatBox.append(chatAttachChip,chatQuoteBar,chatInput,chatBottomRow);
       chatInputArea.append(chatBox);
 
       chatPanel.append(chatHdr,chatBody,chatInputArea);
@@ -15411,7 +15423,7 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
         var sUse='<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l4 4L19 6"/></svg>';
         row.append(
           _chatIconBtn(sCopy,"复制",function(){var t=bubble.textContent||"";if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(t);}else{var ta=document.createElement("textarea");ta.value=t;document.body.appendChild(ta);ta.select();try{document.execCommand("copy");}catch(e){}ta.remove();}}),
-          _chatIconBtn(sQuote,"引用",function(){var t=bubble.textContent||"";chatInput.value=(chatInput.value?chatInput.value+"\n":"")+"> "+t+"\n";_chatGrow();chatInput.focus();}),
+          _chatIconBtn(sQuote,"引用",function(){var t=bubble.textContent||"";_chatSetQuote(t);chatInput.focus();}),
           _chatIconBtn(sUse,"填入提示词",function(){var t=bubble.textContent||"";_chatApplyToPrompt(t);}),
           _chatIconBtn(sEdit,"改写",function(){var t=bubble.textContent||"";_chatSend("请把下面这段提示词改写得更丰富、更利于高质量出图，补充细节/光线/风格，用中文输出，只输出提示词本身：\n\n"+t,null);})
         );
@@ -15432,8 +15444,8 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
         if(_chatActiveId===id){ _chatActiveId=_chatSessions[Math.max(0,idx-1)].id; _chatAttachList=[]; _chatClearAttach(); _chatRenderThread(); }
         _chatRenderSessMenu(); _chatRefreshSessTitle();
       }
-      function _chatNewSession(){ _chatSessions.push({id:_chatNextId,history:[]}); _chatActiveId=_chatNextId; _chatNextId++; _chatAttachList=[]; _chatClearAttach(); _chatRenderThread(); _chatRefreshSessTitle(); }
-      function _chatClearSession(){ _chatSess().history=[]; _chatAttachList=[]; _chatClearAttach(); _chatRenderThread(); }
+      function _chatNewSession(){ _chatSessions.push({id:_chatNextId,history:[]}); _chatActiveId=_chatNextId; _chatNextId++; _chatAttachList=[]; _chatClearAttach(); _chatClearQuote(); _chatRenderThread(); _chatRefreshSessTitle(); }
+      function _chatClearSession(){ _chatSess().history=[]; _chatAttachList=[]; _chatClearAttach(); _chatClearQuote(); _chatRenderThread(); }
 
       async function _chatEnsureModel(){
         if(_chatReady) return true;
@@ -15553,8 +15565,8 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
       function _chatDoSend(){
         if(_chatBusy){ if(_chatCtrl){ try{_chatCtrl.abort();}catch(_e){} } return; }
         var v=chatInput.value; var skill=_chatSkillSel.value;
-        if(skill){ if(_chatSkillSend(skill, v)){ chatInput.value=""; _chatGrow(); _chatClearAttach(); _chatSkillSel.value=""; } return; }
-        var imgs=_chatAttachList.slice(); chatInput.value=""; _chatGrow(); _chatClearAttach(); _chatSend(v,imgs);
+        if(skill){ var _qp=_chatQuoteText?("[引用内容]\n"+_chatQuoteText+"\n\n[用户问题]\n"):""; if(_chatSkillSend(skill, _qp+v)){ chatInput.value=""; _chatGrow(); _chatClearAttach(); _chatClearQuote(); _chatSkillSel.value=""; } return; }
+        var imgs=_chatAttachList.slice(); chatInput.value=""; _chatGrow(); _chatClearAttach(); var _q=_chatQuoteText; _chatClearQuote(); _chatSend(_q?("[引用内容]\n"+_q+"\n\n[用户问题]\n"+v):v, imgs);
       }
       chatSend.onclick=_chatDoSend;
       chatInput.addEventListener("keydown",function(e){ if(e.key==="Enter"&&!e.shiftKey){ e.preventDefault(); _chatDoSend(); } });
