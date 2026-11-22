@@ -1010,10 +1010,24 @@ let _activeSetStage=null;
 let _fkBooted=false;
 function _fkHasFK(){ const g=app.graph; return !!(g&&Array.isArray(g._nodes)&&g._nodes.some(function(n){return n&&n.type==="FluxKleinOneNode";})); }
 function _fkIsZImageDefault(){ const g=app.graph; if(!g||!Array.isArray(g._nodes)) return false; const loaders={UNETLoader:1,CLIPLoader:1,VAELoader:1,LoraLoaderModel:1,LoraLoader:1}; const sig=/z_image_turbo|qwen3_4b|(^|[^a-z])ae\.safetensors|lumina2/i; return g._nodes.some(function(n){ if(!n||!loaders[n.type]) return false; const vals=(n.widgets_values||[]); return vals.some(function(v){ return typeof v==="string" && sig.test(v); }); }); }
+function _fkCreateFKNode(){
+  // 主路径：LiteGraph.createNode + graph.add（新版 Vue 前端自身加节点用的就是这条）
+  try{
+    if(window.LiteGraph && LiteGraph.createNode && app.graph && app.graph.add){
+      const n=LiteGraph.createNode("FluxKleinOneNode");
+      if(n){ try{ n.pos=[120,120]; }catch(e){} app.graph.add(n); return n; }
+    }
+  }catch(e){}
+  // 回退：canvas.addNode
+  try{ if(app.canvas && app.canvas.addNode){ const n=app.canvas.addNode("FluxKleinOneNode"); if(n) return n; } }catch(e){}
+  // 回退：graph.add(LiteGraph 旧签名)
+  try{ if(app.canvas && app.canvas.graph && app.canvas.graph.add){ const n=LiteGraph.createNode("FluxKleinOneNode"); if(n){ app.canvas.graph.add(n); return n; } } }catch(e){}
+  return null;
+}
 function _fkBootAddAndFs(){
-  let node=null;
-  try{ node=app.canvas.addNode("FluxKleinOneNode"); }catch(e){}
-  if(!node) return;
+  let node=_fkCreateFKNode();
+  if(!node){ try{ console.warn("[FK] 启动自动加面板失败：无法创建 FluxKleinOneNode 节点"); }catch(e){} return; }
+  try{ app.canvas.setDirty(true,true); }catch(e){}
   requestAnimationFrame(function(){ try{ var cache=window.__fluxklein_nodes||{}; var c=cache[node.id]; if(!c){ for(var k in cache){ if(cache[k]&&cache[k].currentNode===node){c=cache[k];break;} } } if(c&&c.fns&&c.fns.enterFullscreen) c.fns.enterFullscreen(); }catch(e){} });
 }
 function _fkReplaceZImageWithPanel(){
