@@ -15195,9 +15195,24 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
       // Empty hero state
       const chatEmpty=mk("div",{display:"flex",flexDirection:"column",alignItems:"center",flexShrink:"0",marginTop:"8px"});
       const chatSphereWrap=mk("div",{position:"relative",width:"84px",height:"84px",display:"flex",alignItems:"center",justifyContent:"center",margin:"6px 0 12px",overflow:"visible"});
-      const chatSphere=mk("div",{width:"52px",height:"52px",borderRadius:"50%",position:"relative",zIndex:"2",background:"radial-gradient(circle at 50% 40%, rgba(255,255,255,.45) 0%, rgba(255,255,255,0) 55%), conic-gradient(from -90deg at 50% 50%, #fde047 0%, #4ade80 20%, #38bdf8 40%, #a855f7 60%, #f472b6 80%, #fde047 100%)",boxShadow:"0 0 16px 3px rgba(168,85,247,.40), 0 0 26px 8px rgba(56,189,248,.26), 0 0 20px 6px rgba(244,114,182,.24), inset 0 0 10px rgba(255,255,255,.22)"});
+      function _fkRandBg(n,spread){
+        var cols=["253,224,71","74,222,128","56,189,248","168,85,247","244,114,182"];
+        var layers=[]; var ga=137.508;
+        for(var i=0;i<n;i++){
+          var ang=(i*ga+Math.random()*50)*Math.PI/180;
+          var rad=16+(i/(n-1))*24+(Math.random()*8-4);
+          var cx=50+Math.cos(ang)*rad, cy=50+Math.sin(ang)*rad;
+          var c=cols[Math.floor(Math.random()*cols.length)];
+          var a=(0.55+Math.random()*0.25).toFixed(2);
+          var sz=(38+Math.random()*24).toFixed(0);
+          layers.push("radial-gradient(circle at "+cx.toFixed(1)+"% "+cy.toFixed(1)+"%, rgba("+c+","+a+") 0%, rgba("+c+",0) "+sz+"%)");
+        }
+        layers.push("radial-gradient(circle at 50% 42%, rgba(255,255,255,.40) 0%, rgba(255,255,255,0) 55%)");
+        return layers.join(", ");
+      }
+      const chatSphere=mk("div",{width:"52px",height:"52px",borderRadius:"50%",position:"relative",zIndex:"2",overflow:"hidden",background:_fkRandBg(9,1),boxShadow:"0 0 16px 3px rgba(168,85,247,.40), 0 0 26px 8px rgba(56,189,248,.26), 0 0 20px 6px rgba(244,114,182,.24), inset 0 0 10px rgba(255,255,255,.22)"});
       chatSphere.innerHTML='<svg width="52" height="52" viewBox="0 0 52 52"><ellipse cx="21" cy="22" rx="3" ry="4.2" fill="#ffffff"/><ellipse cx="31" cy="22" rx="3" ry="4.2" fill="#ffffff"/></svg>';
-      const chatHalo=mk("div",{position:"absolute",width:"84px",height:"84px",borderRadius:"50%",filter:"blur(16px)",zIndex:"1",background:"radial-gradient(circle at 70% 30%, rgba(244,114,182,.42) 0%, rgba(244,114,182,0) 55%), radial-gradient(circle at 28% 34%, rgba(253,224,71,.40) 0%, rgba(253,224,71,0) 55%), radial-gradient(circle at 30% 72%, rgba(56,189,248,.42) 0%, rgba(56,189,248,0) 55%), radial-gradient(circle at 66% 70%, rgba(168,85,247,.40) 0%, rgba(168,85,247,0) 55%), radial-gradient(circle, rgba(74,222,128,.30) 0%, rgba(74,222,128,0) 70%)"});
+      const chatHalo=mk("div",{position:"absolute",width:"84px",height:"84px",borderRadius:"50%",filter:"blur(16px)",zIndex:"1",background:_fkRandBg(6,1)});
       chatSphereWrap.appendChild(chatHalo);
       chatSphereWrap.appendChild(chatSphere);
       const chatTitleBig=mk("div",{fontSize:"13px",fontWeight:"700",textAlign:"center",lineHeight:"1.4",marginBottom:"4px",backgroundImage:"linear-gradient(90deg, #e879f9 0%, #818cf8 50%, #22d3ee 100%)",WebkitBackgroundClip:"text",backgroundClip:"text",WebkitTextFillColor:"transparent",color:"transparent"});tx(chatTitleBig,"Hi，我是你的 AI 助手");
