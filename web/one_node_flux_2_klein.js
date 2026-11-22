@@ -15194,9 +15194,11 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
 
       // Empty hero state
       const chatEmpty=mk("div",{display:"flex",flexDirection:"column",alignItems:"center",flexShrink:"0",marginTop:"8px"});
-      const chatSphereWrap=mk("div",{position:"relative",width:"64px",height:"64px",display:"flex",alignItems:"center",justifyContent:"center",margin:"8px 0 12px"});
-      const chatSphere=mk("div",{width:"52px",height:"52px",borderRadius:"50%",position:"relative",background:"radial-gradient(circle at 32% 26%, #fbcfe8 0%, #c084fc 26%, #818cf8 52%, #38bdf8 78%, #22d3ee 100%)",boxShadow:"0 6px 18px rgba(129,140,248,.34), 0 0 0 6px rgba(192,132,252,.10), 0 0 26px 8px rgba(56,189,248,.22)"});
+      const chatSphereWrap=mk("div",{position:"relative",width:"84px",height:"84px",display:"flex",alignItems:"center",justifyContent:"center",margin:"6px 0 12px",overflow:"visible"});
+      const chatSphere=mk("div",{width:"52px",height:"52px",borderRadius:"50%",position:"relative",zIndex:"2",background:"radial-gradient(circle at 50% 34%, #ddd6fe 0%, #c4b5fd 26%, #a78bfa 50%, #818cf8 72%, #60a5fa 100%)",boxShadow:"0 0 18px 4px rgba(167,139,250,.45), 0 8px 22px rgba(96,165,250,.30)"});
       chatSphere.innerHTML='<svg width="52" height="52" viewBox="0 0 52 52"><ellipse cx="21" cy="22" rx="3" ry="4.2" fill="#ffffff"/><ellipse cx="31" cy="22" rx="3" ry="4.2" fill="#ffffff"/></svg>';
+      const chatHalo=mk("div",{position:"absolute",width:"84px",height:"84px",borderRadius:"50%",filter:"blur(16px)",zIndex:"1",background:"radial-gradient(circle, rgba(167,139,250,.55) 0%, rgba(96,165,250,.30) 46%, rgba(34,211,238,.10) 66%, rgba(255,255,255,0) 78%)"});
+      chatSphereWrap.appendChild(chatHalo);
       chatSphereWrap.appendChild(chatSphere);
       const chatTitleBig=mk("div",{fontSize:"13px",fontWeight:"700",textAlign:"center",lineHeight:"1.4",marginBottom:"4px",backgroundImage:"linear-gradient(90deg, #e879f9 0%, #818cf8 50%, #22d3ee 100%)",WebkitBackgroundClip:"text",backgroundClip:"text",WebkitTextFillColor:"transparent",color:"transparent"});tx(chatTitleBig,"Hi，我是你的 AI 助手");
       const chatModelTag=mk("div",{fontSize:"9px",color:C.muted,textAlign:"center",marginBottom:"14px",lineHeight:"1.5"});tx(chatModelTag,"FLUX.2 klein 辅助你的创作");
