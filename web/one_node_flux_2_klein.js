@@ -11729,7 +11729,7 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
       function _fkOpenAudit(){
         const txt=promptTA.value||"";
         const r=_fkAuditCheck(txt,{mode:"flux"});
-        const ov=mk("div",{position:"fixed",inset:"0",background:"rgba(0,0,0,.55)",zIndex:"9999",display:"flex",alignItems:"center",justifyContent:"center",padding:"16px",fontFamily:"inherit"});
+        const ov=mk("div",{position:"fixed",top:"0",left:"0",right:"0",bottom:"0",width:"100%",height:"100%",background:"rgba(0,0,0,.55)",zIndex:"9999",display:"flex",alignItems:"center",justifyContent:"center",padding:"16px",boxSizing:"border-box",fontFamily:"inherit"});
         const card=mk("div",{width:"min(540px,94vw)",maxHeight:"84vh",overflowY:"auto",background:"var(--fk-pop)",border:"1px solid "+C.border,borderRadius:"12px",boxShadow:"0 24px 64px rgba(0,0,0,.55)",padding:"16px 18px",boxSizing:"border-box",color:C.text,fontSize:"12px",lineHeight:"1.5"});
         const head=mk("div",{display:"flex",alignItems:"center",justifyContent:"space-between",marginBottom:"4px"});
         const hT=mk("div",{fontSize:"13px",fontWeight:"700"});tx(hT,"出图前体检");
@@ -11761,7 +11761,11 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
         ov.onclick=function(e){if(e.target===ov)ov.remove();};
         document.body.appendChild(ov);
       }
-      _fkAuditBtn.onclick=_fkOpenAudit;
+      _fkAuditBtn.onclick=function(ev){
+        try{ if(ev&&ev.stopPropagation) ev.stopPropagation(); }catch(_s){}
+        try{ console.log("[FK体检] 按钮被点击"); _fkOpenAudit(); console.log("[FK体检] 弹层已创建"); }
+        catch(e){ try{ console.error("[FK体检] 点击异常:", e); }catch(_c){} try{ alert("[FK体检] 出错: "+(e&&e.message?e.message:e)); }catch(_a){} }
+      };
       _promptCorner.append(_copyPromptBtn,_mkTrBtn(()=>promptTA,"/flux_klein/translate",true),_promptExpandBtn,_fkAuditBtn);
       _fkCornerEl=_promptCorner;
       promptHdr.insertBefore(_promptCorner, _ulBtn);
