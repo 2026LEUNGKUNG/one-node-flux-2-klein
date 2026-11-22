@@ -298,7 +298,7 @@ const _EN = {
 const _ZH_KEY = "one_node_flux_klein_lang";
 let _fkLang = (() => { try { return localStorage.getItem(_ZH_KEY) || "zh"; } catch (e) { return "zh"; } })();
 const _FK_THEME_KEY = "one_node_flux_klein_theme";
-let _fkTheme = (() => { try { return localStorage.getItem(_FK_THEME_KEY) || "dark"; } catch (e) { return "dark"; } })();
+let _fkTheme = (() => { try { return localStorage.getItem(_FK_THEME_KEY) || "light"; } catch (e) { return "light"; } })();
 function _applyFkTheme(){ try { const r = document.documentElement; if(_fkTheme === "light") r.classList.add("fk-light"); else r.classList.remove("fk-light"); } catch(e){} }
 _applyFkTheme();
 const _fkThemeListeners = new Set();
@@ -1245,9 +1245,9 @@ app.registerExtension({
         self._fk_S={
           // Settings
           modelVariant: saved.modelVariant||"9b",      // "9b" | "9b-kv"
-          model:        saved.model||"",
-          textEncoder:  saved.textEncoder||"",
-          vae:          saved.vae||"",
+          model:        saved.model||"flux-2-klein-9b-fp8.safetensors",
+          textEncoder:  saved.textEncoder||"qwen_3_8b_fp8mixed.safetensors",
+          vae:          saved.vae||"flux2-vae.safetensors",
           // Pill mode
           pill:         saved.pill||"t2i",              // "t2i" | "edit" | "inpaint" | "faceswap"
           // Resolution
@@ -1278,20 +1278,20 @@ app.registerExtension({
           fsSource:     saved.fsSource||null,   // faceswap: image whose face to use
           // Older builds saved the literal "none" here, which the restore logic then treats as
           // "no selection" — sanitise it back to "" so a real pick can stick.
-          fsLora:       (saved.fsLora==="none"?"":(saved.fsLora||"")),  // faceswap: LoRA filename
+          fsLora:       (saved.fsLora==="none"?"":(saved.fsLora||"bfs_head_v1_flux-klein_9b_step3500_rank128.safetensors")),  // faceswap: LoRA filename
           fsResizeLonger: saved.fsResizeLonger||0, // 0 = disabled, >0 = resize longer side to this px
           scScene:      saved.scScene||null,     // scene-transfer: scene image (keep background/pose)
           scPerson:     saved.scPerson||null,    // scene-transfer: person image (insert)
           scResizeLonger: saved.scResizeLonger||0, // 0 = disabled, >0 = resize longer side
           stContent: saved.stContent||null, stStyle: saved.stStyle||null, stResizeLonger: saved.stResizeLonger||0,
-          bgRemovalModel: saved.bgRemovalModel||"",  // birefnet model for remove bg
+          bgRemovalModel: saved.bgRemovalModel||"birefnet.safetensors",  // birefnet model for remove bg
           batchCount:   saved.batchCount||1,    // T2I: how many images to generate per click (1-4)
           autoSave:     saved.autoSave!==undefined?saved.autoSave:true, // T2I: auto-save results to gallery (default on)
           autoSend:     saved.autoSend!==undefined?saved.autoSend:true, // send image output downstream automatically (default on)
           // Pose (RefControl): DWPose skeleton from pose image + reference -> result.
           poseImage:    saved.poseImage||null,   // pose: the pose to copy (DWPose skeleton)
           poseRef:      saved.poseRef||null,     // pose: appearance/content reference image
-          poseLora:     saved.poseLora||"",      // refcontrol poses LoRA
+          poseLora:     saved.poseLora||"refcontrol_v2_poses.safetensors",      // refcontrol poses LoRA
           poseUseSizeSource: saved.poseUseSizeSource!==undefined?saved.poseUseSizeSource:"pose", // "pose"|"ref" badge
           poseSizeSource: saved.poseSizeSource||(saved.poseUseSize===true?"manual":"pose"), // pose pill size source: pose|ref|product|manual
           poseResizeLonger:  saved.poseResizeLonger||0,   // 0 = disabled, >0 = resize longer side
@@ -1307,8 +1307,8 @@ app.registerExtension({
           // Upscale (SeedVR2): its own model + VAE, and the scale factor used by both the
           // UPSCALE pill and the quick-upscale button next to the preview.
           upscaleImage: saved.upscaleImage||null,  // UPSCALE pill: source image
-          upscaleModel: saved.upscaleModel||"",    // seedvr2 diffusion model
-          upscaleVae:   saved.upscaleVae||"",      // seedvr2 ema vae
+          upscaleModel: saved.upscaleModel||"seedvr2_3b_fp8_e4m3fn.safetensors",    // seedvr2 diffusion model
+          upscaleVae:   saved.upscaleVae||"ema_vae_fp16.safetensors",      // seedvr2 ema vae
           upscaleFactor: saved.upscaleFactor||2,   // 2 | 4 | 6 | 8 (UPSCALE pill)
           upEngine:      saved.upEngine==="vosr2"?"vosr2":"seedvr2", // upscale engine: seedvr2 | vosr2
           upscaleTile:   saved.upscaleTile||512,   // VAE tile size: 512 | 256 | 128 (lower = less VRAM)
@@ -1361,7 +1361,7 @@ app.registerExtension({
           downscaleRefMP: saved.downscaleRefMP!==undefined?saved.downscaleRefMP:1.0,
           // UI layout: "classic" = wide prompt under the preview (default),
           // "tall" = prompt in the left column so the preview gets full height.
-          layoutMode:   saved.layoutMode||"classic",
+          layoutMode:   saved.layoutMode||"tall",
           navOrder:     Array.isArray(saved.navOrder)?saved.navOrder.slice():[],
           navHidden:    Array.isArray(saved.navHidden)?saved.navHidden.slice():[],
           navNames:     (saved.navNames&&typeof saved.navNames==="object")?{...saved.navNames}:{},
@@ -15713,7 +15713,7 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
 pad.append(topBar,mainRow);
       // Layout mode places promptWrap either in the left column ("tall" → preview
       // gets full height, good for portrait) or full-width under the preview ("classic").
-      _applyLayout(S.layoutMode);
+      _applyLayout("tall");
       root.appendChild(helpOverlay);
       root.appendChild(settingsOverlay);
       root.appendChild(galleryOverlay);
