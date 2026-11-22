@@ -1035,6 +1035,15 @@ function _fkReplaceZImageWithPanel(){
   try{ app.canvas.setDirty(true,true); }catch(e){}
   _fkBootAddAndFs();
 }
+// 刷新后：面板节点已由 loadGraphData 重建，但全屏需等缓存里出现 enterFullscreen；轮询触发
+function _fkTryFullscreen(){
+  (function waitFs(tries){
+    var node=null; try{ node=(app.graph._nodes||[]).filter(function(x){return x&&x.type==="FluxKleinOneNode";})[0]; }catch(e){}
+    var c=null; if(node){ try{ var cache=window.__fluxklein_nodes||{}; c=cache[node.id]; if(!c){ for(var k in cache){ if(cache[k]&&cache[k].currentNode===node){c=cache[k];break;} } } }catch(e){} }
+    if(c&&c.fns&&c.fns.enterFullscreen){ try{ c.fns.enterFullscreen(); }catch(e){} return; }
+    if(tries<30) setTimeout(function(){ waitFs(tries+1); }, 200);
+  })(0);
+}
 function _fkAutoBoot(){
   if(_fkBooted) return;
   try{ if(localStorage.getItem("fkAutoFullscreen")==="0") return; }catch(e){}
@@ -1043,7 +1052,7 @@ function _fkAutoBoot(){
     if(_fkBooted) return;
     const g=app.graph;
     if(!app.canvas||!g||!Array.isArray(g._nodes)){ if(tries++<12) setTimeout(tick,300); return; }
-    if(_fkHasFK()){ _fkBooted=true; return; }
+    if(_fkHasFK()){ _fkBooted=true; _fkTryFullscreen(); return; }
     if(g._nodes.length>0){ _fkBooted=true; if(_fkIsZImageDefault()) _fkReplaceZImageWithPanel(); return; }
     if(tries++<12){ setTimeout(tick,300); return; }
     _fkBooted=true; _fkBootAddAndFs();
