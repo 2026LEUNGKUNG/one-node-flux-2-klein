@@ -15152,6 +15152,21 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
           var it=mk("div",{display:"flex",alignItems:"center",gap:"8px",padding:"7px 8px 7px 10px",borderRadius:"7px",cursor:"pointer",fontSize:"11px",color:C.text});
           var _nm=(s.name&&String(s.name).trim())?String(s.name).trim():("对话 "+(idx+1)); if(s.history.length){ _nm+="("+s.history.length+")"; }
           var lbl=mk("div",{flex:"1"});tx(lbl,_nm); it.appendChild(lbl);
+          function startEdit(){
+            var cur=(s.name&&String(s.name).trim())?String(s.name).trim():("对话 "+(idx+1));
+            lbl.style.display="none";
+            var inp=mk("input",{flex:"1",background:"var(--fk-bg1)",border:"1px solid var(--fk-lime)",borderRadius:"5px",color:C.text,fontSize:"11px",padding:"2px 6px",outline:"none",fontFamily:"inherit",boxSizing:"border-box"});
+            inp.value=cur;
+            it.insertBefore(inp, ren);
+            setTimeout(function(){ try{ inp.focus(); inp.select(); }catch(e){} },0);
+            var done=false;
+            function commit(){ if(done)return; done=true; var t=(inp.value||"").trim(); if(t){ s.name=t; } else { delete s.name; } _chatRefreshSessTitle(); _chatRenderSessMenu(); }
+            function cancel(){ if(done)return; done=true; _chatRenderSessMenu(); }
+            inp.onblur=commit;
+            inp.onkeydown=function(e){ e.stopPropagation(); if(e.key==="Enter"){ e.preventDefault(); commit(); } else if(e.key==="Escape"){ e.preventDefault(); cancel(); } };
+            inp.onclick=function(e){ e.stopPropagation(); };
+          }
+          lbl.ondblclick=function(ev){ ev.stopPropagation(); startEdit(); };
           if(s.id===_chatActiveId){ it.style.background="var(--fk-bg3)"; }
           it.onmouseenter=function(){ if(s.id!==_chatActiveId) it.style.background="var(--fk-bg1)"; };
           it.onmouseleave=function(){ if(s.id!==_chatActiveId) it.style.background="transparent"; };
@@ -15160,7 +15175,7 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
           ren.textContent="\u270e"; _setT(ren,"重命名此对话");
           ren.onmouseenter=function(){ ren.style.color="var(--fk-lime-text)"; ren.style.background="rgba(240,255,65,.12)"; };
           ren.onmouseleave=function(){ ren.style.color=C.dim; ren.style.background="transparent"; };
-          ren.onclick=function(ev){ ev.stopPropagation(); var cur=(s.name&&String(s.name).trim())?String(s.name).trim():("对话 "+(idx+1)); var nv=window.prompt("重命名对话",cur); if(nv===null) return; var t=nv.trim(); if(t){ s.name=t; } else { delete s.name; } _chatRefreshSessTitle(); _chatRenderSessMenu(); };
+          ren.onclick=function(ev){ ev.stopPropagation(); startEdit(); };
           var del=mk("div",{width:"20px",height:"20px",flexShrink:"0",display:"flex",alignItems:"center",justifyContent:"center",borderRadius:"5px",color:C.dim,fontSize:"13px",lineHeight:"1"});
           del.textContent="✕"; _setT(del,"删除此对话");
           del.onmouseenter=function(){ del.style.color="#e05555"; del.style.background="rgba(224,85,85,.12)"; };
@@ -15180,7 +15195,8 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
       // Empty hero state
       const chatEmpty=mk("div",{display:"flex",flexDirection:"column",alignItems:"center",flexShrink:"0",marginTop:"8px"});
       const chatSphereWrap=mk("div",{position:"relative",width:"96px",height:"96px",display:"flex",alignItems:"center",justifyContent:"center",margin:"10px 0 18px"});
-      const chatSphere=mk("div",{width:"60px",height:"60px",borderRadius:"50%",background:"radial-gradient(circle at 34% 30%, #67e8f9 0%, #38bdf8 38%, #4f46e5 78%, #3b2f8f 100%)",boxShadow:"0 0 28px 6px rgba(56,189,248,.45), 0 0 60px 14px rgba(79,70,229,.28)"});
+      const chatSphere=mk("div",{width:"64px",height:"64px",borderRadius:"50%",display:"flex",alignItems:"center",justifyContent:"center",background:"radial-gradient(circle at 32% 28%, #bef264 0%, #a3e635 30%, #65a30d 72%, #4d7c0f 100%)",boxShadow:"0 6px 18px rgba(132,204,22,.38), 0 0 0 6px rgba(132,204,22,.10), 0 0 30px 8px rgba(132,204,22,.22)"});
+      chatSphere.innerHTML='<svg width="34" height="34" viewBox="0 0 24 24" fill="#ffffff"><path d="M11.4 2.4l1.9 5 5 1.9-5 1.9-1.9 5-1.9-5-5-1.9 5-1.9z"/><path d="M18.4 3.2l.7 1.8 1.8.7-1.8.7-.7 1.8-.7-1.8-1.8-.7 1.8-.7z" opacity=".9"/><path d="M5.6 15.2l.6 1.6 1.6.6-1.6.6-.6 1.6-.6-1.6-1.6-.6 1.6-.6z" opacity=".75"/></svg>';
       chatSphereWrap.appendChild(chatSphere);
       const chatTitleBig=mk("div",{fontSize:"11px",fontWeight:"700",color:C.text,textAlign:"center",lineHeight:"1.4",marginBottom:"6px"});tx(chatTitleBig,"AI 助手 辅助你的创作");
       const chatModelTag=mk("div",{fontSize:"9px",color:C.dim,textAlign:"center",marginBottom:"18px"});tx(chatModelTag,"模型检测中…");
