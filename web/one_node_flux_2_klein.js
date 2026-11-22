@@ -15194,7 +15194,12 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
 
       // Empty hero state
       const chatEmpty=mk("div",{display:"flex",flexDirection:"column",alignItems:"center",flexShrink:"0",marginTop:"8px"});
-      const chatSphereWrap=mk("div",{position:"relative",width:"96px",height:"96px",display:"flex",alignItems:"center",justifyContent:"center",margin:"8px 0 14px",overflow:"visible"});
+      if(!document.getElementById("fkSphereHueStyle")){
+        var _fkHs=document.createElement("style"); _fkHs.id="fkSphereHueStyle";
+        _fkHs.textContent="@keyframes fkSphereHue{0%{filter:hue-rotate(0deg)}25%{filter:hue-rotate(48deg)}50%{filter:hue-rotate(-30deg)}75%{filter:hue-rotate(20deg)}100%{filter:hue-rotate(0deg)}}";
+        document.head.appendChild(_fkHs);
+      }
+      const chatSphereWrap=mk("div",{position:"relative",width:"96px",height:"96px",display:"flex",alignItems:"center",justifyContent:"center",margin:"8px 0 14px",overflow:"visible",animation:"fkSphereHue 14s ease-in-out infinite"});
       const chatSphere=mk("div",{width:"68px",height:"68px",borderRadius:"50%",position:"relative",zIndex:"2",overflow:"hidden",background:"radial-gradient(circle at 42% 18%, rgba(255,255,255,.85) 0%, rgba(255,255,255,0) 40%), radial-gradient(circle at 26% 60%, rgba(167,139,248,.72) 0%, rgba(167,139,248,0) 46%), radial-gradient(circle at 30% 80%, rgba(244,114,182,.5) 0%, rgba(244,114,182,0) 40%), radial-gradient(circle at 62% 40%, #6ee7f9 0%, #22d3ee 32%, #38bdf8 56%, #60a5fa 82%, #3b82f6 100%)",boxShadow:"0 0 26px 6px rgba(103,232,249,.45), 0 10px 26px rgba(96,165,250,.28)"});
       const chatHalo=mk("div",{position:"absolute",width:"96px",height:"96px",borderRadius:"50%",filter:"blur(18px)",zIndex:"1",background:"radial-gradient(circle at 60% 40%, rgba(103,232,249,.40) 0%, rgba(103,232,249,0) 60%), radial-gradient(circle at 30% 64%, rgba(167,139,248,.30) 0%, rgba(167,139,248,0) 55%)"});
       const _fkEyeCss={position:"absolute",width:"6px",height:"7px",borderRadius:"50%",background:"#ffffff",zIndex:"3",transition:"transform .08s linear"};
