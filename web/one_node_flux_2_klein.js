@@ -1025,27 +1025,31 @@ function _fkCreateFKNode(){
   return null;
 }
 function _fkBootAddAndFs(){
-  function attempt(n){
-    // 幂等守卫：重试期间若已有面板或用户手动放了节点，则停止，避免叠加
-    if(_fkHasFK()) return;
-    try{ if(app.graph && app.graph._nodes && app.graph._nodes.length>0) return; }catch(e){}
-    var node=_fkCreateFKNode();
-    if(node){
-      try{ app.canvas.setDirty(true,true); }catch(e){}
-      // 节点UI异步构建，缓存里出现enterFullscreen后再触发全屏；轮询等待最多约6s
-      (function waitFs(tries){
-        var c=null; try{ var cache=window.__fluxklein_nodes||{}; c=cache[node.id]; if(!c){ for(var k in cache){ if(cache[k]&&cache[k].currentNode===node){c=cache[k];break;} } } }catch(e){}
-        if(c&&c.fns&&c.fns.enterFullscreen){ try{ c.fns.enterFullscreen(); }catch(e){} return; }
-        if(tries>=30) return;
-        setTimeout(function(){ waitFs(tries+1); }, 200);
-      })(0);
-      return;
-    }
-    // 节点类型可能尚未注册完成(首启早期)，每隔400ms重试，最多约20次(8s)，刷新时第一次即成功
-    if(n>=20){ try{ console.warn("[FK] 启动自动加面板失败：多次重试仍无法创建 FluxKleinOneNode 节点"); }catch(e){} return; }
-    setTimeout(function(){ attempt(n+1); }, 400);
+  function tryFs(node){
+    (function waitFs(tries){
+      var c=null; try{ var cache=window.__fluxklein_nodes||{}; c=cache[node.id]; if(!c){ for(var k in cache){ if(cache[k]&&cache[k].currentNode===node){c=cache[k];break;} } } }catch(e){}
+      if(c&&c.fns&&c.fns.enterFullscreen){ try{ c.fns.enterFullscreen(); }catch(e){} return; }
+      if(tries>=30) return;
+      setTimeout(function(){ waitFs(tries+1); }, 200);
+    })(0);
   }
-  attempt(0);
+  var issued=false;
+  function ensureNode(n){
+    var node=null; try{ node=(app.graph._nodes||[]).filter(function(x){return x&&x.type==="FluxKleinOneNode";})[0]; }catch(e){}
+    if(node){ tryFs(node); return; }
+    // 画布已有用户其它节点(含早期占位空节点)则不抢占
+    try{ if(app.graph && app.graph._nodes && app.graph._nodes.length>0) return; }catch(e){}
+    if(n>=40){ try{ console.warn("[FK] 启动自动加面板失败：节点类型未注册或loadGraphData未生成面板"); }catch(e){} return; }
+    // 仅在节点类型注册完成后才发起，避免loadGraphData生成占位空节点
+    var ready=false; try{ ready=!!(window.LiteGraph&&LiteGraph.registered_node_types&&LiteGraph.registered_node_types["FluxKleinOneNode"]); }catch(e){}
+    if(ready && !issued){
+      issued=true;
+      var wf={nodes:[{id:1,type:"FluxKleinOneNode",pos:[120,120],size:[980,560],flags:{},order:-1,mode:0,inputs:[],outputs:[{name:"image",type:"IMAGE",links:null}],properties:{},widgets_values:[]}],links:[],groups:[],config:{},extra:{},version:0.4};
+      try{ app.loadGraphData(wf); }catch(e){ issued=false; }
+    }
+    setTimeout(function(){ ensureNode(n+1); }, 400);
+  }
+  ensureNode(0);
 }
 function _fkReplaceZImageWithPanel(){
   try{ app.graph.clear(); }catch(e){ return; }
