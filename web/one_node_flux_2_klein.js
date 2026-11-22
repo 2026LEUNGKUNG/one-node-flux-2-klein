@@ -15277,10 +15277,10 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
       const chatInputArea=mk("div",{padding:"8px 14px 14px",flexShrink:"0",display:"flex",flexDirection:"column",gap:"8px"});
       const chatAttachChip=mk("div",{display:"none",flexWrap:"wrap",gap:"6px",alignSelf:"stretch",background:"transparent",border:"none",padding:"0",marginBottom:"4px"});
 
-      const chatQuoteBar=mk("div",{display:"none",alignSelf:"stretch",alignItems:"center",gap:"8px",background:"var(--fk-bg3)",border:"1px solid "+C.border,borderRadius:"8px",padding:"6px 8px",boxSizing:"border-box",marginBottom:"2px"});
-      const chatQuoteBarLine=mk("div",{width:"3px",height:"26px",flexShrink:"0",borderRadius:"2px",background:"var(--fk-lime)"});
-      const chatQuoteBarTxt=mk("div",{flex:"1",minWidth:"0",fontSize:"10px",color:C.muted,lineHeight:"1.4",whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis"});
-      const chatQuoteBarX=mk("div",{width:"20px",height:"20px",flexShrink:"0",display:"flex",alignItems:"center",justifyContent:"center",borderRadius:"5px",color:C.dim,fontSize:"14px",cursor:"pointer",lineHeight:"1"});
+      const chatQuoteBar=mk("div",{display:"none",alignSelf:"stretch",alignItems:"center",gap:"8px",background:"var(--fk-bg3)",border:"1px solid "+C.border,borderRadius:"7px",padding:"3px 7px",boxSizing:"border-box",marginBottom:"0"});
+      const chatQuoteBarLine=mk("div",{width:"2px",height:"16px",flexShrink:"0",borderRadius:"2px",background:"var(--fk-lime)"});
+      const chatQuoteBarTxt=mk("div",{flex:"1",minWidth:"0",fontSize:"9px",color:C.muted,lineHeight:"1.3",whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis"});
+      const chatQuoteBarX=mk("div",{width:"16px",height:"16px",flexShrink:"0",display:"flex",alignItems:"center",justifyContent:"center",borderRadius:"4px",color:C.dim,fontSize:"11px",cursor:"pointer",lineHeight:"1"});
       chatQuoteBarX.textContent="\u2715"; _setT(chatQuoteBarX,"取消引用");
       chatQuoteBarX.onmouseenter=function(){chatQuoteBarX.style.color=C.text;};
       chatQuoteBarX.onmouseleave=function(){chatQuoteBarX.style.color=C.dim;};
