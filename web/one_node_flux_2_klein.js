@@ -15193,15 +15193,15 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
       const chatBody=mk("div",{flex:"1",minHeight:"0",overflowY:"auto",overscrollBehavior:"contain",padding:"6px 16px 12px",display:"flex",flexDirection:"column"});
 
       // Empty hero state
-      const chatEmpty=mk("div",{display:"flex",flexDirection:"column",alignItems:"center",flexShrink:"0",marginTop:"8px"});
+      const chatEmpty=mk("div",{display:"flex",flexDirection:"column",alignItems:"center",flexShrink:"0",marginTop:"4px"});
       if(!document.getElementById("fkSphereFloatStyle")){
         var _fkFs=document.createElement("style"); _fkFs.id="fkSphereFloatStyle";
         _fkFs.textContent="@keyframes fkSphereFloat{0%{transform:translateY(0) rotate(-6deg)}50%{transform:translateY(-8px) rotate(6deg)}100%{transform:translateY(0) rotate(-6deg)}}";
         document.head.appendChild(_fkFs);
       }
-      const chatSphereWrap=mk("div",{position:"relative",width:"72px",height:"72px",display:"flex",alignItems:"center",justifyContent:"center",margin:"6px 0 12px",overflow:"visible",animation:"fkSphereFloat 5s ease-in-out infinite"});
-      const chatSphere=mk("div",{width:"50px",height:"50px",borderRadius:"50%",position:"relative",zIndex:"2",overflow:"hidden",background:"radial-gradient(circle at var(--fx,42%) var(--fy,20%), rgba(214,236,253,.48) 0%, rgba(214,236,253,.22) 34%, rgba(214,236,253,0) 74%), radial-gradient(circle at var(--gx,26%) var(--gy,60%), rgba(167,139,248,.7) 0%, rgba(167,139,248,0) 46%), radial-gradient(circle at var(--hx,30%) var(--hy,82%), rgba(244,114,182,.5) 0%, rgba(244,114,182,0) 40%), radial-gradient(circle at var(--cx,62%) var(--cy,40%), #6ee7f9 0%, #22d3ee 32%, #38bdf8 56%, #60a5fa 82%, #3b82f6 100%)",boxShadow:"0 0 18px 4px rgba(103,232,249,.42), 0 6px 18px rgba(96,165,250,.26)"});
-      const chatHalo=mk("div",{position:"absolute",width:"72px",height:"72px",borderRadius:"50%",filter:"blur(14px)",zIndex:"1",background:"radial-gradient(circle at 60% 40%, rgba(103,232,249,.38) 0%, rgba(103,232,249,0) 60%), radial-gradient(circle at 30% 64%, rgba(167,139,248,.28) 0%, rgba(167,139,248,0) 55%)"});
+      const chatSphereWrap=mk("div",{position:"relative",width:"72px",height:"72px",display:"flex",alignItems:"center",justifyContent:"center",margin:"2px 0 8px",overflow:"visible",animation:"fkSphereFloat 5s ease-in-out infinite"});
+      const chatSphere=mk("div",{width:"50px",height:"50px",borderRadius:"50%",position:"relative",zIndex:"2",overflow:"hidden",background:"radial-gradient(circle at var(--fx,42%) var(--fy,20%), rgba(255,255,255,.5) 0%, rgba(250,255,180,.25) 34%, rgba(250,255,180,0) 74%), radial-gradient(circle at var(--gx,26%) var(--gy,60%), rgba(16,185,129,.55) 0%, rgba(16,185,129,0) 46%), radial-gradient(circle at var(--hx,30%) var(--hy,82%), rgba(34,211,238,.4) 0%, rgba(34,211,238,0) 40%), radial-gradient(circle at var(--cx,62%) var(--cy,40%), #f7ffb3 0%, #f0ff41 32%, #d9f99d 56%, #a3e635 82%, #65a30d 100%)",boxShadow:"0 0 18px 4px rgba(240,255,65,.40), 0 6px 18px rgba(132,204,22,.26)"});
+      const chatHalo=mk("div",{position:"absolute",width:"72px",height:"72px",borderRadius:"50%",filter:"blur(14px)",zIndex:"1",background:"radial-gradient(circle at 60% 40%, rgba(240,255,65,.34) 0%, rgba(240,255,65,0) 60%), radial-gradient(circle at 30% 64%, rgba(132,204,22,.26) 0%, rgba(132,204,22,0) 55%)"});
       const _fkEyeCss={position:"absolute",width:"5px",height:"6px",borderRadius:"50%",background:"#ffffff",zIndex:"3",transition:"transform .1s linear"};
       const eyeL=mk("div",Object.assign({},_fkEyeCss,{left:"36%",top:"40%"}));
       const eyeR=mk("div",Object.assign({},_fkEyeCss,{left:"58%",top:"40%"}));
@@ -15233,16 +15233,16 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
         }catch(_){}
       }
       document.addEventListener("mousemove",_fkEyeFollow);
-      const chatTitleBig=mk("div",{fontSize:"13px",fontWeight:"700",textAlign:"center",lineHeight:"1.4",marginBottom:"4px",backgroundImage:"linear-gradient(90deg, #e879f9 0%, #818cf8 50%, #22d3ee 100%)",WebkitBackgroundClip:"text",backgroundClip:"text",WebkitTextFillColor:"transparent",color:"transparent"});tx(chatTitleBig,"Hi，我是你的 AI 助手");
-      const chatModelTag=mk("div",{fontSize:"9px",color:C.muted,textAlign:"center",marginBottom:"14px",lineHeight:"1.5"});tx(chatModelTag,"FLUX.2 klein 辅助你的创作");
+      const chatTitleBig=mk("div",{fontSize:"13px",fontWeight:"700",textAlign:"center",lineHeight:"1.4",marginBottom:"4px",backgroundImage:"linear-gradient(90deg, #a3e635 0%, #65a30d 50%, #0d9488 100%)",WebkitBackgroundClip:"text",backgroundClip:"text",WebkitTextFillColor:"transparent",color:"transparent"});tx(chatTitleBig,"Hi，我是你的 AI 助手");
+      const chatModelTag=mk("div",{fontSize:"9px",color:C.muted,textAlign:"center",marginBottom:"8px",lineHeight:"1.5"});tx(chatModelTag,"FLUX.2 klein 辅助你的创作");
 
       // Action rows: icon + label + right chevron
-      const chatActions=mk("div",{display:"flex",flexDirection:"column",gap:"6px",width:"100%",marginTop:"2px"});
+      const chatActions=mk("div",{display:"flex",flexDirection:"column",gap:"4px",width:"100%",marginTop:"0"});
       function _chatActionRow(iconSvg,label,fn){
-        var r=mk("div",{display:"flex",alignItems:"center",gap:"8px",padding:"6px 9px",cursor:"pointer",borderRadius:"8px",background:"var(--fk-bg2)",border:"1px solid "+C.border,transition:"border-color .12s, background .12s",boxSizing:"border-box",width:"100%"});
+        var r=mk("div",{display:"flex",alignItems:"center",gap:"8px",padding:"4px 8px",cursor:"pointer",borderRadius:"8px",background:"var(--fk-bg2)",border:"1px solid "+C.border,transition:"border-color .12s, background .12s",boxSizing:"border-box",width:"100%"});
         var ic=mk("div",{width:"15px",height:"15px",flexShrink:"0",display:"flex",alignItems:"center",justifyContent:"center",color:"var(--fk-lime-text)"});ic.innerHTML=iconSvg;
         var lb=mk("div",{flex:"1",fontSize:"10px",color:C.text});tx(lb,label);
-        var ar=mk("div",{width:"18px",height:"18px",flexShrink:"0",display:"flex",alignItems:"center",justifyContent:"center",borderRadius:"50%",background:"var(--fk-bg3)",color:C.muted,transition:"background .12s, color .12s"});ar.innerHTML='<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17L17 7M8 7h9v9"/></svg>';
+        var ar=mk("div",{width:"16px",height:"16px",flexShrink:"0",display:"flex",alignItems:"center",justifyContent:"center",borderRadius:"50%",background:"var(--fk-bg3)",color:C.muted,transition:"background .12s, color .12s"});ar.innerHTML='<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17L17 7M8 7h9v9"/></svg>';
         r.append(ic,lb,ar);
         r.onmouseenter=function(){r.style.borderColor="var(--fk-lime)";r.style.background="var(--fk-bg3)";ar.style.background="var(--fk-lime)";ar.style.color="#111";};
         r.onmouseleave=function(){r.style.borderColor=C.border;r.style.background="var(--fk-bg2)";ar.style.background="var(--fk-bg3)";ar.style.color=C.muted;};
@@ -15260,7 +15260,7 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
       );
 
       // Scene / module selector (covers all modules)
-      const chatSceneWrap=mk("div",{display:"flex",alignItems:"center",gap:"8px",width:"100%",marginTop:"16px"});
+      const chatSceneWrap=mk("div",{display:"flex",alignItems:"center",gap:"8px",width:"100%",marginTop:"10px"});
       const chatSceneLbl=mk("div",{fontSize:"10px",color:C.dim,flexShrink:"0"});tx(chatSceneLbl,"模块");
       const chatSceneSel=mk("select",{flex:"1",background:"var(--fk-bg2)",border:"1px solid "+C.border,borderRadius:"6px",color:C.text,fontSize:"11px",padding:"6px 8px",outline:"none",cursor:"pointer",boxSizing:"border-box"});
       (function(){
