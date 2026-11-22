@@ -15194,27 +15194,30 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
 
       // Empty hero state
       const chatEmpty=mk("div",{display:"flex",flexDirection:"column",alignItems:"center",flexShrink:"0",marginTop:"8px"});
-      const chatSphereWrap=mk("div",{position:"relative",width:"84px",height:"84px",display:"flex",alignItems:"center",justifyContent:"center",margin:"6px 0 12px",overflow:"visible"});
-      function _fkRandBg(n,spread){
-        var cols=["253,224,71","74,222,128","56,189,248","168,85,247","244,114,182"];
-        var layers=[]; var ga=137.508;
-        for(var i=0;i<n;i++){
-          var ang=(i*ga+Math.random()*50)*Math.PI/180;
-          var rad=16+(i/(n-1))*24+(Math.random()*8-4);
-          var cx=50+Math.cos(ang)*rad, cy=50+Math.sin(ang)*rad;
-          var c=cols[Math.floor(Math.random()*cols.length)];
-          var a=(0.55+Math.random()*0.25).toFixed(2);
-          var sz=(38+Math.random()*24).toFixed(0);
-          layers.push("radial-gradient(circle at "+cx.toFixed(1)+"% "+cy.toFixed(1)+"%, rgba("+c+","+a+") 0%, rgba("+c+",0) "+sz+"%)");
-        }
-        layers.push("radial-gradient(circle at 50% 42%, rgba(255,255,255,.40) 0%, rgba(255,255,255,0) 55%)");
-        return layers.join(", ");
-      }
-      const chatSphere=mk("div",{width:"52px",height:"52px",borderRadius:"50%",position:"relative",zIndex:"2",overflow:"hidden",background:_fkRandBg(9,1),boxShadow:"0 0 16px 3px rgba(168,85,247,.40), 0 0 26px 8px rgba(56,189,248,.26), 0 0 20px 6px rgba(244,114,182,.24), inset 0 0 10px rgba(255,255,255,.22)"});
-      chatSphere.innerHTML='<svg width="52" height="52" viewBox="0 0 52 52"><ellipse cx="21" cy="22" rx="3" ry="4.2" fill="#ffffff"/><ellipse cx="31" cy="22" rx="3" ry="4.2" fill="#ffffff"/></svg>';
-      const chatHalo=mk("div",{position:"absolute",width:"84px",height:"84px",borderRadius:"50%",filter:"blur(16px)",zIndex:"1",background:_fkRandBg(6,1)});
+      const chatSphereWrap=mk("div",{position:"relative",width:"96px",height:"96px",display:"flex",alignItems:"center",justifyContent:"center",margin:"8px 0 14px",overflow:"visible"});
+      const chatSphere=mk("div",{width:"68px",height:"68px",borderRadius:"50%",position:"relative",zIndex:"2",overflow:"hidden",background:"radial-gradient(circle at 42% 18%, rgba(255,255,255,.85) 0%, rgba(255,255,255,0) 40%), radial-gradient(circle at 26% 60%, rgba(167,139,248,.72) 0%, rgba(167,139,248,0) 46%), radial-gradient(circle at 30% 80%, rgba(244,114,182,.5) 0%, rgba(244,114,182,0) 40%), radial-gradient(circle at 62% 40%, #6ee7f9 0%, #22d3ee 32%, #38bdf8 56%, #60a5fa 82%, #3b82f6 100%)",boxShadow:"0 0 26px 6px rgba(103,232,249,.45), 0 10px 26px rgba(96,165,250,.28)"});
+      const chatHalo=mk("div",{position:"absolute",width:"96px",height:"96px",borderRadius:"50%",filter:"blur(18px)",zIndex:"1",background:"radial-gradient(circle at 60% 40%, rgba(103,232,249,.40) 0%, rgba(103,232,249,0) 60%), radial-gradient(circle at 30% 64%, rgba(167,139,248,.30) 0%, rgba(167,139,248,0) 55%)"});
+      const _fkEyeCss={position:"absolute",width:"8px",height:"12px",borderRadius:"6px",background:"#ffffff",zIndex:"3",boxShadow:"0 1px 2px rgba(30,64,120,.25)",transition:"transform .08s linear"};
+      const eyeL=mk("div",Object.assign({},_fkEyeCss,{left:"40%",top:"42%"}));
+      const eyeR=mk("div",Object.assign({},_fkEyeCss,{left:"55%",top:"42%"}));
+      chatSphere.appendChild(eyeL);
+      chatSphere.appendChild(eyeR);
       chatSphereWrap.appendChild(chatHalo);
       chatSphereWrap.appendChild(chatSphere);
+      function _fkEyeFollow(e){
+        try{
+          if(!chatSphere.isConnected) return;
+          var rct=chatSphere.getBoundingClientRect();
+          var cx=rct.left+rct.width/2, cy=rct.top+rct.height/2;
+          var dx=e.clientX-cx, dy=e.clientY-cy;
+          var ang=Math.atan2(dy,dx);
+          var dist=Math.min(3.4, Math.sqrt(dx*dx+dy*dy)/26);
+          var ox=Math.cos(ang)*dist, oy=Math.sin(ang)*dist;
+          var tf="translate("+ox.toFixed(2)+"px,"+oy.toFixed(2)+"px)";
+          eyeL.style.transform=tf; eyeR.style.transform=tf;
+        }catch(_){}
+      }
+      document.addEventListener("mousemove",_fkEyeFollow);
       const chatTitleBig=mk("div",{fontSize:"13px",fontWeight:"700",textAlign:"center",lineHeight:"1.4",marginBottom:"4px",backgroundImage:"linear-gradient(90deg, #e879f9 0%, #818cf8 50%, #22d3ee 100%)",WebkitBackgroundClip:"text",backgroundClip:"text",WebkitTextFillColor:"transparent",color:"transparent"});tx(chatTitleBig,"Hi，我是你的 AI 助手");
       const chatModelTag=mk("div",{fontSize:"9px",color:C.muted,textAlign:"center",marginBottom:"14px",lineHeight:"1.5"});tx(chatModelTag,"FLUX.2 klein 辅助你的创作");
 
