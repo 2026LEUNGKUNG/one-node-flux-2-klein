@@ -15194,12 +15194,12 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
 
       // Empty hero state
       const chatEmpty=mk("div",{display:"flex",flexDirection:"column",alignItems:"center",flexShrink:"0",marginTop:"8px"});
-      const chatSphereWrap=mk("div",{position:"relative",width:"96px",height:"96px",display:"flex",alignItems:"center",justifyContent:"center",margin:"10px 0 18px"});
-      const chatSphere=mk("div",{width:"76px",height:"76px",borderRadius:"50%",position:"relative",background:"radial-gradient(circle at 34% 28%, #a5f3fc 0%, #38bdf8 34%, #6366f1 70%, #7c3aed 100%)",boxShadow:"0 10px 26px rgba(56,189,248,.30), 0 0 0 8px rgba(99,102,241,.10), 0 0 34px 10px rgba(124,58,237,.20)"});
-      chatSphere.innerHTML='<svg width="76" height="76" viewBox="0 0 76 76"><ellipse cx="30" cy="31" rx="4.4" ry="6.2" fill="#ffffff"/><ellipse cx="46" cy="31" rx="4.4" ry="6.2" fill="#ffffff"/><ellipse cx="30" cy="29" rx="1.6" ry="2.2" fill="#ffffff" opacity=".9"/><ellipse cx="46" cy="29" rx="1.6" ry="2.2" fill="#ffffff" opacity=".9"/></svg>';
+      const chatSphereWrap=mk("div",{position:"relative",width:"64px",height:"64px",display:"flex",alignItems:"center",justifyContent:"center",margin:"8px 0 12px"});
+      const chatSphere=mk("div",{width:"52px",height:"52px",borderRadius:"50%",position:"relative",background:"radial-gradient(circle at 32% 26%, #fbcfe8 0%, #c084fc 26%, #818cf8 52%, #38bdf8 78%, #22d3ee 100%)",boxShadow:"0 6px 18px rgba(129,140,248,.34), 0 0 0 6px rgba(192,132,252,.10), 0 0 26px 8px rgba(56,189,248,.22)"});
+      chatSphere.innerHTML='<svg width="52" height="52" viewBox="0 0 52 52"><ellipse cx="21" cy="22" rx="3" ry="4.2" fill="#ffffff"/><ellipse cx="31" cy="22" rx="3" ry="4.2" fill="#ffffff"/></svg>';
       chatSphereWrap.appendChild(chatSphere);
-      const chatTitleBig=mk("div",{fontSize:"15px",fontWeight:"700",color:C.text,textAlign:"center",lineHeight:"1.4",marginBottom:"6px"});tx(chatTitleBig,"Hi，我是你的 AI 助手");
-      const chatModelTag=mk("div",{fontSize:"10px",color:C.muted,textAlign:"center",marginBottom:"18px",lineHeight:"1.5"});tx(chatModelTag,"FLUX.2 klein 辅助你的创作");
+      const chatTitleBig=mk("div",{fontSize:"13px",fontWeight:"700",textAlign:"center",lineHeight:"1.4",marginBottom:"4px",backgroundImage:"linear-gradient(90deg, #e879f9 0%, #818cf8 50%, #22d3ee 100%)",WebkitBackgroundClip:"text",backgroundClip:"text",WebkitTextFillColor:"transparent",color:"transparent"});tx(chatTitleBig,"Hi，我是你的 AI 助手");
+      const chatModelTag=mk("div",{fontSize:"9px",color:C.muted,textAlign:"center",marginBottom:"14px",lineHeight:"1.5"});tx(chatModelTag,"FLUX.2 klein 辅助你的创作");
 
       // Action rows: icon + label + right chevron
       const chatActions=mk("div",{display:"flex",flexDirection:"column",gap:"6px",width:"100%",marginTop:"2px"});
