@@ -210,7 +210,7 @@ const _ZH = {
   "⚙ Base model detected. Settings adjusted for base model.":"⚙ 检测到 base 模型，已为 base 模型调整设置。",
   "⚙ KV model version detected. Settings adjusted for KV model.":"⚙ 检测到 KV 版本模型，已为 KV 模型调整设置。",
   "Load settings into UI":"把设置载入界面","Follow along":"跟随","Official Links":"官方链接","Where to Get Models":"在哪获取模型",
-      tx(authorCredit,"fork by LEUNGKUNG · 原作 yanokusnir");
+  "created by yanokusnir":"作者 yanokusnir","node by yanokusnir":"节点作者 yanokusnir",
   "D · discover  G · gallery  Space · generate  F · fullscreen":"D 预设  G 画廊  空格 生成  F 全屏",
   // 绘画 / 遮罩 / 扩图
   "Enter width × height, then press Apply to create your drawing canvas":"输入 宽×高 后点“应用”以创建画布",
@@ -2115,7 +2115,7 @@ app.registerExtension({
         authorRow.appendChild(a);
       });
       const authorCredit=mk("div",{fontSize:"8px",color:C.muted,textAlign:"right",marginTop:"2px"});
-      tx(authorCredit,"node by yanokusnir");
+      tx(authorCredit,"fork by LEUNGKUNG · 原作 yanokusnir");
       authorCol.append(authorSectionTitle,authorRow,authorCredit);
       bottomRow.append(linksCol,authorCol);
       helpOverlay.append(helpHdr,modelsSectionTitle,modelsList,bottomRow);
@@ -15714,7 +15714,7 @@ pad.append(topBar,mainRow);
       const _shortcutsEl=mk("span",{color:"#444",letterSpacing:".03em"});
       tx(_shortcutsEl,_T("D Presets  G Gallery  Space Generate  F Fullscreen"));
       const _creditTxt=mk("div",{fontSize:"8px",color:"#555",letterSpacing:".04em",whiteSpace:"nowrap"});
-      tx(_creditTxt,"created by yanokusnir");
+      tx(_creditTxt,"fork by LEUNGKUNG · 原作 yanokusnir");
       _creditEl.style.justifyContent="";
       _creditEl.innerHTML="";
       _creditEl.style.pointerEvents="auto";
