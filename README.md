@@ -16,7 +16,7 @@ A ComfyUI custom node that wraps the full FLUX.2 [klein] workflow into a single 
 ## Installation
 
 ```
-git clone https://github.com/LEUNGKUNG/one-node-flux-2-klein.git
+git clone https://github.com/2026LEUNGKUNG/one-node-flux-2-klein.git
 ```
 
 Into your ComfyUI `custom_nodes` folder, then restart ComfyUI. The node appears as **One Node · FLUX.2 [klein]**.
@@ -68,7 +68,7 @@ T2I 文生图、I2I 图生图、EDIT 图片编辑（最多 8 张参考图）、P
 把本仓库克隆到 ComfyUI 的 `custom_nodes` 目录，重启即可：
 
 ```
-git clone https://github.com/LEUNGKUNG/one-node-flux-2-klein.git
+git clone https://github.com/2026LEUNGKUNG/one-node-flux-2-klein.git
 ```
 
 局部重绘 / 扩图需要 lquesada 的 [ComfyUI-Inpaint-CropAndStitch](https://github.com/lquesada/ComfyUI-Inpaint-CropAndStitch)；POSE 需要 Fannovel16 的 [comfyui_controlnet_aux](https://github.com/Fannovel16/comfyui_controlnet_aux)。
