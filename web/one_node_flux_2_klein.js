@@ -1044,6 +1044,9 @@ function _fkBootAddAndFs(){
     var added=null;
     try{ added=app.graph.add(node); }catch(e){}
     added=added||node;
+    // 关键：graph.add 不会触发 onNodeCreated(只有 canvas 自身加节点/loadGraphData 会)，
+    // 而本节点整个UI在 onNodeCreated->_buildUI 里构建，缺它就只剩黑框空壳。这里强制补一次。
+    try{ if(added && typeof added.onNodeCreated==="function" && !(added.widgets||[]).some(function(w){return w&&w.name==="fk_ui";})){ added.onNodeCreated(); } }catch(e){}
     try{ app.graph.change(); }catch(e){}
     try{ app.canvas.setDirty(true,true); }catch(e){}
     return added;
