@@ -11760,13 +11760,8 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
         ov.appendChild(card);
         ov.onclick=function(e){if(e.target===ov)ov.remove();};
         document.documentElement.appendChild(ov);
-        try{ var _rc=ov.getBoundingClientRect(); console.log("[FK体检] ov w/h/top/left=", _rc.width, _rc.height, _rc.top, _rc.left, "vw/vh=", window.innerWidth, window.innerHeight); var _hit=document.elementFromPoint(window.innerWidth/2, window.innerHeight/2); console.log("[FK体检] 中心命中=", _hit && (_hit.tagName+" ."+(_hit.className||""))); }catch(_d){ console.log("[FK体检] 诊断异常", _d); }
       }
-      _fkAuditBtn.onclick=function(ev){
-        try{ if(ev&&ev.stopPropagation) ev.stopPropagation(); }catch(_s){}
-        try{ console.log("[FK体检] 按钮被点击"); _fkOpenAudit(); console.log("[FK体检] 弹层已创建"); }
-        catch(e){ try{ console.error("[FK体检] 点击异常:", e); }catch(_c){} try{ alert("[FK体检] 出错: "+(e&&e.message?e.message:e)); }catch(_a){} }
-      };
+      _fkAuditBtn.onclick=function(ev){ try{ if(ev&&ev.stopPropagation) ev.stopPropagation(); }catch(_s){} _fkOpenAudit(); };
       _promptCorner.append(_copyPromptBtn,_mkTrBtn(()=>promptTA,"/flux_klein/translate",true),_promptExpandBtn,_fkAuditBtn);
       _fkCornerEl=_promptCorner;
       promptHdr.insertBefore(_promptCorner, _ulBtn);
