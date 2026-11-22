@@ -210,7 +210,7 @@ const _ZH = {
   "⚙ Base model detected. Settings adjusted for base model.":"⚙ 检测到 base 模型，已为 base 模型调整设置。",
   "⚙ KV model version detected. Settings adjusted for KV model.":"⚙ 检测到 KV 版本模型，已为 KV 模型调整设置。",
   "Load settings into UI":"把设置载入界面","Follow along":"跟随","Official Links":"官方链接","Where to Get Models":"在哪获取模型",
-  "created by yanokusnir":"作者 yanokusnir","node by yanokusnir":"节点作者 yanokusnir",
+      tx(authorCredit,"fork by LEUNGKUNG · 原作 yanokusnir");
   "D · discover  G · gallery  Space · generate  F · fullscreen":"D 预设  G 画廊  空格 生成  F 全屏",
   // 绘画 / 遮罩 / 扩图
   "Enter width × height, then press Apply to create your drawing canvas":"输入 宽×高 后点“应用”以创建画布",
@@ -2103,9 +2103,8 @@ app.registerExtension({
       tx(authorSectionTitle,"Follow along");
       const authorRow=mk("div",{display:"flex",gap:"5px",flexWrap:"wrap",justifyContent:"flex-end"});
       [
-        {name:"▶ YouTube",url:"https://www.youtube.com/@LateNodeWithYano",color:"#ff4444"},
-        {name:"⚙ GitHub",url:"https://github.com/yanokusnir-ai",color:C.text},
-        {name:"● Reddit",url:"https://www.reddit.com/user/yanokusnir/",color:"#ff6314"},
+        {name:"📺 Bilibili",url:"https://space.bilibili.com/339719204",color:"#fb7299"},
+        {name:"⚙ GitHub",url:"https://github.com/2026LEUNGKUNG",color:C.text},
       ].forEach(({name,url,color})=>{
         const a=document.createElement("a");
         a.href=url; a.target="_blank"; a.rel="noopener";
