@@ -1,7 +1,7 @@
 import { app } from "../../scripts/app.js";
 import { api } from "../../scripts/api.js";
 // Build banner — check F12 console to confirm which version the browser loaded.
-console.log('[FK] one-node-flux-2-klein build 2026-11-12-ai-cutout (本轮: 重绘锐化改为直接 USM 强度 0-1.5 精确到0.01可输入, 默认降到0.3(原50%%过冲), 标签汉化\u201c重绘锐化\u201d。改前端需重启 ComfyUI + Ctrl+F5。)');
+console.log('[FK] one-node-flux-2-klein v1.0.0');
 const LIME = "var(--fk-lime)";
 // High-contrast palette. Lifted from the original darker greys because users
 // reported labels/borders fading into the dark background (muted/border/dim were
@@ -2155,29 +2155,6 @@ app.registerExtension({
       };
       settingsBtn.onclick=e=>{e.stopPropagation();_refreshExtInputUI();openOverlay(settingsOverlay);};
       settClose.onclick=()=>closeOverlayFade(settingsOverlay);
-      // ── Layout toggle (classic wide-prompt ↔ tall preview) ────────────────
-      const layoutBtn=mk("button",{
-        background:"transparent",border:`1.5px solid ${C.borderH}`,
-        borderRadius:"6px",width:"28px",height:"28px",boxSizing:"border-box",padding:"0",
-        cursor:"pointer",color:C.muted,
-        display:"flex",alignItems:"center",justifyContent:"center",lineHeight:"1",
-        transition:"opacity .15s, border-color .15s, color .15s",outline:"none",
-      });
-      const _setLayoutBtnIcon=()=>{
-        // Icon hints the layout you'll switch TO; lime when "tall" is active.
-        const tall=S.layoutMode==="tall";
-        layoutBtn.title=tall?_TT("Layout: tall preview (click for classic wide prompt)"):_TT("Layout: classic (click for tall preview)");
-        layoutBtn.innerHTML=`<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="9" y1="3" x2="9" y2="21"/></svg>`;
-        layoutBtn.style.color=tall?"var(--fk-lime-text)":C.muted;
-        layoutBtn.style.borderColor=tall?LIME:C.borderH;
-      };
-      _setLayoutBtnIcon();
-      layoutBtn.onmouseenter=()=>{layoutBtn.style.borderColor=LIME;layoutBtn.style.color="var(--fk-lime-text)";};
-      layoutBtn.onmouseleave=()=>{_setLayoutBtnIcon();};
-      layoutBtn.onclick=()=>{
-        S.layoutMode=S.layoutMode==="tall"?"classic":"tall";
-        _applyLayout(S.layoutMode);_setLayoutBtnIcon();persist();
-      };
       // Fullscreen node button
       const fsNodeBtn=mk("button",{
         background:"transparent",border:`1.5px solid ${C.borderH}`,
