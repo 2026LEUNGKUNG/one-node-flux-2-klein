@@ -15194,7 +15194,12 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
 
       // Empty hero state
       const chatEmpty=mk("div",{display:"flex",flexDirection:"column",alignItems:"center",flexShrink:"0",marginTop:"8px"});
-      const chatSphereWrap=mk("div",{position:"relative",width:"72px",height:"72px",display:"flex",alignItems:"center",justifyContent:"center",margin:"6px 0 12px",overflow:"visible"});
+      if(!document.getElementById("fkSphereFloatStyle")){
+        var _fkFs=document.createElement("style"); _fkFs.id="fkSphereFloatStyle";
+        _fkFs.textContent="@keyframes fkSphereFloat{0%{transform:translateY(0) rotate(-6deg)}50%{transform:translateY(-8px) rotate(6deg)}100%{transform:translateY(0) rotate(-6deg)}}";
+        document.head.appendChild(_fkFs);
+      }
+      const chatSphereWrap=mk("div",{position:"relative",width:"72px",height:"72px",display:"flex",alignItems:"center",justifyContent:"center",margin:"6px 0 12px",overflow:"visible",animation:"fkSphereFloat 5s ease-in-out infinite"});
       const chatSphere=mk("div",{width:"50px",height:"50px",borderRadius:"50%",position:"relative",zIndex:"2",overflow:"hidden",background:"radial-gradient(circle at var(--fx,42%) var(--fy,20%), rgba(214,236,253,.48) 0%, rgba(214,236,253,.22) 34%, rgba(214,236,253,0) 74%), radial-gradient(circle at var(--gx,26%) var(--gy,60%), rgba(167,139,248,.7) 0%, rgba(167,139,248,0) 46%), radial-gradient(circle at var(--hx,30%) var(--hy,82%), rgba(244,114,182,.5) 0%, rgba(244,114,182,0) 40%), radial-gradient(circle at var(--cx,62%) var(--cy,40%), #6ee7f9 0%, #22d3ee 32%, #38bdf8 56%, #60a5fa 82%, #3b82f6 100%)",boxShadow:"0 0 18px 4px rgba(103,232,249,.42), 0 6px 18px rgba(96,165,250,.26)"});
       const chatHalo=mk("div",{position:"absolute",width:"72px",height:"72px",borderRadius:"50%",filter:"blur(14px)",zIndex:"1",background:"radial-gradient(circle at 60% 40%, rgba(103,232,249,.38) 0%, rgba(103,232,249,0) 60%), radial-gradient(circle at 30% 64%, rgba(167,139,248,.28) 0%, rgba(167,139,248,0) 55%)"});
       const _fkEyeCss={position:"absolute",width:"5px",height:"6px",borderRadius:"50%",background:"#ffffff",zIndex:"3",transition:"transform .1s linear"};
