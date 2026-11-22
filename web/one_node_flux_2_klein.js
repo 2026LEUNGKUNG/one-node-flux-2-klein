@@ -15195,22 +15195,22 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
       // Empty hero state
       const chatEmpty=mk("div",{display:"flex",flexDirection:"column",alignItems:"center",flexShrink:"0",marginTop:"8px"});
       const chatSphereWrap=mk("div",{position:"relative",width:"96px",height:"96px",display:"flex",alignItems:"center",justifyContent:"center",margin:"10px 0 18px"});
-      const chatSphere=mk("div",{width:"64px",height:"64px",borderRadius:"50%",display:"flex",alignItems:"center",justifyContent:"center",background:"radial-gradient(circle at 32% 28%, #bef264 0%, #a3e635 30%, #65a30d 72%, #4d7c0f 100%)",boxShadow:"0 6px 18px rgba(132,204,22,.38), 0 0 0 6px rgba(132,204,22,.10), 0 0 30px 8px rgba(132,204,22,.22)"});
-      chatSphere.innerHTML='<svg width="34" height="34" viewBox="0 0 24 24" fill="#ffffff"><path d="M11.4 2.4l1.9 5 5 1.9-5 1.9-1.9 5-1.9-5-5-1.9 5-1.9z"/><path d="M18.4 3.2l.7 1.8 1.8.7-1.8.7-.7 1.8-.7-1.8-1.8-.7 1.8-.7z" opacity=".9"/><path d="M5.6 15.2l.6 1.6 1.6.6-1.6.6-.6 1.6-.6-1.6-1.6-.6 1.6-.6z" opacity=".75"/></svg>';
+      const chatSphere=mk("div",{width:"76px",height:"76px",borderRadius:"50%",position:"relative",background:"radial-gradient(circle at 34% 28%, #a5f3fc 0%, #38bdf8 34%, #6366f1 70%, #7c3aed 100%)",boxShadow:"0 10px 26px rgba(56,189,248,.30), 0 0 0 8px rgba(99,102,241,.10), 0 0 34px 10px rgba(124,58,237,.20)"});
+      chatSphere.innerHTML='<svg width="76" height="76" viewBox="0 0 76 76"><ellipse cx="30" cy="31" rx="4.4" ry="6.2" fill="#ffffff"/><ellipse cx="46" cy="31" rx="4.4" ry="6.2" fill="#ffffff"/><ellipse cx="30" cy="29" rx="1.6" ry="2.2" fill="#ffffff" opacity=".9"/><ellipse cx="46" cy="29" rx="1.6" ry="2.2" fill="#ffffff" opacity=".9"/></svg>';
       chatSphereWrap.appendChild(chatSphere);
-      const chatTitleBig=mk("div",{fontSize:"11px",fontWeight:"700",color:C.text,textAlign:"center",lineHeight:"1.4",marginBottom:"6px"});tx(chatTitleBig,"AI 助手 辅助你的创作");
-      const chatModelTag=mk("div",{fontSize:"9px",color:C.dim,textAlign:"center",marginBottom:"18px"});tx(chatModelTag,"模型检测中…");
+      const chatTitleBig=mk("div",{fontSize:"15px",fontWeight:"700",color:C.text,textAlign:"center",lineHeight:"1.4",marginBottom:"6px"});tx(chatTitleBig,"Hi，我是你的 AI 助手");
+      const chatModelTag=mk("div",{fontSize:"10px",color:C.muted,textAlign:"center",marginBottom:"18px",lineHeight:"1.5"});tx(chatModelTag,"FLUX.2 klein 辅助你的创作");
 
       // Action rows: icon + label + right chevron
-      const chatActions=mk("div",{display:"flex",flexDirection:"column",width:"100%"});
+      const chatActions=mk("div",{display:"flex",flexDirection:"column",gap:"8px",width:"100%",marginTop:"2px"});
       function _chatActionRow(iconSvg,label,fn){
-        var r=mk("div",{display:"flex",alignItems:"center",gap:"10px",padding:"9px 8px",cursor:"pointer",borderRadius:"6px",transition:"background .12s"});
-        var ic=mk("div",{width:"18px",height:"18px",flexShrink:"0",display:"flex",alignItems:"center",justifyContent:"center",color:C.muted});ic.innerHTML=iconSvg;
-        var lb=mk("div",{flex:"1",fontSize:"10px",color:C.text});tx(lb,label);
-        var ar=mk("div",{width:"16px",height:"16px",flexShrink:"0",display:"flex",alignItems:"center",justifyContent:"center",color:C.dim});ar.innerHTML='<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>';
+        var r=mk("div",{display:"flex",alignItems:"center",gap:"10px",padding:"10px 12px",cursor:"pointer",borderRadius:"10px",background:"var(--fk-bg2)",border:"1px solid "+C.border,transition:"border-color .12s, background .12s",boxSizing:"border-box",width:"100%"});
+        var ic=mk("div",{width:"18px",height:"18px",flexShrink:"0",display:"flex",alignItems:"center",justifyContent:"center",color:"var(--fk-lime-text)"});ic.innerHTML=iconSvg;
+        var lb=mk("div",{flex:"1",fontSize:"11px",color:C.text});tx(lb,label);
+        var ar=mk("div",{width:"22px",height:"22px",flexShrink:"0",display:"flex",alignItems:"center",justifyContent:"center",borderRadius:"50%",background:"var(--fk-bg3)",color:C.muted,transition:"background .12s, color .12s"});ar.innerHTML='<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17L17 7M8 7h9v9"/></svg>';
         r.append(ic,lb,ar);
-        r.onmouseenter=function(){r.style.background="var(--fk-bg2)";};
-        r.onmouseleave=function(){r.style.background="transparent";};
+        r.onmouseenter=function(){r.style.borderColor="var(--fk-lime)";r.style.background="var(--fk-bg3)";ar.style.background="var(--fk-lime)";ar.style.color="#111";};
+        r.onmouseleave=function(){r.style.borderColor=C.border;r.style.background="var(--fk-bg2)";ar.style.background="var(--fk-bg3)";ar.style.color=C.muted;};
         r.onclick=fn; return r;
       }
       var icEye='<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg>';
@@ -15235,7 +15235,7 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
       function _chatSceneRebuild(){ try{ Array.prototype.forEach.call(chatSceneSel.options,function(op){ if(op._fkNavId){ op.textContent=_T(_navLabel(op._fkNavId)); } }); }catch(e){} }
       chatSceneSel.onchange=function(){ _chatScene=chatSceneSel.value; };
       chatSceneWrap.append(chatSceneLbl,chatSceneSel);
-      chatEmpty.append(chatSphereWrap,chatTitleBig,chatModelTag,chatSceneWrap);
+      chatEmpty.append(chatSphereWrap,chatTitleBig,chatModelTag,chatActions,chatSceneWrap);
 
       // ── Input area ─────────────────────────────────────────────────────────
       const chatInputArea=mk("div",{padding:"8px 14px 14px",flexShrink:"0",display:"flex",flexDirection:"column",gap:"8px"});
