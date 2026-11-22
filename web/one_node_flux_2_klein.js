@@ -15202,12 +15202,12 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
       const chatModelTag=mk("div",{fontSize:"10px",color:C.muted,textAlign:"center",marginBottom:"18px",lineHeight:"1.5"});tx(chatModelTag,"FLUX.2 klein 辅助你的创作");
 
       // Action rows: icon + label + right chevron
-      const chatActions=mk("div",{display:"flex",flexDirection:"column",gap:"8px",width:"100%",marginTop:"2px"});
+      const chatActions=mk("div",{display:"flex",flexDirection:"column",gap:"6px",width:"100%",marginTop:"2px"});
       function _chatActionRow(iconSvg,label,fn){
-        var r=mk("div",{display:"flex",alignItems:"center",gap:"10px",padding:"10px 12px",cursor:"pointer",borderRadius:"10px",background:"var(--fk-bg2)",border:"1px solid "+C.border,transition:"border-color .12s, background .12s",boxSizing:"border-box",width:"100%"});
-        var ic=mk("div",{width:"18px",height:"18px",flexShrink:"0",display:"flex",alignItems:"center",justifyContent:"center",color:"var(--fk-lime-text)"});ic.innerHTML=iconSvg;
-        var lb=mk("div",{flex:"1",fontSize:"11px",color:C.text});tx(lb,label);
-        var ar=mk("div",{width:"22px",height:"22px",flexShrink:"0",display:"flex",alignItems:"center",justifyContent:"center",borderRadius:"50%",background:"var(--fk-bg3)",color:C.muted,transition:"background .12s, color .12s"});ar.innerHTML='<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17L17 7M8 7h9v9"/></svg>';
+        var r=mk("div",{display:"flex",alignItems:"center",gap:"8px",padding:"6px 9px",cursor:"pointer",borderRadius:"8px",background:"var(--fk-bg2)",border:"1px solid "+C.border,transition:"border-color .12s, background .12s",boxSizing:"border-box",width:"100%"});
+        var ic=mk("div",{width:"15px",height:"15px",flexShrink:"0",display:"flex",alignItems:"center",justifyContent:"center",color:"var(--fk-lime-text)"});ic.innerHTML=iconSvg;
+        var lb=mk("div",{flex:"1",fontSize:"10px",color:C.text});tx(lb,label);
+        var ar=mk("div",{width:"18px",height:"18px",flexShrink:"0",display:"flex",alignItems:"center",justifyContent:"center",borderRadius:"50%",background:"var(--fk-bg3)",color:C.muted,transition:"background .12s, color .12s"});ar.innerHTML='<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17L17 7M8 7h9v9"/></svg>';
         r.append(ic,lb,ar);
         r.onmouseenter=function(){r.style.borderColor="var(--fk-lime)";r.style.background="var(--fk-bg3)";ar.style.background="var(--fk-lime)";ar.style.color="#111";};
         r.onmouseleave=function(){r.style.borderColor=C.border;r.style.background="var(--fk-bg2)";ar.style.background="var(--fk-bg3)";ar.style.color=C.muted;};
