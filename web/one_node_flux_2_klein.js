@@ -57,6 +57,68 @@ const RES_PRESETS = [
 ];
 function snapRes(v){ return Math.max(16, Math.round(v/16)*16); }
 // ── DOM helpers ───────────────────────────────────────────────────────────────
+function _fkAuditSize(text){var s=String(text||"");var zh=(s.match(/[\u3400-\u9fff]/g)||[]).length;var en=(s.replace(/[\u3400-\u9fff]/g," ").match(/[A-Za-z0-9]+/g)||[]).length;return zh+en;}
+function _fkAuditHits(text,re,max){var out=[];var m=String(text||"").match(re);if(m){for(var i=0;i<m.length&&out.length<(max||6);i++){if(out.indexOf(m[i])<0)out.push(m[i]);}}return out;}
+function _fkAuditCheck(text,opts){
+  var LEAD=/^(画面捕捉的是|画面中|图中|照片中|这是一张|一张|整体风格[:：]?|整体是|氛围|写实摄影|电影感|柔和的|温暖的|明亮的|a photo of|the image shows|image of|photo of|an image of)/;
+  var ABSTRACT=/唯美|绝美|震撼|好看|漂亮|高级感|氛围感|超清|高清|4K|8K|杰作|masterpiece|best quality|ultra detailed|award winning/i;
+  var NEG=/不要|别要|别出现|禁止|不得|不能|避免|不出现|不带|没有|无(?!限|数|论|法|疑)|avoid|without|never|no more|don't/i;
+  var TEXTWORD=/文字|字母|文案|标语|字样|水印|logo|typography|watermark|\btext\b|letters/i;
+  var CAMERA=/ISO\s?\d+|白平衡|\d{3,4}\s?K\b|f\/\d|快门|1\/\d+\s?s|曝光补偿|动态范围|Canon|Nikon|Sony|EOS|\bA7\b/i;
+  var GROUPS=[
+    {name:"写实与动漫冲突",a:/写实|照片|摄影|真实感|逼真|photoreal|realistic|photo/i,b:/动漫|插画|卡通|动画|二次元|漫画|anime|illustration|cartoon/i},
+    {name:"绘画与照片冲突",a:/油画|水彩|素描|水粉|oil painting|watercolor|sketch/i,b:/照片|摄影|写实|photo|photoreal/i},
+    {name:"三维与平面冲突",a:/3D|三维|渲染|octane|blender/i,b:/2D|平面|扁平|flat illustration/i}
+  ];
+  var o=opts||{}; var flux=o.mode==="flux";
+  var s=String(text||"").trim();
+  var items=[];
+  var add=function(level,title,detail,hit,fix){items.push({level:level,title:title,detail:detail,hit:hit||"",fix:fix||""});};
+  if(!s){return {mode:flux?"flux":"general",size:0,err:1,warn:0,passed:false,items:[{level:"err",title:"还没有提示词",detail:"先写一段提示词再体检。",hit:"",fix:""}]};}
+  var first=s.split(/[。！？\n]/)[0].trim();
+  var clause=first.split(/[，,、；;]/)[0].trim();
+  var subjectOk=false, subjectNote="主体应出现在第一句的第一个分句，模型对开头权重最高。";
+  if(o.subject&&String(o.subject).trim().length>=2){var key=String(o.subject).trim().slice(0,4);subjectOk=clause.indexOf(key)>=0;if(!subjectOk)subjectNote="第一个分句里没找到主体，它出现在后面了。";}
+  else{var stripped=clause.replace(LEAD,"").trim();subjectOk=stripped.length>=2&&!/^(整体|氛围|风格|柔和|温暖|明亮|写实|动漫|电影)/.test(stripped);if(!subjectOk)subjectNote="第一句开头像在写风格或氛围，主体被埋到后面了。";}
+  add(subjectOk?"ok":"err",subjectOk?"主体在开头":"主体没在开头",subjectNote,first.slice(0,44),subjectOk?"":"把「主体+外观」挪到第一句最前面，风格、光线、镜头往后放。");
+  var negHits=_fkAuditHits(s,new RegExp(NEG.source,"g"),5);
+  add(negHits.length?"warn":"ok",negHits.length?"有否定说法":"没有否定句",negHits.length?(flux?"flux 几乎不吃否定词，否定句经常画反。":"建议把否定内容移到负面提示词框。"):"正向描述为主，出图更稳。",negHits.join("、"),negHits.length?"改成正面说法：例如「不要文字」→「画面干净、只有主体」。":"");
+  var conflicts=[];
+  GROUPS.forEach(function(g){var a=_fkAuditHits(s,new RegExp(g.a.source,"g"),1);var b=_fkAuditHits(s,new RegExp(g.b.source,"g"),1);if(a.length&&b.length)conflicts.push(g.name+"："+a[0]+" / "+b[0]);});
+  add(conflicts.length?"err":"ok",conflicts.length?"风格互相冲突":"风格一致",conflicts.length?"同时写了两类互斥风格，模型会取平均，两边都不像。":"没有发现互斥的风格词。",conflicts.join("；"),conflicts.length?"只留一条风格主线，其余删掉。":"");
+  var n=_fkAuditSize(s);var max=flux?240:1600;var hard=flux?400:2500;var level=n>hard?"err":n>max?"warn":"ok";
+  add(level,level==="ok"?"长度合适":"提示词偏长","当前约 "+n+" 个信息单位；"+(flux?"flux.2-klein 建议 80～240，超过 400 后面基本被稀释。":"通用建议 600～1600，超过 2500 重点会被淹没。"),"",level==="ok"?"":"删掉重复修饰和空话，把主体与关键细节留在前半段。");
+  var abs=_fkAuditHits(s,new RegExp(ABSTRACT.source,"g"),6);
+  add(abs.length?"warn":"ok",abs.length?"有无用形容":"描述具体",abs.length?"这类词模型画不出来，等于白占字数。":"描述都是看得见的内容。",abs.join("、"),abs.length?"换成可见特征：例如「高级感」→「低饱和、柔和顶光、干净背景」。":"");
+  if(flux){var cam=_fkAuditHits(s,new RegExp(CAMERA.source,"g"),6);add(cam.length?"warn":"ok",cam.length?"写了机身参数":"参数已译成画面",cam.length?"flux 看不懂 ISO、白平衡这些数字，要写成画面效果。":"没有堆砌机身参数。",cam.join("、"),cam.length?"「5200K」→「色彩中性自然」，「f/2.0」→「背景柔和虚化」。":"");var tw=_fkAuditHits(s,new RegExp(TEXTWORD.source,"g"),6);add(tw.length?"warn":"ok",tw.length?"有文字类要求":"没有文字要求",tw.length?"flux 对文字与水印类要求不可靠，写了反而容易画出来。":"不会触发模型的文字渲染短板。",tw.join("、"),tw.length?"把文字需求去掉；需要文字的话后期自己加。":"");}
+  var err=items.filter(function(x){return x.level==="err";}).length;
+  var warn=items.filter(function(x){return x.level==="warn";}).length;
+  return {mode:flux?"flux":"general",size:n,err:err,warn:warn,passed:!err&&!warn,items:items};
+}
+function _fkAuditFix(text,opts){
+  var o=opts||{};var flux=o.mode==="flux";
+  var ABSTRACT=/唯美|绝美|震撼|好看|漂亮|高级感|氛围感|超清|高清|4K|8K|杰作|masterpiece|best quality|ultra detailed|award winning/i;
+  var CAMERA=/ISO\s?\d+|白平衡|\d{3,4}\s?K\b|f\/\d|快门|1\/\d+\s?s|曝光补偿|动态范围|Canon|Nikon|Sony|EOS|\bA7\b/i;
+  var s=String(text||"").trim();if(!s)return {text:s,changes:[]};
+  var changes=[];
+  var sentences=s.split(/(?<=[。！？\n；;])/).map(function(x){return x.trim();}).filter(Boolean);
+  sentences=sentences.filter(function(p){if(flux&&CAMERA.test(p)&&_fkAuditSize(p)<40){changes.push("删掉机身参数句："+p.slice(0,24));return false;}return true;});
+  var cleaned=sentences.map(function(sentence){
+    var tail=/[。！？\n；;]$/.test(sentence)?sentence.slice(-1):"";
+    var core=tail?sentence.slice(0,-1):sentence;
+    var segs=core.split(/[，,、]/).map(function(x){return x.trim();}).filter(Boolean);
+    segs=segs.filter(function(seg){if(/^(不要|别要|别出现|禁止|不得|不能|避免|不出现|不带|没有|无)/.test(seg)&&_fkAuditSize(seg)<=12){changes.push("删掉否定说法："+seg);return false;}return true;});
+    segs=segs.map(function(seg){var hh=seg.match(new RegExp(ABSTRACT.source,"g"))||[];if(hh.length){changes.push("去掉空话："+hh.filter(function(v,i){return hh.indexOf(v)===i;}).slice(0,3).join("、"));return seg.replace(new RegExp(ABSTRACT.source,"g"),"").trim();}return seg;}).filter(Boolean);
+    if(o.subject&&String(o.subject).trim().length>=2){var key=String(o.subject).trim().slice(0,4);var idx=-1;for(var i=0;i<segs.length;i++){if(segs[i].indexOf(key)>=0){idx=i;break;}}if(idx>0){var hit=segs.splice(idx,1)[0];segs.unshift(hit);changes.push("把主体挪到本句最前");}}
+    return segs.join("，")+tail;
+  });
+  var out=cleaned.join("");
+  if(o.subject&&String(o.subject).trim().length>=2){var key2=String(o.subject).trim().slice(0,4);var idx2=-1;for(var j=0;j<cleaned.length;j++){if(cleaned[j].indexOf(key2)>=0){idx2=j;break;}}if(idx2>0&&cleaned[idx2].indexOf(key2)<30){var hit2=cleaned.splice(idx2,1)[0];cleaned.unshift(hit2);out=cleaned.join("");changes.push("把含主体的句子挪到最前");}}
+  var hard=flux?400:2500;
+  if(_fkAuditSize(out)>hard){var acc=0;var trimmed=[];var parts=out.split(/(?<=[。！？\n])/).filter(Boolean);for(var k=0;k<parts.length;k++){var nn=_fkAuditSize(parts[k]);if(acc+nn>hard)break;trimmed.push(parts[k]);acc+=nn;}if(trimmed.length){out=trimmed.join("");changes.push("截掉过长的后半段，保留主体与关键细节");}}
+  out=out.replace(/[，,、\s]{2,}/g,"，").replace(/^[，,、\s]+/,"").trim();
+  return {text:out,changes:changes};
+}
 const mk  = (tag,css={},props={}) => { const e=document.createElement(tag); Object.assign(e.style,css); if(props&&typeof props==="object"){ if(props.title!=null){ e._fkTitle=props.title; props=Object.assign({},props,{title:_TT(props.title)}); } if(props.placeholder!=null){ e._fkPh=props.placeholder; props=Object.assign({},props,{placeholder:_T(props.placeholder)}); } } Object.assign(e,props); return e; };
 const _mkMiniSwitch=(onChange)=>{
   const track=mk("div",{width:"26px",height:"14px",borderRadius:"7px",background:C.dim,cursor:"pointer",position:"relative",transition:"background .18s",flexShrink:"0"});
@@ -11659,7 +11721,48 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
         _copyPromptBtn.style.color="var(--fk-lime-text)";_copyPromptBtn.style.borderColor=LIME;
         setTimeout(()=>{ _copyPromptBtn.innerHTML=`<svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>`; _copyPromptBtn.style.color=C.muted;_copyPromptBtn.style.borderColor=C.border; },1200);
       };
-      _promptCorner.append(_copyPromptBtn,_mkTrBtn(()=>promptTA,"/flux_klein/translate",true),_promptExpandBtn);
+      const _fkAuditBtn=mk("button",{background:"none",border:"1px solid "+C.border,cursor:"pointer",width:"24px",height:"24px",boxSizing:"border-box",padding:"0",color:C.muted,outline:"none",display:"flex",alignItems:"center",justifyContent:"center",borderRadius:"6px",transition:"color .15s,border-color .15s",flexShrink:"0"});
+      _fkAuditBtn.innerHTML='<svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v5c0 4.2-2.9 7.7-7 9-4.1-1.3-7-4.8-7-9V6z"/><path d="M9 12l2 2 4-4"/></svg>';
+      _setT(_fkAuditBtn,"出图前体检");
+      _fkAuditBtn.onmouseenter=()=>{_fkAuditBtn.style.color=C.text;_fkAuditBtn.style.borderColor="#555";};
+      _fkAuditBtn.onmouseleave=()=>{_fkAuditBtn.style.color=C.muted;_fkAuditBtn.style.borderColor=C.border;};
+      function _fkOpenAudit(){
+        const txt=promptTA.value||"";
+        const r=_fkAuditCheck(txt,{mode:"flux"});
+        const ov=mk("div",{position:"fixed",inset:"0",background:"rgba(0,0,0,.55)",zIndex:"9999",display:"flex",alignItems:"center",justifyContent:"center",padding:"16px",fontFamily:"inherit"});
+        const card=mk("div",{width:"min(540px,94vw)",maxHeight:"84vh",overflowY:"auto",background:"var(--fk-pop)",border:"1px solid "+C.border,borderRadius:"12px",boxShadow:"0 24px 64px rgba(0,0,0,.55)",padding:"16px 18px",boxSizing:"border-box",color:C.text,fontSize:"12px",lineHeight:"1.5"});
+        const head=mk("div",{display:"flex",alignItems:"center",justifyContent:"space-between",marginBottom:"4px"});
+        const hT=mk("div",{fontSize:"13px",fontWeight:"700"});tx(hT,"出图前体检");
+        const hX=mk("div",{width:"24px",height:"24px",display:"flex",alignItems:"center",justifyContent:"center",borderRadius:"6px",cursor:"pointer",color:C.dim,fontSize:"15px"});tx(hX,"✕");hX.onmouseenter=()=>hX.style.color=C.text;hX.onmouseleave=()=>hX.style.color=C.dim;hX.onclick=()=>ov.remove();
+        head.append(hT,hX);
+        const sub=mk("div",{fontSize:"10px",color:C.dim,marginBottom:"10px"});tx(sub,"按 flux.2-klein 规则检查 · 约 "+r.size+" 个信息单位 · 只检查，不自动改动");
+        const verdict=mk("div",{fontSize:"12px",fontWeight:"700",padding:"8px 10px",borderRadius:"8px",marginBottom:"10px",background:r.passed?"rgba(132,204,22,.14)":"rgba(255,103,103,.14)",color:r.passed?"var(--fk-lime-text)":"#ff8a8a",border:"1px solid "+(r.passed?"rgba(132,204,22,.35)":"rgba(255,103,103,.35)")});
+        tx(verdict,r.passed?"✓ 通过 · 这份提示词可以直接拿去出图":"发现 "+(r.err?r.err+" 处必改":"")+(r.err&&r.warn?"、":"")+(r.warn?r.warn+" 处建议":""));
+        card.appendChild(head);card.appendChild(sub);card.appendChild(verdict);
+        const LVL={ok:{c:"var(--fk-lime-text)",b:"✓"},warn:{c:"#fbbf24",b:"!"},err:{c:"#ff6b6b",b:"×"}};
+        r.items.forEach(function(it){
+          const meta=LVL[it.level]||LVL.ok;
+          const box=mk("div",{padding:"8px 10px",borderRadius:"8px",background:"var(--fk-bg2)",border:"1px solid "+C.border,marginBottom:"6px"});
+          const t=mk("div",{display:"flex",alignItems:"center",gap:"6px",fontWeight:"700",fontSize:"11px"});
+          const bd=mk("span",{color:meta.c,fontWeight:"800",width:"14px",textAlign:"center"});tx(bd,meta.b);
+          const tt=mk("span");tx(tt,it.title);
+          t.append(bd,tt);box.appendChild(t);
+          const d=mk("div",{fontSize:"10px",color:C.muted,marginTop:"2px"});tx(d,it.detail);box.appendChild(d);
+          if(it.hit){const hh=mk("div",{fontSize:"10px",color:C.dim,marginTop:"3px"});tx(hh,"命中："+it.hit);box.appendChild(hh);}
+          if(it.fix){const ff=mk("div",{fontSize:"10px",color:"var(--fk-lime-text)",marginTop:"3px",opacity:".85"});tx(ff,"建议："+it.fix);box.appendChild(ff);}
+          card.appendChild(box);
+        });
+        const foot=mk("div",{display:"flex",justifyContent:"flex-end",gap:"8px",marginTop:"10px"});
+        const closeBtn=mk("button",{background:"none",border:"1px solid "+C.border,borderRadius:"7px",padding:"6px 14px",cursor:"pointer",color:C.muted,fontSize:"11px"});tx(closeBtn,"关闭");closeBtn.onclick=()=>ov.remove();
+        const fixBtn=mk("button",{background:r.passed?"transparent":"var(--fk-lime)",border:"1px solid "+(r.passed?C.border:"none"),borderRadius:"7px",padding:"6px 14px",cursor:r.passed?"not-allowed":"pointer",color:r.passed?C.dim:"#111",fontSize:"11px",fontWeight:"700",opacity:r.passed?".5":"1"});tx(fixBtn,"自动修改");
+        fixBtn.onclick=function(){if(r.passed)return;const fx=_fkAuditFix(txt,{mode:"flux"});if(fx.text!==txt){promptTA.value=fx.text;promptTA.oninput();}ov.remove();};
+        foot.append(closeBtn,fixBtn);card.appendChild(foot);
+        ov.appendChild(card);
+        ov.onclick=function(e){if(e.target===ov)ov.remove();};
+        document.body.appendChild(ov);
+      }
+      _fkAuditBtn.onclick=_fkOpenAudit;
+      _promptCorner.append(_copyPromptBtn,_mkTrBtn(()=>promptTA,"/flux_klein/translate",true),_promptExpandBtn,_fkAuditBtn);
       _fkCornerEl=_promptCorner;
       promptHdr.insertBefore(_promptCorner, _ulBtn);
       // ── Error panel ───────────────────────────────────────────────────────
