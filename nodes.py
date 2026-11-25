@@ -1506,10 +1506,10 @@ async def _chat_route(request):
         return web.json_response({"error": "no messages"}, status=400)
     model = (body.get("model") or _CHAT_DEFAULT_MODEL).strip()
     stream = bool(body.get("stream", False))
-    options = {"temperature": body.get("temperature", 0.7)}
+    options = {"temperature": body.get("temperature", 0.7), "repeat_penalty": float(body.get("repeat_penalty", 1.1)), "num_predict": int(body.get("num_predict", 2048))}
     if body.get("num_ctx"):
         options["num_ctx"] = int(body["num_ctx"])
-    payload = {"model": model, "messages": messages, "stream": stream,
+    payload = {"model": model, "messages": messages, "stream": stream, "think": bool(body.get("think", False)),
                "options": options,
                # 5 分钟：聊完自动让出显存，避免长期挤占 Flux 生图
                "keep_alive": os.environ.get("FLUX_KLEIN_KEEP_ALIVE", "5m")}

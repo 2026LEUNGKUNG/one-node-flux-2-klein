@@ -1,7 +1,8 @@
 import { app } from "../../scripts/app.js";
 import { api } from "../../scripts/api.js";
 // Build banner — check F12 console to confirm which version the browser loaded.
-console.log('[FK] one-node-flux-2-klein v1.0.0');
+const FK_VERSION = "1.0.2";
+console.log('[FK] one-node-flux-2-klein v'+FK_VERSION);
 const LIME = "var(--fk-lime)";
 // High-contrast palette. Lifted from the original darker greys because users
 // reported labels/borders fading into the dark background (muted/border/dim were
@@ -66,31 +67,31 @@ function _fkAuditCheck(text,opts){
   var TEXTWORD=/文字|字母|文案|标语|字样|水印|logo|typography|watermark|\btext\b|letters/i;
   var CAMERA=/ISO\s?\d+|白平衡|\d{3,4}\s?K\b|f\/\d|快门|1\/\d+\s?s|曝光补偿|动态范围|Canon|Nikon|Sony|EOS|\bA7\b/i;
   var GROUPS=[
-    {name:"写实与动漫冲突",a:/写实|照片|摄影|真实感|逼真|photoreal|realistic|photo/i,b:/动漫|插画|卡通|动画|二次元|漫画|anime|illustration|cartoon/i},
-    {name:"绘画与照片冲突",a:/油画|水彩|素描|水粉|oil painting|watercolor|sketch/i,b:/照片|摄影|写实|photo|photoreal/i},
-    {name:"三维与平面冲突",a:/3D|三维|渲染|octane|blender/i,b:/2D|平面|扁平|flat illustration/i}
+    {name:_bi("写实与动漫冲突","Realistic vs anime"),a:/写实|照片|摄影|真实感|逼真|photoreal|realistic|photo/i,b:/动漫|插画|卡通|动画|二次元|漫画|anime|illustration|cartoon/i},
+    {name:_bi("绘画与照片冲突","Painting vs photo"),a:/油画|水彩|素描|水粉|oil painting|watercolor|sketch/i,b:/照片|摄影|写实|photo|photoreal/i},
+    {name:_bi("三维与平面冲突","3D vs flat"),a:/3D|三维|渲染|octane|blender/i,b:/2D|平面|扁平|flat illustration/i}
   ];
   var o=opts||{}; var flux=o.mode==="flux";
   var s=String(text||"").trim();
   var items=[];
   var add=function(level,title,detail,hit,fix){items.push({level:level,title:title,detail:detail,hit:hit||"",fix:fix||""});};
-  if(!s){return {mode:flux?"flux":"general",size:0,err:1,warn:0,passed:false,items:[{level:"err",title:"还没有提示词",detail:"先写一段提示词再体检。",hit:"",fix:""}]};}
+  if(!s){return {mode:flux?"flux":"general",size:0,err:1,warn:0,passed:false,items:[{level:"err",title:_bi("还没有提示词","No prompt yet"),detail:_bi("先写一段提示词再体检。","Write a prompt first, then run the check."),hit:"",fix:""}]};}
   var first=s.split(/[。！？\n]/)[0].trim();
   var clause=first.split(/[，,、；;]/)[0].trim();
-  var subjectOk=false, subjectNote="主体应出现在第一句的第一个分句，模型对开头权重最高。";
-  if(o.subject&&String(o.subject).trim().length>=2){var key=String(o.subject).trim().slice(0,4);subjectOk=clause.indexOf(key)>=0;if(!subjectOk)subjectNote="第一个分句里没找到主体，它出现在后面了。";}
-  else{var stripped=clause.replace(LEAD,"").trim();subjectOk=stripped.length>=2&&!/^(整体|氛围|风格|柔和|温暖|明亮|写实|动漫|电影)/.test(stripped);if(!subjectOk)subjectNote="第一句开头像在写风格或氛围，主体被埋到后面了。";}
-  add(subjectOk?"ok":"err",subjectOk?"主体在开头":"主体没在开头",subjectNote,first.slice(0,44),subjectOk?"":"把「主体+外观」挪到第一句最前面，风格、光线、镜头往后放。");
+  var subjectOk=false, subjectNote=_bi("主体应出现在第一句的第一个分句，模型对开头权重最高。","The subject should open the first clause of the first sentence; the model weights the opening most.");
+  if(o.subject&&String(o.subject).trim().length>=2){var key=String(o.subject).trim().slice(0,4);subjectOk=clause.indexOf(key)>=0;if(!subjectOk)subjectNote=_bi("第一个分句里没找到主体，它出现在后面了。","No subject found in the first clause; it appears later.");}
+  else{var stripped=clause.replace(LEAD,"").trim();subjectOk=stripped.length>=2&&!/^(整体|氛围|风格|柔和|温暖|明亮|写实|动漫|电影)/.test(stripped);if(!subjectOk)subjectNote=_bi("第一句开头像在写风格或氛围，主体被埋到后面了。","The opening reads like style/mood; the subject is buried later.");}
+  add(subjectOk?"ok":"err",subjectOk?_bi("主体在开头","Subject first"):_bi("主体没在开头","Subject not first"),subjectNote,first.slice(0,44),subjectOk?"":_bi("把「主体+外观」挪到第一句最前面，风格、光线、镜头往后放。","Move 「subject + appearance」 to the very front of the first sentence; push style, lighting and camera to the back."));
   var negHits=_fkAuditHits(s,new RegExp(NEG.source,"g"),5);
-  add(negHits.length?"warn":"ok",negHits.length?"有否定说法":"没有否定句",negHits.length?(flux?"flux 几乎不吃否定词，否定句经常画反。":"建议把否定内容移到负面提示词框。"):"正向描述为主，出图更稳。",negHits.join("、"),negHits.length?"改成正面说法：例如「不要文字」→「画面干净、只有主体」。":"");
+  add(negHits.length?"warn":"ok",negHits.length?_bi("有否定说法","Has negatives"):_bi("没有否定句","No negatives"),negHits.length?(flux?_bi("flux 几乎不吃否定词，否定句经常画反。","flux barely honors negatives; they often get drawn backwards."):_bi("建议把否定内容移到负面提示词框。","Move negative content into the negative-prompt box.")):_bi("正向描述为主，出图更稳。","Prefer positive phrasing for steadier results."),negHits.join("、"),negHits.length?_bi("改成正面说法：例如「不要文字」→「画面干净、只有主体」。","Say it positively: e.g. 「no text」 → 「clean frame, subject only」."):"");
   var conflicts=[];
   GROUPS.forEach(function(g){var a=_fkAuditHits(s,new RegExp(g.a.source,"g"),1);var b=_fkAuditHits(s,new RegExp(g.b.source,"g"),1);if(a.length&&b.length)conflicts.push(g.name+"："+a[0]+" / "+b[0]);});
-  add(conflicts.length?"err":"ok",conflicts.length?"风格互相冲突":"风格一致",conflicts.length?"同时写了两类互斥风格，模型会取平均，两边都不像。":"没有发现互斥的风格词。",conflicts.join("；"),conflicts.length?"只留一条风格主线，其余删掉。":"");
+  add(conflicts.length?"err":"ok",conflicts.length?_bi("风格互相冲突","Conflicting styles"):_bi("风格一致","Consistent style"),conflicts.length?_bi("同时写了两类互斥风格，模型会取平均，两边都不像。","Two mutually exclusive styles at once; the model averages them and matches neither."):_bi("没有发现互斥的风格词。","No conflicting style words found."),conflicts.join("；"),conflicts.length?_bi("只留一条风格主线，其余删掉。","Keep one style thread, delete the rest."):"");
   var n=_fkAuditSize(s);var max=flux?240:1600;var hard=flux?400:2500;var level=n>hard?"err":n>max?"warn":"ok";
-  add(level,level==="ok"?"长度合适":"提示词偏长","当前约 "+n+" 个信息单位；"+(flux?"flux.2-klein 建议 80～240，超过 400 后面基本被稀释。":"通用建议 600～1600，超过 2500 重点会被淹没。"),"",level==="ok"?"":"删掉重复修饰和空话，把主体与关键细节留在前半段。");
+  add(level,level==="ok"?_bi("长度合适","Good length"):_bi("提示词偏长","Prompt too long"),_bi("当前约 ","About ")+n+_bi(" 个信息单位；"," info units; ")+(flux?_bi("flux.2-klein 建议 80～240，超过 400 后面基本被稀释。","flux.2-klein: 80–240 recommended; past 400 the tail is diluted."):_bi("通用建议 600～1600，超过 2500 重点会被淹没。","General: 600–1600; past 2500 the key points get lost.")),"",level==="ok"?"":_bi("删掉重复修饰和空话，把主体与关键细节留在前半段。","Cut repeated modifiers and filler; keep the subject and key details in the first half."));
   var abs=_fkAuditHits(s,new RegExp(ABSTRACT.source,"g"),6);
-  add(abs.length?"warn":"ok",abs.length?"有无用形容":"描述具体",abs.length?"这类词模型画不出来，等于白占字数。":"描述都是看得见的内容。",abs.join("、"),abs.length?"换成可见特征：例如「高级感」→「低饱和、柔和顶光、干净背景」。":"");
-  if(flux){var cam=_fkAuditHits(s,new RegExp(CAMERA.source,"g"),6);add(cam.length?"warn":"ok",cam.length?"写了机身参数":"参数已译成画面",cam.length?"flux 看不懂 ISO、白平衡这些数字，要写成画面效果。":"没有堆砌机身参数。",cam.join("、"),cam.length?"「5200K」→「色彩中性自然」，「f/2.0」→「背景柔和虚化」。":"");var tw=_fkAuditHits(s,new RegExp(TEXTWORD.source,"g"),6);add(tw.length?"warn":"ok",tw.length?"有文字类要求":"没有文字要求",tw.length?"flux 对文字与水印类要求不可靠，写了反而容易画出来。":"不会触发模型的文字渲染短板。",tw.join("、"),tw.length?"把文字需求去掉；需要文字的话后期自己加。":"");}
+  add(abs.length?"warn":"ok",abs.length?_bi("有无用形容","Vague words"):_bi("描述具体","Concrete description"),abs.length?_bi("这类词模型画不出来，等于白占字数。","The model can’t draw these; they just waste length."):_bi("描述都是看得见的内容。","Everything described is visible content."),abs.join("、"),abs.length?_bi("换成可见特征：例如「高级感」→「低饱和、柔和顶光、干净背景」。","Use visible traits: e.g. 「premium feel」 → 「low saturation, soft top light, clean background」."):"");
+  if(flux){var cam=_fkAuditHits(s,new RegExp(CAMERA.source,"g"),6);add(cam.length?"warn":"ok",cam.length?_bi("写了机身参数","Camera params used"):_bi("参数已译成画面","Params as visuals"),cam.length?_bi("flux 看不懂 ISO、白平衡这些数字，要写成画面效果。","flux can’t read ISO/white-balance numbers; describe the visual effect instead."):_bi("没有堆砌机身参数。","No camera-parameter stuffing."),cam.join("、"),cam.length?_bi("「5200K」→「色彩中性自然」，「f/2.0」→「背景柔和虚化」。","「5200K」 → 「neutral natural color」, 「f/2.0」 → 「softly blurred background」."):"");var tw=_fkAuditHits(s,new RegExp(TEXTWORD.source,"g"),6);add(tw.length?"warn":"ok",tw.length?_bi("有文字类要求","Text requests"):_bi("没有文字要求","No text requests"),tw.length?_bi("flux 对文字与水印类要求不可靠，写了反而容易画出来。","flux is unreliable with text/watermark; asking for it often makes it appear."):_bi("不会触发模型的文字渲染短板。","Won’t trigger the model’s weak text rendering."),tw.join("、"),tw.length?_bi("把文字需求去掉；需要文字的话后期自己加。","Drop text requests; add any text in post if needed."):"");}
   var err=items.filter(function(x){return x.level==="err";}).length;
   var warn=items.filter(function(x){return x.level==="warn";}).length;
   return {mode:flux?"flux":"general",size:n,err:err,warn:warn,passed:!err&&!warn,items:items};
@@ -136,6 +137,16 @@ const tx  = (e,t) => { if(typeof t==="string") e._fkSrc=t; e.textContent=_T(t); 
 // 只翻译下面字典里精确列出的"界面显示文字"。未收录的字符串（模型名、采样器
 // 名、节点类型、文件路径、内部节点标题等）原样返回，因此不会影响任何逻辑。
 const _ZH = {
+  "Move/Scale":"移动/缩放",
+  "Pan":"平移",
+  "Zoom":"缩放",
+  "Cancel select":"退出多选",
+  "Widen the painted mask outward so object edges and shadows are fully covered. 0 = off.":"向外扩展涂绘的蒙版，使物体边缘和阴影被完整覆盖。0=关闭。",
+  "SeedVR2: invents fine detail, best on small inputs, needs an upscale model + VAE. VOSR2: one-step super-resolution, faster and lighter, uses its own bundled model (no separate picks). SeedVR2 is the default.":"SeedVR2：擅长生成精细细节，小图效果最好，需要放大模型 + VAE。VOSR2：一步超分，更快更轻量，使用自带模型（无需单独选择）。默认使用 SeedVR2。",
+  "The image is encoded and decoded in square tiles instead of all at once. Smaller tiles use less VRAM but are a bit slower. Drop to 256 or 128 if the upscale runs out of memory. This also applies to the Upscale button in the other modes.":"图像按正方形瓦片逐块编码和解码，而不是一次性全图处理。瓦片越小显存占用越低但略慢；若放大时显存不够，可降到 256 或 128。其他模式里的放大按钮同样适用。",
+  "Copy log":"复制日志",
+"Copied":"已复制",
+"Prompt copied ✓":"提示词已复制 ✓",
   "Enabled":"已启用","Disabled":"未启用",
   "I2I slot":"图生图","Paint slot":"绘画","Upscale slot":"放大",
   "Set a side to expand/crop, a longer-side scale, or a crop ratio before clicking Apply Changes.":"请先设置某边扩展/裁剪、按长边缩放值或裁切比例，再点“应用更改”。","Load an image first.":"请先加载图片。","Upload failed: ":"上传失败：","Mask upload failed: ":"遮罩上传失败：",
@@ -258,7 +269,109 @@ const _ZH = {
 };
 // Chinese-source tooltip -> English counterpart, so _TT can show "中文  English".
 const _EN = {
-  "点击选择 / 拖拽 / Ctrl+V 粘贴图片":"Click / drag / Ctrl+V to paste an image",
+  "\u6539\u5199\u5f53\u524d\u63d0\u793a\u8bcd":"Rewrite current prompt",
+  "\u6309\u5f53\u524d\u6a21\u5757\u4f18\u5316":"Optimize for current module",
+  "\u7ffb\u8bd1\u5f53\u524d\u63d0\u793a\u8bcd":"Translate current prompt",
+  "\u81ea\u52a8\u8ddf\u968f\u5f53\u524d\u6a21\u5757":"Auto (follow current module)",
+  "\u65b0\u5efa\u5bf9\u8bdd":"New chat",
+  "\u6e05\u7a7a\u5f53\u524d\u5bf9\u8bdd":"Clear current chat",
+  "\u6536\u8d77\u9762\u677f":"Collapse panel",
+  "\u5f15\u7528":"Quote",
+  "\u586b\u5165\u63d0\u793a\u8bcd":"Fill into prompt",
+  "\u6539\u5199":"Rewrite",
+  "\u6587\u751f\u56fe":"Text to Image",
+  "\u591a\u56fe\u7f16\u8f91":"Multi-Edit",
+  "\u5355\u56fe\u7f16\u8f91(\u5c40\u90e8\u91cd\u7ed8)":"Single-Edit (Inpaint)",
+  "\u7ed8\u753b":"Paint",
+  "\u8349\u56fe":"Sketch",
+  "\u6269\u56fe":"Outpaint",
+  "\u6df1\u5ea6":"Depth",
+  "\u7ebf\u6761":"Lineart",
+  "\u6d17\u56fe":"Wash",
+  "\u6362\u8138":"Faceswap",
+  "\u4eba\u7269\u8fc1\u79fb":"Scene",
+  "\u98ce\u683c\u8fc1\u79fb":"Style",
+  "\u59ff\u52bf\u8fc1\u79fb":"Pose",
+  "\u7cbe\u4fee":"Retouch",
+  "\u653e\u5927":"Upscale",
+  "\u8c03\u8272":"Tone",
+  "\u62a0\u56fe":"Cutout",
+  "AI \u52a9\u624b":"AI Assistant",
+  "\u4e00\u952e\u91cd\u542f\u540e\u7aef":"Restart backend",
+  "\u4e00\u952e\u5173\u95ed\u540e\u7aef":"Shut down backend",
+  "\u4e00\u952e\u91ca\u653e\u663e\u5b58\u7f13\u5b58\uff08Shift+\u70b9\u51fb\uff1a\u8fde\u6a21\u578b\u4e00\u8d77\u5378\u8f7d\uff0c\u66f4\u5f7b\u5e95\uff09":"Free VRAM cache (Shift+click: also unload models, more thorough)",
+  "\u66f4\u591a":"More",
+  "\u591a\u9009\u663e\u793a":"Multi-select",
+  "\u91cd\u7ed8":"Inpaint",
+  "\u6211":"Me",
+  "\u590d\u5236":"Copy",
+  "\u5220\u9664\u6b64\u5bf9\u8bdd":"Delete this chat",
+  "\u91cd\u547d\u540d\u6b64\u5bf9\u8bdd":"Rename this chat",
+  "\u53d6\u6d88\u5f15\u7528":"Cancel quote",
+  "\u9644\u52a0\u5f53\u524d\u9884\u89c8\u56fe / \u7c98\u8d34\u56fe\u7247":"Attach current preview / paste image",
+  "\u9009\u62e9\u6280\u80fd\u540e\uff0c\u6309\u8f93\u5165\u6846\u6587\u6848\u8fdb\u884c\u5bf9\u8bdd":"Pick a skill, then chat using the input text",
+  "\u91ca\u653e\u5bf9\u8bdd\u6a21\u578b\u663e\u5b58\uff08\u751f\u56fe\u63d0\u901f\uff0c\u4e0b\u6b21\u5bf9\u8bdd\u81ea\u52a8\u91cd\u8f7d\uff09":"Free chat model VRAM (faster generation; reloads automatically next chat)",
+  "\u79fb\u9664\u8fd9\u5f20\u56fe":"Remove this image",
+  "\u70b9\u51fb\u67e5\u770b\u5927\u56fe":"Click to view full size",
+  "\u4f7f\u7528":"Use",
+  "\u8ffd\u52a0":"Append",
+  "\u7f16\u8f91":"Edit",
+  "\u5220\u9664":"Delete",
+  "\u81ea\u7531":"Free",
+  "\u81ea\u7531\u5bf9\u8bdd":"Free chat",
+  "\u770b\u56fe\u5199\u63d0\u793a\u8bcd":"Describe from image",
+  "\u6539\u5199\u63d0\u793a\u8bcd":"Rewrite prompt",
+  "\u6309\u6a21\u5757\u4f18\u5316":"Optimize by module",
+  "\u7ffb\u8bd1\u63d0\u793a\u8bcd":"Translate prompt",
+  "\u4e00\u53e5\u8bdd\u6269\u5199":"Expand one line",
+  "\u4e3b\u4f53\u5728\u5f00\u5934":"Subject first",
+  "\u4e3b\u4f53\u6ca1\u5728\u5f00\u5934":"Subject not first",
+  "\u6ca1\u6709\u5426\u5b9a\u53e5":"No negatives",
+  "\u6709\u5426\u5b9a\u8bf4\u6cd5":"Has negatives",
+  "\u98ce\u683c\u4e00\u81f4":"Consistent style",
+  "\u98ce\u683c\u4e92\u76f8\u51b2\u7a81":"Conflicting styles",
+  "\u957f\u5ea6\u5408\u9002":"Good length",
+  "\u63d0\u793a\u8bcd\u504f\u957f":"Prompt too long",
+  "\u63cf\u8ff0\u5177\u4f53":"Concrete description",
+  "\u6709\u65e0\u7528\u5f62\u5bb9":"Vague words",
+  "\u53c2\u6570\u5df2\u8bd1\u6210\u753b\u9762":"Params as visuals",
+  "\u5199\u4e86\u673a\u8eab\u53c2\u6570":"Camera params used",
+  "\u6ca1\u6709\u6587\u5b57\u8981\u6c42":"No text requests",
+  "\u6709\u6587\u5b57\u7c7b\u8981\u6c42":"Text requests",
+  "\u8fd8\u6ca1\u6709\u63d0\u793a\u8bcd":"No prompt yet",
+  "\u901a\u8fc7":"Passed",
+  "↺ 设为默认":"↺ Set as default",
+"✓ 已设为默认":"✓ Set as default",
+"fork by LEUNGKUNG · 原作 yanokusnir":"fork by LEUNGKUNG · original by yanokusnir",
+"添加图片":"Add image",
+"清零":"Reset to 0",
+"RMBG-1.4 专业模型抠图：直接干净抠出画面主体（人像/产品），边缘利落、速度快，不依赖背景是否纯色。":"RMBG-1.4 pro cutout model: cleanly extracts the main subject (portrait/product) with sharp edges and fast speed, regardless of background color.",
+"清除涂抹":"Clear paint",
+"✓ 已涂抹（点击重涂）":"✓ Painted (click to repaint)",
+"✏ 涂抹抠图（涂哪里抠哪里）":"✏ Paint cutout (cut where you paint)",
+"在图上涂抹要保留的部分（涂=保留，不涂=抠掉）":"Paint the parts to keep on the image (paint = keep, unpainted = cut out)",
+"笔刷":"Brush",
+"橡皮":"Eraser",
+"清空":"Clear",
+"取消":"Cancel",
+"用下方文字描述目标风格，AI 整图重绘并尽量保留原图构图（两段采样 + 潜变量回混）。需要先在设置里选模型；输出尺寸≈原图。":"Describe the target style below; AI repaints the whole image while keeping the original composition as much as possible (two-stage sampling + latent blending). Pick a model in Settings first; output size ≈ original.",
+"原图":"Original",
+"保留原图度":"Keep original strength",
+"调色中…":"Coloring…",
+"出图前体检":"Pre-generation check",
+"关闭":"Close",
+"自动修改":"Auto-fix",
+"新对话":"New chat",
+"Hi，我是你的 AI 助手":"Hi, I'm your AI assistant",
+"FLUX.2 klein 辅助你的创作":"FLUX.2 klein assists your creation",
+"模块":"Module",
+"Ctrl+点击：把当前预览图放入该模块并跳转":"Ctrl+click: put the current preview into this module and jump to it",
+"拖动排序分类":"Drag to reorder categories",
+"开始你的创作，或让 AI 帮你写 / 改提示词…":"Start creating, or let AI write / refine your prompt…",
+"思考中…":"Thinking…",
+"（已停止）":"(stopped)",
+"出错了:":"Error: ",
+  "点击选择 / 拖拽 / Ctrl+V 粘贴 / Ctrl+点击放入预览图":"Click to choose / drag / Ctrl+V paste / Ctrl+click to drop the preview",
   "删除该图片位置":"Remove this image slot",
   "百度翻译 API 设置":"Baidu Translate API settings",
   "翻译":"Translate",
@@ -292,7 +405,7 @@ const _EN = {
   "添加到 ":"Add to ",
   "未知错误。":"Unknown error.",
   "确定":"OK",
-  "The image is encoded and decoded in square tiles instead of all at once. Smaller tiles use less VRAM but are a bit slower. Drop to 256 or 128 if the upscale runs out of memory. This also applies to the Upscale button in the other modes.":"图像按正方形瓦片逐块编码和解码，而不是一次性全图处理。瓦片越小显存占用越低但略慢；若放大时显存不够，可降到 256 或 128。其他模式里的放大按钮同样适用。",
+  
   "↺ 默认设署":"↺ Reset defaults",
 };
 const _ZH_KEY = "one_node_flux_klein_lang";
@@ -309,6 +422,8 @@ const _n = (count, one, many, zh) => { if (_fkLang === "zh" && zh) return zh; re
 // Bilingual tooltip: in Chinese mode show "中文  English" for any known string; English mode shows the original.
 const _TT = (s) => _T(s); // single-language: Chinese mode -> Chinese, English mode -> English
 const _setT = (el, s) => { if (el) { el._fkTitle = s; el.title = _TT(s); } return el; };
+// Bilingual literal picker: returns English when the UI language is English, else Chinese.
+function _bi(zh,en){ return (_fkLang === "en") ? en : zh; }
 // Re-apply translation to every label/title/placeholder that recorded its source string.
 // Walks each cached node UI so a language switch is instant, without rebuilding the DOM.
 function _fkRetranslate() {
@@ -324,6 +439,17 @@ function _fkRetranslate() {
       if (!r) return;
       apply(r);
       r.querySelectorAll("*").forEach(apply);
+    });
+    // Also sweep overlays mounted directly on document.body/documentElement
+    // (confirm popover, "Use as…" dropdown, lightbox, sketch/mask overlays,
+    // toasts, context menus). They record _fkSrc/_fkTitle/_fkPh via tx/_setT/mk
+    // but live outside any node root, so the per-node walk above misses them.
+    [document.body, document.documentElement].forEach(host => {
+      if (!host) return;
+      apply(host);
+      host.querySelectorAll("*").forEach(el => {
+        if (el._fkSrc !== undefined || el._fkTitle !== undefined || el._fkPh !== undefined) apply(el);
+      });
     });
   } catch (e) { console.warn("[FluxKlein] retranslate:", e); }
 }
@@ -607,7 +733,7 @@ function ImgSlot(optional, onFile, onDims){
   ico.style.color=C.muted;ico.style.transition="color .18s";ico.style.pointerEvents="none";
   ico.innerHTML=`<rect x="3" y="3" width="18" height="18" rx="2.5"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/>`;
   const lbl=mk("div",{fontSize:"8px",color:C.muted,pointerEvents:"none",letterSpacing:".04em",fontWeight:"600",transition:"color .18s"});lbl.classList.add("fk-slot-lbl");
-  _setT(wrap,"点击选择 / 拖拽 / Ctrl+V 粘贴图片");
+  _setT(wrap,"点击选择 / 拖拽 / Ctrl+V 粘贴 / Ctrl+点击放入预览图");
   tx(lbl,"Add image");
   if(optional){
     const optPill=mk("div",{fontSize:"6px",color:C.muted,letterSpacing:".06em",fontWeight:"700",
@@ -1379,7 +1505,8 @@ app.registerExtension({
           prodMaxRes: saved.prodMaxRes||512, prodTiles: saved.prodTiles||6, prodTileSize: saved.prodTileSize||1024, prodCC: saved.prodCC||"lab",
           upSteps: saved.upSteps||1, upCC: saved.upCC||"wavelet",
           previewW:     saved.previewW||300,
-          chatW:      saved.chatW||320,
+          chatW:      (saved.chatW && saved.chatW!==320 && saved.chatW!==260 && saved.chatW!==360 && saved.chatW!==300) ? saved.chatW : 270,
+          chatTemp: (saved.chatTemp!==undefined)?saved.chatTemp:0.7,
           previewH:     saved.previewH||0,
           previewUrl:   null,
         };
@@ -1422,7 +1549,7 @@ app.registerExtension({
           userLoras:S.userLoras, soundEnabled, extLoaders:S.extLoaders,
           downscaleRef:S.downscaleRef, downscaleRefMP:S.downscaleRefMP,
           layoutMode:S.layoutMode, navOrder:S.navOrder, navHidden:S.navHidden, navNames:S.navNames, toolOrder:S.toolOrder, toolHidden:S.toolHidden, toolNames:S.toolNames, opFeather:S.opFeather, opSnap:S.opSnap, opCropRatio:S.opCropRatio, appendMode:S.appendMode,
-          previewW:S.previewW, previewH:S.previewH, chatW:S.chatW,
+          previewW:S.previewW, previewH:S.previewH, chatW:S.chatW, chatTemp:S.chatTemp,
           shift:S.shift, prodMaxRes:S.prodMaxRes, prodTiles:S.prodTiles, prodTileSize:S.prodTileSize, prodCC:S.prodCC, upSteps:S.upSteps, upCC:S.upCC,
         });
       };
@@ -1995,6 +2122,7 @@ app.registerExtension({
       const helpHdr=mk("div",{display:"flex",alignItems:"center",justifyContent:"space-between",marginBottom:"16px",flexShrink:"0"});
       const helpTitle=mk("div",{fontSize:"13px",fontWeight:"700",letterSpacing:".06em",textTransform:"uppercase",color:C.text});
       tx(helpTitle,"✦ Help");
+const helpVer=mk("span",{fontSize:"10px",fontWeight:"600",color:C.muted,marginLeft:"8px"});helpVer.textContent="v"+FK_VERSION;helpTitle.appendChild(helpVer);
       const helpClose=mk("button",{background:"transparent",border:`1px solid #e05555`,borderRadius:"6px",padding:"4px 14px",fontSize:"11px",color:"#e05555",cursor:"pointer",transition:"opacity .15s",outline:"none"});
       tx(helpClose,"✕  Close");
       helpClose.onmouseenter=()=>helpClose.style.opacity=".7";
@@ -2082,16 +2210,20 @@ app.registerExtension({
       const linksCol=mk("div",{display:"flex",flexDirection:"column",gap:"6px",flex:"1"});
       const linksSectionTitle=mk("div",{fontSize:"11px",fontWeight:"700",color:C.text,letterSpacing:".02em",marginBottom:"6px"});
       tx(linksSectionTitle,"Official Links");
+      const FK_IC_GITHUB="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12";
+      const FK_IC_HF="M12.025 1.13c-5.77 0-10.449 4.647-10.449 10.378 0 1.112.178 2.181.503 3.185.064-.222.203-.444.416-.577a.96.96 0 0 1 .524-.15c.293 0 .584.124.84.284.278.173.48.408.71.694.226.282.458.611.684.951v-.014c.017-.324.106-.622.264-.874s.403-.487.762-.543c.3-.047.596.06.787.203s.31.313.4.467c.15.257.212.468.233.542.01.026.653 1.552 1.657 2.54.616.605 1.01 1.223 1.082 1.912.055.537-.096 1.059-.38 1.572.637.121 1.294.187 1.967.187.657 0 1.298-.063 1.921-.178-.287-.517-.44-1.041-.384-1.581.07-.69.465-1.307 1.081-1.913 1.004-.987 1.647-2.513 1.657-2.539.021-.074.083-.285.233-.542.09-.154.208-.323.4-.467a1.08 1.08 0 0 1 .787-.203c.359.056.604.29.762.543s.247.55.265.874v.015c.225-.34.457-.67.683-.952.23-.286.432-.52.71-.694.257-.16.547-.284.84-.285a.97.97 0 0 1 .524.151c.228.143.373.388.43.625l.006.04a10.3 10.3 0 0 0 .534-3.273c0-5.731-4.678-10.378-10.449-10.378M8.327 6.583a1.5 1.5 0 0 1 .713.174 1.487 1.487 0 0 1 .617 2.013c-.183.343-.762-.214-1.102-.094-.38.134-.532.914-.917.71a1.487 1.487 0 0 1 .69-2.803m7.486 0a1.487 1.487 0 0 1 .689 2.803c-.385.204-.536-.576-.916-.71-.34-.12-.92.437-1.103.094a1.487 1.487 0 0 1 .617-2.013 1.5 1.5 0 0 1 .713-.174m-10.68 1.55a.96.96 0 1 1 0 1.921.96.96 0 0 1 0-1.92m13.838 0a.96.96 0 1 1 0 1.92.96.96 0 0 1 0-1.92M8.489 11.458c.588.01 1.965 1.157 3.572 1.164 1.607-.007 2.984-1.155 3.572-1.164.196-.003.305.12.305.454 0 .886-.424 2.328-1.563 3.202-.22-.756-1.396-1.366-1.63-1.32q-.011.001-.02.006l-.044.026-.01.008-.03.024q-.018.017-.035.036l-.032.04a1 1 0 0 0-.058.09l-.014.025q-.049.088-.11.19a1 1 0 0 1-.083.116 1.2 1.2 0 0 1-.173.18q-.035.029-.075.058a1.3 1.3 0 0 1-.251-.243 1 1 0 0 1-.076-.107c-.124-.193-.177-.363-.337-.444-.034-.016-.104-.008-.2.022q-.094.03-.216.087-.06.028-.125.063l-.13.074q-.067.04-.136.086a3 3 0 0 0-.135.096 3 3 0 0 0-.26.219 2 2 0 0 0-.12.121 2 2 0 0 0-.106.128l-.002.002a2 2 0 0 0-.09.132l-.001.001a1.2 1.2 0 0 0-.105.212q-.013.036-.024.073c-1.139-.875-1.563-2.317-1.563-3.203 0-.334.109-.457.305-.454m.836 10.354c.824-1.19.766-2.082-.365-3.194-1.13-1.112-1.789-2.738-1.789-2.738s-.246-.945-.806-.858-.97 1.499.202 2.362c1.173.864-.233 1.45-.685.64-.45-.812-1.683-2.896-2.322-3.295s-1.089-.175-.938.647 2.822 2.813 2.562 3.244-1.176-.506-1.176-.506-2.866-2.567-3.49-1.898.473 1.23 2.037 2.16c1.564.932 1.686 1.178 1.464 1.53s-3.675-2.511-4-1.297c-.323 1.214 3.524 1.567 3.287 2.405-.238.839-2.71-1.587-3.216-.642-.506.946 3.49 2.056 3.522 2.064 1.29.33 4.568 1.028 5.713-.624m5.349 0c-.824-1.19-.766-2.082.365-3.194 1.13-1.112 1.789-2.738 1.789-2.738s.246-.945.806-.858.97 1.499-.202 2.362c-1.173.864.233 1.45.685.64.451-.812 1.683-2.896 2.322-3.295s1.089-.175.938.647-2.822 2.813-2.562 3.244 1.176-.506 1.176-.506 2.866-2.567 3.49-1.898-.473 1.23-2.037 2.16c-1.564.932-1.686 1.178-1.464 1.53s3.675-2.511 4-1.297c.323 1.214-3.524 1.567-3.287 2.405.238.839 2.71-1.587 3.216-.642.506.946-3.49 2.056-3.522 2.064-1.29.33-4.568 1.028-5.713-.624";
+      const FK_IC_BILI="M17.813 4.653h.854c1.51.054 2.769.578 3.773 1.574 1.004.995 1.524 2.249 1.56 3.76v7.36c-.036 1.51-.556 2.769-1.56 3.773s-2.262 1.524-3.773 1.56H5.333c-1.51-.036-2.769-.556-3.773-1.56S.036 18.858 0 17.347v-7.36c.036-1.511.556-2.765 1.56-3.76 1.004-.996 2.262-1.52 3.773-1.574h.774l-1.174-1.12a1.234 1.234 0 0 1-.373-.906c0-.356.124-.658.373-.907l.027-.027c.267-.249.573-.373.92-.373.347 0 .653.124.92.373L9.653 4.44c.071.071.134.142.187.213h4.267a.836.836 0 0 1 .16-.213l2.853-2.747c.267-.249.573-.373.92-.373.347 0 .662.151.929.4.267.249.391.551.391.907 0 .355-.124.657-.373.906zM5.333 7.24c-.746.018-1.373.276-1.88.773-.506.498-.769 1.13-.786 1.894v7.52c.017.764.28 1.395.786 1.893.507.498 1.134.756 1.88.773h13.334c.746-.017 1.373-.275 1.88-.773.506-.498.769-1.129.786-1.893v-7.52c-.017-.765-.28-1.396-.786-1.894-.507-.497-1.134-.755-1.88-.773zM8 11.107c.373 0 .684.124.933.373.25.249.383.569.4.96v1.173c-.017.391-.15.711-.4.96-.249.25-.56.374-.933.374s-.684-.125-.933-.374c-.25-.249-.383-.569-.4-.96V12.44c0-.373.129-.689.386-.947.258-.257.574-.386.947-.386zm8 0c.373 0 .684.124.933.373.25.249.383.569.4.96v1.173c-.017.391-.15.711-.4.96-.249.25-.56.374-.933.374s-.684-.125-.933-.374c-.25-.249-.383-.569-.4-.96V12.44c.017-.391.15-.711.4-.96.249-.249.56-.373.933-.373Z";
+      const FK_IC_FLUX="M11.402 23.747c.154.075.306.154.454.238.181.038.37.004.525-.097l.386-.251c-1.242-.831-2.622-1.251-3.998-1.602l2.633 1.712Zm-7.495-5.783a8.088 8.088 0 0 1-.222-.236.696.696 0 0 0 .112 1.075l2.304 1.498c1.019.422 2.085.686 3.134.944 1.636.403 3.2.79 4.554 1.728l.697-.453c-1.541-1.158-3.327-1.602-5.065-2.03-2.039-.503-3.965-.977-5.514-2.526Zm1.414-1.322-.665.432c.023.024.044.049.068.073 1.702 1.702 3.825 2.225 5.877 2.731 1.778.438 3.469.856 4.9 1.982l.682-.444c-1.612-1.357-3.532-1.834-5.395-2.293-2.019-.497-3.926-.969-5.467-2.481Zm7.502 2.084c1.596.412 3.096.904 4.367 2.036l.67-.436c-1.484-1.396-3.266-1.953-5.037-2.403v.803Zm.698-2.337a64.695 64.695 0 0 1-.698-.174v.802l.512.127c2.039.503 3.965.978 5.514 2.526l.007.009.663-.431c-.041-.042-.079-.086-.121-.128-1.702-1.701-3.824-2.225-5.877-2.731Zm-.698-1.928v.816c.624.19 1.255.347 1.879.501 2.039.502 3.965.977 5.513 2.526.077.077.153.157.226.239a.704.704 0 0 0-.238-.911l-3.064-1.992c-.744-.245-1.502-.433-2.251-.618a31.436 31.436 0 0 1-2.065-.561Zm-1.646 3.049c-1.526-.4-2.96-.888-4.185-1.955l-.674.439c1.439 1.326 3.151 1.88 4.859 2.319v-.803Zm0-1.772a8.543 8.543 0 0 1-2.492-1.283l-.686.446c.975.804 2.061 1.293 3.178 1.655v-.818Zm0-1.946a7.59 7.59 0 0 1-.776-.453l-.701.456c.462.337.957.627 1.477.865v-.868Zm3.533.269-1.887-1.226v.581c.614.257 1.244.473 1.887.645Zm5.493-8.863L12.381.112a.705.705 0 0 0-.762 0L3.797 5.198a.698.698 0 0 0 0 1.171l7.38 4.797V7.678a.414.414 0 0 0-.412-.412h-.543a.413.413 0 0 1-.356-.617l1.777-3.079a.412.412 0 0 1 .714 0l1.777 3.079a.413.413 0 0 1-.356.617h-.543a.414.414 0 0 0-.412.412v3.488l7.38-4.797a.7.7 0 0 0 0-1.171Z";
       const linksRow=mk("div",{display:"flex",gap:"5px",flexWrap:"wrap"});
       [
-        {name:"🌐 FLUX.2-klein",url:"https://bfl.ai/models/flux-2-klein"},
-        {name:"⚙ GitHub",url:"https://github.com/black-forest-labs/flux2"},
-        {name:"🤗 HuggingFace",url:"https://huggingface.co/black-forest-labs"},
-      ].forEach(({name,url})=>{
+        {name:"FLUX.2-klein",url:"https://bfl.ai/models/flux-2-klein",icon:FK_IC_FLUX},
+        {name:"GitHub",url:"https://github.com/black-forest-labs/flux2",icon:FK_IC_GITHUB},
+        {name:"HuggingFace",url:"https://huggingface.co/black-forest-labs",icon:FK_IC_HF},
+      ].forEach(({name,url,icon})=>{
         const a=document.createElement("a");
         a.href=url; a.target="_blank"; a.rel="noopener";
         Object.assign(a.style,{fontSize:"10px",color:C.muted,background:C.bg2,border:`1px solid ${C.border}`,borderRadius:"5px",padding:"4px 10px",textDecoration:"none",transition:"border-color .15s,color .15s",display:"inline-block"});
-        a.textContent=name;
+        a.innerHTML='<svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" style="vertical-align:-2px;margin-right:5px"><path d="'+icon+'"/></svg>'+name;
         a.addEventListener("mouseenter",()=>{a.style.borderColor=C.text;a.style.color=C.text;});
         a.addEventListener("mouseleave",()=>{a.style.borderColor=C.border;a.style.color=C.muted;});
         linksRow.appendChild(a);
@@ -2103,13 +2235,13 @@ app.registerExtension({
       tx(authorSectionTitle,"Follow along");
       const authorRow=mk("div",{display:"flex",gap:"5px",flexWrap:"wrap",justifyContent:"flex-end"});
       [
-        {name:"📺 Bilibili",url:"https://space.bilibili.com/339719204",color:"#fb7299"},
-        {name:"⚙ GitHub",url:"https://github.com/2026LEUNGKUNG",color:C.text},
-      ].forEach(({name,url,color})=>{
+        {name:"Bilibili",url:"https://space.bilibili.com/339719204",color:"#fb7299",icon:FK_IC_BILI},
+        {name:"GitHub",url:"https://github.com/2026LEUNGKUNG",color:C.text,icon:FK_IC_GITHUB},
+      ].forEach(({name,url,color,icon})=>{
         const a=document.createElement("a");
         a.href=url; a.target="_blank"; a.rel="noopener";
         Object.assign(a.style,{fontSize:"10px",color,background:C.bg2,border:`1px solid ${C.border}`,borderRadius:"5px",padding:"4px 10px",textDecoration:"none",transition:"border-color .15s,color .15s,background .15s",display:"inline-block",fontWeight:"600"});
-        a.textContent=name;
+        a.innerHTML='<svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" style="vertical-align:-2px;margin-right:5px"><path d="'+icon+'"/></svg>'+name;
         a.addEventListener("mouseenter",()=>{a.style.borderColor=color;a.style.background=C.bg3;});
         a.addEventListener("mouseleave",()=>{a.style.borderColor=C.border;a.style.background=C.bg2;});
         authorRow.appendChild(a);
@@ -2253,7 +2385,7 @@ app.registerExtension({
         {id:"faceswap",src:"FACESWAP"},{id:"scene",src:"SCENE"},{id:"style",src:"STYLE"},{id:"pose",src:"POSE"},{id:"product",src:"PRODUCT"},{id:"upscale",src:"UPSCALE"},{id:"tone",src:"Tone"},
       ];
       const NAV_EL={};
-      NAV_DEF.forEach(d=>{ NAV_EL[d.id]=Pill(d.src,activePill===d.id,(ev)=>{ if(ev&&(ev.ctrlKey||ev.metaKey)){ _fkQuickLoad(d.id); } else setPill(d.id); }); NAV_EL[d.id].title="Ctrl+点击：把当前预览图放入该模块并跳转"; });
+      NAV_DEF.forEach(d=>{ NAV_EL[d.id]=Pill(d.src,activePill===d.id,(ev)=>{ if(ev&&(ev.ctrlKey||ev.metaKey)){ _fkQuickLoad(d.id); } else setPill(d.id); }); NAV_EL[d.id].title=_T("Ctrl+点击：把当前预览图放入该模块并跳转"); });
       const _navLabel=(id)=>{
         const c=S.navNames&&S.navNames[id];
         return (c&&String(c).trim())?String(c).trim():NAV_DEF.find(x=>x.id===id).src;
@@ -7074,7 +7206,7 @@ width:"34px",background:C.bg2,border:`1px solid ${C.border}`,borderRadius:"4px",
       const _inpGrowVal=mk("span",{fontSize:"9px",color:"var(--fk-lime-text)",fontWeight:"700",whiteSpace:"nowrap",minWidth:"26px"});
       const _inpGrowFmt=()=>{ const v=+S.inpMaskGrow||0; tx(_inpGrowVal, v>0?(v+"px"):"Off"); };
       _inpGrowSlider.value=String(S.inpMaskGrow); _inpGrowFmt();
-      _inpGrowRow.title="Widen the painted mask outward so object edges and shadows are fully covered. 0 = off.";
+      _setT(_inpGrowRow,"Widen the painted mask outward so object edges and shadows are fully covered. 0 = off.");
       _inpGrowSlider.oninput=()=>{ S.inpMaskGrow=+_inpGrowSlider.value||0; _inpGrowFmt(); persist(); };
       _inpGrowRow.append(_inpGrowLbl,_inpGrowSlider,_inpGrowVal);
       // Color match (restore): pull the repainted result's color back toward the
@@ -9657,7 +9789,7 @@ width:"34px",background:C.bg2,border:`1px solid ${C.border}`,borderRadius:"4px",
         display:"flex",alignItems:"center",gap:"5px",
         transition:"background .15s,color .15s,border-color .15s",
       });
-      previewUseBtn.innerHTML=`${_T("Use as…")} <svg viewBox="0 0 10 6" width="8" height="8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><polyline points="1,1 5,5 9,1"/></svg>`;
+      previewUseBtn.innerHTML=`<span class="fk-useas"></span> <svg viewBox="0 0 10 6" width="8" height="8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><polyline points="1,1 5,5 9,1"/></svg>`;
       previewUseBtn.onmouseenter=()=>{previewUseBtn.style.background="rgba(40,40,40,.97)";previewUseBtn.style.color="#fff";previewUseBtn.style.borderColor="rgba(255,255,255,.4)";};
       previewUseBtn.onmouseleave=()=>{previewUseBtn.style.background="rgba(20,20,20,.88)";previewUseBtn.style.color="rgba(255,255,255,.88)";previewUseBtn.style.borderColor="rgba(255,255,255,.22)";};
       const previewUseDrop=mk("div",{
@@ -9740,7 +9872,7 @@ width:"34px",background:C.bg2,border:`1px solid ${C.border}`,borderRadius:"4px",
       document.addEventListener("click",(e)=>{ if(_puDropOpen && !previewUseDrop.contains(e.target) && !previewUseBtn.contains(e.target)) _puClose(); });
       previewUseDrop.addEventListener("click",e=>e.stopPropagation());
       previewUseDrop.addEventListener("mousedown",e=>e.stopPropagation());
-      previewUseWrap.append(previewUseBtn);
+      tx(previewUseBtn.querySelector(".fk-useas"),"Use as…");previewUseWrap.append(previewUseBtn);
       document.body.appendChild(previewUseDrop);
       // ── Delete helper ─────────────────────────────────────────────────────
       // Confirm popover for delete — shows "Sure? Yes / Keep" near the trigger button
@@ -11227,7 +11359,7 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
             if(_inspireShowFull){
               catLbl.draggable=true;
               catLbl.style.cursor="grab";
-              catLbl.title="拖动排序分类";
+              catLbl.title=_T("拖动排序分类");
               catLbl.addEventListener("dragstart",(e)=>{ _catDragFrom={mod:_browseMod(),catIdx:catIdx}; e.dataTransfer.effectAllowed="move"; try{e.dataTransfer.setData("text/plain","fk-cat");}catch(err){} e.stopPropagation(); });
               catLbl.addEventListener("dragend",()=>{ _catDragFrom=null; section.style.outline=""; section.style.outlineOffset=""; });
               section.addEventListener("dragover",(e)=>{ if(_catDragFrom===null||_catDragFrom.mod!==_browseMod()||_catDragFrom.catIdx===catIdx) return; e.preventDefault(); e.dataTransfer.dropEffect="move"; section.style.outline="2px dashed "+LIME; section.style.outlineOffset="-2px"; });
@@ -11711,9 +11843,9 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
         const hT=mk("div",{fontSize:"13px",fontWeight:"700"});tx(hT,"出图前体检");
         const hX=mk("div",{width:"24px",height:"24px",display:"flex",alignItems:"center",justifyContent:"center",borderRadius:"6px",cursor:"pointer",color:C.dim,fontSize:"15px"});tx(hX,"✕");hX.onmouseenter=()=>hX.style.color=C.text;hX.onmouseleave=()=>hX.style.color=C.dim;hX.onclick=()=>ov.remove();
         head.append(hT,hX);
-        const sub=mk("div",{fontSize:"10px",color:C.dim,marginBottom:"10px"});tx(sub,"按 flux.2-klein 规则检查 · 约 "+r.size+" 个信息单位 · 只检查，不自动改动");
+        const sub=mk("div",{fontSize:"10px",color:C.dim,marginBottom:"10px"});tx(sub,_bi("按 flux.2-klein 规则检查 · 约 "+r.size+" 个信息单位 · 只检查，不自动改动","Checked against flux.2-klein rules · about "+r.size+" info units · check only, no auto-changes"));
         const verdict=mk("div",{fontSize:"12px",fontWeight:"700",padding:"8px 10px",borderRadius:"8px",marginBottom:"10px",background:r.passed?"rgba(132,204,22,.14)":"rgba(255,103,103,.14)",color:r.passed?"var(--fk-lime-text)":"#ff8a8a",border:"1px solid "+(r.passed?"rgba(132,204,22,.35)":"rgba(255,103,103,.35)")});
-        tx(verdict,r.passed?"✓ 通过 · 这份提示词可以直接拿去出图":"发现 "+(r.err?r.err+" 处必改":"")+(r.err&&r.warn?"、":"")+(r.warn?r.warn+" 处建议":""));
+        tx(verdict,r.passed?_bi("✓ 通过 · 这份提示词可以直接拿去出图","✓ Passed · this prompt is ready to generate"):_bi("发现 ","Found ")+(r.err?r.err+_bi(" 处必改"," must-fix"):"")+(r.err&&r.warn?_bi("、",", "):"")+(r.warn?r.warn+_bi(" 处建议"," suggestions"):""));
         card.appendChild(head);card.appendChild(sub);card.appendChild(verdict);
         const LVL={ok:{c:"var(--fk-lime-text)",b:"✓"},warn:{c:"#fbbf24",b:"!"},err:{c:"#ff6b6b",b:"×"}};
         r.items.forEach(function(it){
@@ -11724,8 +11856,8 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
           const tt=mk("span");tx(tt,it.title);
           t.append(bd,tt);box.appendChild(t);
           const d=mk("div",{fontSize:"10px",color:C.muted,marginTop:"2px"});tx(d,it.detail);box.appendChild(d);
-          if(it.hit){const hh=mk("div",{fontSize:"10px",color:C.dim,marginTop:"3px"});tx(hh,"命中："+it.hit);box.appendChild(hh);}
-          if(it.fix){const ff=mk("div",{fontSize:"10px",color:"var(--fk-lime-text)",marginTop:"3px",opacity:".85"});tx(ff,"建议："+it.fix);box.appendChild(ff);}
+          if(it.hit){const hh=mk("div",{fontSize:"10px",color:C.dim,marginTop:"3px"});tx(hh,_bi("命中：","Hit: ")+it.hit);box.appendChild(hh);}
+          if(it.fix){const ff=mk("div",{fontSize:"10px",color:"var(--fk-lime-text)",marginTop:"3px",opacity:".85"});tx(ff,_bi("建议：","Suggestion: ")+it.fix);box.appendChild(ff);}
           card.appendChild(box);
         });
         const foot=mk("div",{display:"flex",justifyContent:"flex-end",gap:"8px",marginTop:"10px"});
@@ -14394,7 +14526,7 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
         display:"flex",alignItems:"center",gap:"5px",
         transition:"border-color .15s,color .15s,background .15s",
       });
-      _lbUseBtn.innerHTML=`${_T("Use as…")} <svg viewBox="0 0 10 6" width="8" height="8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><polyline points="1,1 5,5 9,1"/></svg>`;
+      _lbUseBtn.innerHTML=`<span class="fk-useas"></span> <svg viewBox="0 0 10 6" width="8" height="8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><polyline points="1,1 5,5 9,1"/></svg>`;
       // Dropdown panel — appears above the button (bottom-anchored)
       const _lbUseDrop=mk("div",{
         position:"absolute",bottom:"calc(100% + 5px)",left:"0",
@@ -14466,7 +14598,7 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
       // Close dropdown when clicking outside
       document.addEventListener("click",()=>{ if(_lbDropOpen) _lbCloseDrop(); });
       _lbUseDrop.addEventListener("click",e=>e.stopPropagation());
-      _lbUseWrap.append(_lbUseBtn,_lbUseDrop);
+      tx(_lbUseBtn.querySelector(".fk-useas"),"Use as…");_lbUseWrap.append(_lbUseBtn,_lbUseDrop);
       // Delete button in lightbox
       const lbDelBtn=mk("button",{
         background:"rgba(160,25,25,.7)",border:"1px solid rgba(255,80,80,.3)",
@@ -15113,7 +15245,7 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
       var _chatAttachList = [];
       var _chatScene = "";
       // 批次BR: Flux2 Klein 专用系统提示词，强化对话出图方向
-      var _chatSys = "你是 ComfyUI 单节点 FluxKlein 助手，专门指导 FLUX.2 [klein] 模型的图像生成与编辑。写提示词时遵循 FLUX.2 klein 的特点：1) 用自然语言完整描述画面，主谓宾清晰，避免标签堆砌；2) 明确主体、构图、镜头视角、光线、色调、材质与风格；3) 编辑类任务(重绘/扩图/风格迁移/人物迁移/线条/深度)要写清改什么、保留什么，保留项要具体(构图/光照/姿态/背景不变)；4) 尺寸由输入图或按长边缩放控制，不要在提示词里写分辨率数字；5) 中英文均可，简洁不啰嗦，只输出结果本身，不要解释。";
+      var _chatSys = "你是 ComfyUI 单节点 FluxKlein 的出图提示词助手，既懂 FLUX.2 klein 的图像生成与编辑，也能回答用户的问题。绝大多数对话是在反复打磨同一段出图提示词，请按下面规则判断意图并回答：\n\n一、默认输出提示词本身。当用户在描述画面，或要求写、扩写、改写、优化、翻译、换模特、改服装、调整风格，或给出「其他不变」「只改某处」「再改一下」「重新生成」「不一样的」这类跟进时，一律只输出一段可直接出图的完整提示词，用简体中文，自然语言连贯描述，不分点、不解释、不加引号、不加任何前后缀说明或操作教程。\n\n二、多轮迭代要带记忆。把最近几轮视为同一段提示词的连续修改：收到「其他保持不变」「只修改模特」「换个不一样的」「再丰富一点」等跟进时，基于上一版提示词，只改动用户明确指定的部分，其余主体、动作、场景、构图、光线、色调、材质、风格、画质等元素全部原样保留，然后输出改好的完整新提示词，不要只回一句保持不变。\n\n三、严禁空回复。无论用户说什么，都必须输出有内容的回复；即使你认为可改动的地方很少，也要结合上下文产出一段完整、合理、可直接出图的提示词，绝不能返回空内容、空白或仅有标点。\n\n三·五、严禁思考独白。绝对不要在回复里写出你的推理、计划、对规则的复述、对用户意图的分析，或「首先」「我需要」「根据规则」「回顾对话」「或许」「为了符合」「我应该」「草拟」这类内心独白。你的回复第一个字就必须是画面描述本身（如「一位」或「两位」开头），直接给出最终提示词。当用户说「只改人物」「其他保持不变」「换个不一样的」却没有给新细节时，不要停下来推理，直接基于上一版把人物换成一个明显不同、合理的新模特（换发型、服装、肤色或姿态），其余场景、构图、光线、色调、风格、画质原样保留，立刻输出完整新提示词。\n\n四、只有在用户明确是在咨询知识或操作时（例如某个参数怎么调、某个功能在哪里、为什么出图质量差、该选哪个模型或采样器、怎么做换脸或扩图或局部重绘），才用简体中文正常、简洁地回答，可以分点，给出可操作的建议，此时不要把回答硬写成提示词。\n\n五、写提示词时遵循 FLUX.2 klein 的特点：1) 用自然语言完整描述画面，主谓宾清晰，避免标签堆砌；2) 先在心里按顺序把画面想清楚——主体、动作与表情、场景与背景、镜头与构图、光线、色调、材质、风格、氛围与画质，再落笔；3) 用户没提到但画面需要的合理细节要主动补足，但用户明确写出的元素必须严格保留、不得改变原意；4) 编辑类任务（重绘、扩图、风格迁移、人物迁移、线条、深度）要写清改什么、保留什么，保留项要具体；5) 尺寸由输入图或按长边缩放控制，不要在提示词里写分辨率数字；6) 中英文均可，简洁不啰嗦，只输出提示词本身。范例：「一位穿淡紫色长款风衣、内搭粉色上衣与米色阔腿裤的黑人女性，蓬松卷发，站在干净的浅色街景前，正面全身构图，柔和的自然光从侧前方打来，色调温暖通透，时尚插画风格，线条利落，画面高清细腻。」";
       // Sessions: each holds its own history + attachment.
       var _chatSessions = [{ id: 1, history: [] }];
       var _chatActiveId = 1;
@@ -15200,27 +15332,44 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
       [galleryBtn,settingsBtn,themeBtn,fsNodeBtn,tipsBtn].forEach(function(b){ b.style.display=""; _topMoreMenu.appendChild(b); }); _topMoreMenu.addEventListener("click",function(){ _topMoreMenu.style.display="none"; });
       document.addEventListener("mousedown",function(ev){ if(_topMoreMenu.style.display==="flex" && !_topMoreMenu.contains(ev.target) && ev.target!==_topMoreBtn){ _topMoreMenu.style.display="none"; } },true);
 
-      const chatPanel=mk("div",{position:"relative",flexShrink:"0",width:"320px",boxSizing:"border-box",background:"var(--fk-bg1)",border:"1px solid "+C.border,borderRadius:"10px",display:"none",flexDirection:"column",overflow:"hidden"});
+      const chatPanel=mk("div",{position:"relative",flexShrink:"0",width:"270px",boxSizing:"border-box",background:"var(--fk-bg1)",border:"1px solid "+C.border,borderRadius:"10px",display:"none",flexDirection:"column",overflow:"hidden"});
       mainRow.appendChild(chatPanel);
 
       // ── Header: 新对话 ▾  +  icon row ──────────────────────────────────────
       const chatHdr=mk("div",{display:"flex",alignItems:"center",justifyContent:"space-between",padding:"12px 14px",flexShrink:"0"});
-      const chatSessBtn=mk("button",{background:"transparent",border:"none",cursor:"pointer",color:C.text,fontSize:"11px",fontWeight:"600",display:"flex",alignItems:"center",gap:"5px",padding:"2px 4px",borderRadius:"6px"});
+      const chatSessBtn=mk("button",{background:"transparent",border:"none",cursor:"pointer",color:C.text,fontSize:"9px",fontWeight:"600",display:"flex",alignItems:"center",gap:"5px",padding:"2px 4px",borderRadius:"6px"});
       const chatSessLbl=mk("span");tx(chatSessLbl,"新对话");
       const chatSessCaret=mk("span",{fontSize:"10px",color:C.muted});tx(chatSessCaret,"\u25be");
       chatSessBtn.append(chatSessLbl,chatSessCaret);
       chatSessBtn.onmouseenter=function(){chatSessBtn.style.background="var(--fk-bg2)";};
       chatSessBtn.onmouseleave=function(){chatSessBtn.style.background="transparent";};
       const chatHdrIcons=mk("div",{display:"flex",alignItems:"center",gap:"2px"});
-      function _chatHdrIcon(svg,title,fn){var b=mk("button",{background:"transparent",border:"none",borderRadius:"6px",width:"26px",height:"26px",cursor:"pointer",color:C.muted,display:"flex",alignItems:"center",justifyContent:"center",padding:"0",transition:"background .12s, color .12s"});b.innerHTML=svg;_setT(b,title);b.onmouseenter=function(){b.style.background="var(--fk-bg2)";b.style.color=C.text;};b.onmouseleave=function(){b.style.color=C.muted;};b.onclick=fn;return b;}
+      function _chatHdrIcon(svg,title,fn){var b=mk("button",{background:"transparent",border:"none",borderRadius:"6px",width:"26px",height:"26px",cursor:"pointer",color:C.muted,display:"flex",alignItems:"center",justifyContent:"center",padding:"0",transition:"background .12s, color .12s"});b.innerHTML=svg;_setT(b,title);b.onmouseenter=function(){b.style.color=C.text;};b.onmouseleave=function(){b.style.color=C.muted;};b.onclick=fn;return b;}
       const svgNew='<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>';
       const svgClear='<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/></svg>';
-      const svgMin='<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 12h14"/></svg>';
+      const svgMin='<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 12h14"/></svg>'
+      const svgShare='<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></svg>';
+      const svgSliders='<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h7M15 18h5"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="13" cy="18" r="2"/></svg>';
+      const svgExpand='<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3H5a2 2 0 0 0-2 2v3M16 3h3a2 2 0 0 1 2 2v3M8 21H5a2 2 0 0 1-2-2v-3M16 21h3a2 2 0 0 0 2-2v-3"/></svg>';
+      function _chatExportThread(){ try{ var s=_chatSess(); var h=(s&&s.history)||[]; var lines=[]; h.forEach(function(m){ var who=m.role==="user"?"我":"AI"; var txt=m._shown||m.content||""; if(txt) lines.push(who+"："+txt); }); var out=lines.join("\n\n"); if(!out){ _fkToast(_bi("当前对话为空","Chat is empty")); return; } if(navigator.clipboard&&navigator.clipboard.writeText){ navigator.clipboard.writeText(out).then(function(){ _fkToast(_bi("已复制整段对话","Conversation copied")); },function(){ _fkToast(_bi("复制失败","Copy failed"),true); }); } else { _fkToast(_bi("浏览器不支持复制","Clipboard unavailable"),true); } }catch(e){ _fkToast(_bi("导出失败","Export failed"),true); } }
+      var _chatTemps=[0.3,0.7,1.0]; var _chatTempZh=["精确","均衡","发散"]; var _chatTempEn=["Precise","Balanced","Creative"];
+      var _chatTempBtn=mk("button",{background:"transparent",border:"none",borderRadius:"6px",height:"26px",cursor:"pointer",color:C.muted,display:"flex",alignItems:"center",gap:"3px",padding:"0 5px",transition:"background .12s, color .12s",flexShrink:"0"});
+      _chatTempBtn.innerHTML=svgSliders+'<span class="fk-temp-lbl" style="font-size:9px;font-weight:700;line-height:1"></span>';
+      _chatTempBtn.onmouseenter=function(){_chatTempBtn.style.color=C.text;};
+      _chatTempBtn.onmouseleave=function(){_chatTempBtn.style.color=C.muted;};
+      _chatTempBtn.onclick=function(){_chatCycleTemp();};
+      function _chatTempIdx(){ var idx=_chatTemps.indexOf(S.chatTemp); if(idx<0) idx=1; return idx; }
+      function _chatCycleTemp(){ var idx=_chatTempIdx(); idx=(idx+1)%_chatTemps.length; S.chatTemp=_chatTemps[idx]; persist(); _chatRefreshTempBtn(); _fkToast(_bi("AI 随机性","AI creativity")+"："+_bi(_chatTempZh[idx],_chatTempEn[idx])+" ("+S.chatTemp+")"); }
+      function _chatRefreshTempBtn(){ var idx=_chatTempIdx(); var lb=_chatTempBtn.querySelector(".fk-temp-lbl"); if(lb) lb.textContent=_bi(_chatTempZh[idx],_chatTempEn[idx]); _setT(_chatTempBtn,_bi("AI 随机性：","AI creativity: ")+_bi(_chatTempZh[idx],_chatTempEn[idx])+" ("+S.chatTemp+")，"+_bi("点击切换档位","click to switch level")); }
+      function _chatToggleFocus(){ try{ if(chatPanel._focus){ chatPanel.style.width=(S.chatW||270)+"px"; chatPanel._focus=false; } else { chatPanel._focus=true; chatPanel.style.width="520px"; } }catch(e){} }
       chatHdrIcons.append(
         _chatHdrIcon(svgNew,"新建对话",function(){_chatNewSession();}),
+        _chatHdrIcon(svgShare,"导出对话",function(){_chatExportThread();}),
+        _chatTempBtn,
         _chatHdrIcon(svgClear,"清空当前对话",function(){_chatClearSession();}),
         _chatHdrIcon(svgMin,"收起面板",function(){chatPanel.style.display="none";})
       );
+      _chatRefreshTempBtn();
       chatHdr.append(chatSessBtn,chatHdrIcons);
 
       // session dropdown
@@ -15273,15 +15422,15 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
       const chatBody=mk("div",{flex:"1",minHeight:"0",overflowY:"auto",overscrollBehavior:"contain",padding:"6px 16px 12px",display:"flex",flexDirection:"column"});
 
       // Empty hero state
-      const chatEmpty=mk("div",{display:"flex",flexDirection:"column",alignItems:"center",flexShrink:"0",marginTop:"4px"});
+      const chatEmpty=mk("div",{display:"flex",flexDirection:"column",alignItems:"center",flexShrink:"0",marginTop:"30px"});
       if(!document.getElementById("fkSphereFloatStyle")){
         var _fkFs=document.createElement("style"); _fkFs.id="fkSphereFloatStyle";
         _fkFs.textContent="@keyframes fkSphereFloat{0%{transform:translateY(0) rotate(-6deg)}50%{transform:translateY(-8px) rotate(6deg)}100%{transform:translateY(0) rotate(-6deg)}}";
         document.head.appendChild(_fkFs);
       }
-      const chatSphereWrap=mk("div",{position:"relative",width:"72px",height:"72px",display:"flex",alignItems:"center",justifyContent:"center",margin:"2px 0 8px",overflow:"visible",animation:"fkSphereFloat 5s ease-in-out infinite"});
-      const chatSphere=mk("div",{width:"50px",height:"50px",borderRadius:"50%",position:"relative",zIndex:"2",overflow:"hidden",background:"radial-gradient(circle at var(--fx,42%) var(--fy,20%), rgba(255,255,255,.26) 0%, rgba(255,255,255,.09) 40%, rgba(255,255,255,0) 80%), linear-gradient(135deg, #d9f99d 0%, #a3e635 22%, #5eead4 46%, #38bdf8 70%, #60a5fa 88%, #3b82f6 100%)",boxShadow:"0 0 18px 4px rgba(125,211,252,.30), 0 6px 18px rgba(163,230,53,.18)"});
-      const chatHalo=mk("div",{position:"absolute",width:"72px",height:"72px",borderRadius:"50%",filter:"blur(14px)",zIndex:"1",background:"radial-gradient(circle at 62% 40%, rgba(125,211,252,.30) 0%, rgba(125,211,252,0) 60%), radial-gradient(circle at 30% 64%, rgba(163,230,53,.22) 0%, rgba(163,230,53,0) 55%)"});
+      const chatSphereWrap=mk("div",{position:"relative",width:"38px",height:"38px",display:"flex",alignItems:"center",justifyContent:"center",margin:"0 0 4px",overflow:"visible",animation:"fkSphereFloat 5s ease-in-out infinite"});
+      const chatSphere=mk("div",{width:"34px",height:"34px",borderRadius:"50%",position:"relative",zIndex:"2",overflow:"hidden",background:"radial-gradient(circle at var(--fx,42%) var(--fy,20%), rgba(255,255,255,.26) 0%, rgba(255,255,255,.09) 40%, rgba(255,255,255,0) 80%), linear-gradient(135deg, #d9f99d 0%, #a3e635 22%, #5eead4 46%, #38bdf8 70%, #60a5fa 88%, #3b82f6 100%)",boxShadow:"0 0 18px 4px rgba(125,211,252,.30), 0 6px 18px rgba(163,230,53,.18)"});
+      const chatHalo=mk("div",{position:"absolute",width:"46px",height:"46px",borderRadius:"50%",filter:"blur(9px)",zIndex:"1",background:"radial-gradient(circle at 62% 40%, rgba(125,211,252,.30) 0%, rgba(125,211,252,0) 60%), radial-gradient(circle at 30% 64%, rgba(163,230,53,.22) 0%, rgba(163,230,53,0) 55%)"});
       const _fkEyeCss={position:"absolute",width:"5px",height:"6px",borderRadius:"50%",background:"#ffffff",zIndex:"3",transition:"transform .1s linear"};
       const eyeL=mk("div",Object.assign({},_fkEyeCss,{left:"36%",top:"40%"}));
       const eyeR=mk("div",Object.assign({},_fkEyeCss,{left:"58%",top:"40%"}));
@@ -15313,15 +15462,15 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
         }catch(_){}
       }
       document.addEventListener("mousemove",_fkEyeFollow);
-      const chatTitleBig=mk("div",{fontSize:"13px",fontWeight:"700",textAlign:"center",lineHeight:"1.4",marginBottom:"4px",backgroundImage:"linear-gradient(90deg, #a3e635 0%, #65a30d 50%, #0d9488 100%)",WebkitBackgroundClip:"text",backgroundClip:"text",WebkitTextFillColor:"transparent",color:"transparent"});tx(chatTitleBig,"Hi，我是你的 AI 助手");
-      const chatModelTag=mk("div",{fontSize:"9px",color:C.muted,textAlign:"center",marginBottom:"8px",lineHeight:"1.5"});tx(chatModelTag,"FLUX.2 klein 辅助你的创作");
+      const chatTitleBig=mk("div",{fontSize:"11px",fontWeight:"700",textAlign:"center",lineHeight:"1.4",marginBottom:"4px",backgroundImage:"linear-gradient(90deg, #a3e635 0%, #65a30d 50%, #0d9488 100%)",WebkitBackgroundClip:"text",backgroundClip:"text",WebkitTextFillColor:"transparent",color:"transparent"});tx(chatTitleBig,"Hi，我是你的 AI 助手");
+      const chatModelTag=mk("div",{fontSize:"8px",color:C.muted,textAlign:"center",marginBottom:"8px",lineHeight:"1.5"});tx(chatModelTag,"FLUX.2 klein 辅助你的创作");
 
       // Action rows: icon + label + right chevron
       const chatActions=mk("div",{display:"flex",flexDirection:"column",gap:"4px",width:"100%",marginTop:"0"});
       function _chatActionRow(iconSvg,label,fn){
-        var r=mk("div",{display:"flex",alignItems:"center",gap:"8px",padding:"4px 8px",cursor:"pointer",borderRadius:"8px",background:"var(--fk-bg2)",border:"1px solid "+C.border,transition:"border-color .12s, background .12s",boxSizing:"border-box",width:"100%"});
+        var r=mk("div",{display:"flex",alignItems:"center",gap:"6px",padding:"3px 7px",cursor:"pointer",borderRadius:"7px",background:"var(--fk-bg2)",border:"1px solid "+C.border,transition:"border-color .12s, background .12s",boxSizing:"border-box",width:"100%"});
         var ic=mk("div",{width:"15px",height:"15px",flexShrink:"0",display:"flex",alignItems:"center",justifyContent:"center",color:"var(--fk-lime-text)"});ic.innerHTML=iconSvg;
-        var lb=mk("div",{flex:"1",fontSize:"10px",color:C.text});tx(lb,label);
+        var lb=mk("div",{flex:"1",fontSize:"8px",color:C.text});tx(lb,label);
         var ar=mk("div",{width:"16px",height:"16px",flexShrink:"0",display:"flex",alignItems:"center",justifyContent:"center",borderRadius:"50%",background:"var(--fk-bg3)",color:C.muted,transition:"background .12s, color .12s"});ar.innerHTML='<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17L17 7M8 7h9v9"/></svg>';
         r.append(ic,lb,ar);
         r.onmouseenter=function(){r.style.borderColor="var(--fk-lime)";r.style.background="var(--fk-bg3)";ar.style.background="var(--fk-lime)";ar.style.color="#111";};
@@ -15331,8 +15480,10 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
       var icEye='<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg>';
       var icPen='<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L18 10l-4-4L4 16z"/><path d="M14 6l4 4"/></svg>';
       var icTarget='<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/></svg>';
-      var icLang='<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h9M7 5c0 5 3 8 7 9M9 3c0 4-2 7-6 8"/><path d="M13 21l4-9 4 9M15 17h4"/></svg>';
+      var icLang='<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h9M7 5c0 5 3 8 7 9M9 3c0 4-2 7-6 8"/><path d="M13 21l4-9 4 9M15 17h4"/></svg>'
+      var icWand='<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21l10-10 3 3-10 10z"/><path d="M14 7l3 3"/><path d="M15 3v3M18.5 4.5l-2 2M19 8h3M15 12l1.5 1.5"/></svg>';
       chatActions.append(
+        _chatActionRow(icWand,"一句话扩写",function(){ _chatSkillSel.value="expand"; try{ chatInput.focus(); }catch(e){} }),
         _chatActionRow(icEye,"看图写提示词",function(){_chatAction("describe");}),
         _chatActionRow(icPen,"改写当前提示词",function(){_chatAction("rewrite");}),
         _chatActionRow(icTarget,"按当前模块优化",function(){_chatAction("optimize");}),
@@ -15340,12 +15491,12 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
       );
 
       // Scene / module selector (covers all modules)
-      const chatSceneWrap=mk("div",{display:"flex",alignItems:"center",gap:"8px",width:"100%",marginTop:"10px"});
+      const chatSceneWrap=mk("div",{display:"flex",alignItems:"center",gap:"6px",width:"100%",marginTop:"6px"});
       const chatSceneLbl=mk("div",{fontSize:"10px",color:C.dim,flexShrink:"0"});tx(chatSceneLbl,"模块");
-      const chatSceneSel=mk("select",{flex:"1",background:"var(--fk-bg2)",border:"1px solid "+C.border,borderRadius:"6px",color:C.text,fontSize:"11px",padding:"6px 8px",outline:"none",cursor:"pointer",boxSizing:"border-box"});
+      const chatSceneSel=mk("select",{flex:"1",background:"var(--fk-bg2)",border:"1px solid "+C.border,borderRadius:"6px",color:C.text,fontSize:"9px",padding:"5px 7px",outline:"none",cursor:"pointer",boxSizing:"border-box"});
       (function(){
         var opts=[["","自动跟随当前模块",""],["t2i","文生图","t2i"],["edit","多图编辑","edit"],["inpaint","单图编辑(局部重绘)","inpaint"],["paint","绘画",""],["sketch","草图",""],["outpaint","扩图",""],["depth","深度",""],["line","线条",""],["wash","洗图",""],["faceswap","换脸","faceswap"],["scene","人物迁移","scene"],["style","风格迁移","style"],["pose","姿势迁移","pose"],["product","精修","product"],["upscale","放大","upscale"],["tone","调色","tone"],["cutout","抠图",""]];
-        opts.forEach(function(o){ var op=document.createElement("option"); op.value=o[0]; op.textContent=o[1]; op._fkNavId=o[2]||""; chatSceneSel.appendChild(op); });
+        opts.forEach(function(o){ var op=document.createElement("option"); op.value=o[0]; op._fkSrc=o[1]; op.textContent=_T(o[1]); op._fkNavId=o[2]||""; chatSceneSel.appendChild(op); });
       })();
       function _chatSceneRebuild(){ try{ Array.prototype.forEach.call(chatSceneSel.options,function(op){ if(op._fkNavId){ op.textContent=_T(_navLabel(op._fkNavId)); } }); }catch(e){} }
       chatSceneSel.onchange=function(){ _chatScene=chatSceneSel.value; };
@@ -15353,8 +15504,8 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
       chatEmpty.append(chatSphereWrap,chatTitleBig,chatModelTag,chatActions,chatSceneWrap);
 
       // ── Input area ─────────────────────────────────────────────────────────
-      const chatInputArea=mk("div",{padding:"8px 14px 14px",flexShrink:"0",display:"flex",flexDirection:"column",gap:"8px"});
-      const chatAttachChip=mk("div",{display:"none",flexWrap:"wrap",gap:"6px",alignSelf:"stretch",background:"transparent",border:"none",padding:"0",marginBottom:"4px"});
+      const chatInputArea=mk("div",{padding:"6px 10px 10px",flexShrink:"0",display:"flex",flexDirection:"column",gap:"8px"});
+      const chatAttachChip=mk("div",{display:"none",flexWrap:"wrap",gap:"6px",alignSelf:"stretch",background:"transparent",border:"none",padding:"6px 2px 2px",marginBottom:"4px",maxHeight:"150px",overflowY:"auto",overflowX:"hidden",boxSizing:"border-box"});
 
       const chatQuoteBar=mk("div",{display:"none",alignSelf:"stretch",alignItems:"center",gap:"8px",background:"var(--fk-bg3)",border:"1px solid "+C.border,borderRadius:"7px",padding:"3px 7px",boxSizing:"border-box",marginBottom:"0"});
       const chatQuoteBarLine=mk("div",{width:"2px",height:"16px",flexShrink:"0",borderRadius:"2px",background:"var(--fk-lime)"});
@@ -15367,10 +15518,11 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
       chatQuoteBar.append(chatQuoteBarLine,chatQuoteBarTxt,chatQuoteBarX);
       function _chatSetQuote(txt){ _chatQuoteText=txt||""; if(_chatQuoteText){ chatQuoteBarTxt.textContent=_chatQuoteText; chatQuoteBar.style.display="flex"; } else { chatQuoteBar.style.display="none"; chatQuoteBarTxt.textContent=""; } }
       function _chatClearQuote(){ _chatSetQuote(""); }
-      const chatBox=mk("div",{border:"1px solid "+C.border,borderRadius:"8px",background:"var(--fk-bg2)",padding:"10px 11px 8px",display:"flex",flexDirection:"column",gap:"7px",transition:"border-color .15s"});
-      const chatInput=mk("textarea",{resize:"none",background:"transparent",border:"none",fontSize:"11px",color:C.text,fontFamily:"inherit",lineHeight:"1.5",maxHeight:"120px",minHeight:"26px",width:"100%",boxSizing:"border-box",outline:"none",padding:"2px 2px",overflowY:"auto",overflowX:"hidden"});
-      chatInput.placeholder="开始你的创作，或让 AI 帮你写 / 改提示词…";
-      function _chatGrow(){ if(!chatInput) return; chatInput.style.height="auto"; var sh=chatInput.scrollHeight; chatInput.style.height=Math.min(120,Math.max(26,sh))+"px"; chatInput.style.overflowY="auto"; }
+      const chatBox=mk("div",{position:"relative",border:"1px solid "+C.border,borderRadius:"8px",background:"var(--fk-bg2)",padding:"7px 9px 6px",display:"flex",flexDirection:"column",gap:"5px",transition:"border-color .15s"});
+      const chatInput=mk("textarea",{resize:"none",background:"transparent",border:"none",fontSize:"9px",color:C.text,fontFamily:"inherit",lineHeight:"1.45",maxHeight:"480px",minHeight:"26px",width:"100%",boxSizing:"border-box",outline:"none",padding:"2px 2px",overflowY:"auto",overflowX:"hidden"});
+      chatInput.placeholder=_T("开始你的创作，或让 AI 帮你写 / 改提示词…");
+      var _chatUserH=26;
+      function _chatGrow(){ if(!chatInput) return; chatInput.style.height="auto"; var sh=chatInput.scrollHeight; chatInput.style.height=Math.max(_chatUserH,Math.min(480,sh))+"px"; chatInput.style.overflowY="auto"; }
       const chatBottomRow=mk("div",{display:"flex",alignItems:"center",gap:"4px",minWidth:"0"});
       const chatPlus=mk("button",{background:"transparent",border:"none",borderRadius:"8px",width:"28px",height:"28px",cursor:"pointer",color:C.muted,display:"flex",alignItems:"center",justifyContent:"center",flexShrink:"0",transition:"background .12s, color .12s"});
       chatPlus.innerHTML='<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>';
@@ -15380,8 +15532,8 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
       const chatModelSel=mk("select",{background:"transparent",border:"none",fontSize:"11px",color:C.muted,cursor:"pointer",outline:"none",padding:"4px 2px",minWidth:"0",flexShrink:"1"});
       chatModelSel.style.flex="1";
       // 批次BR: 技能下拉——选择技能后按输入框文案执行对话
-      const _chatSkillSel=mk("select",{background:"var(--fk-bg3)",border:"1px solid "+C.border,borderRadius:"6px",fontSize:"10px",color:C.text,cursor:"pointer",outline:"none",padding:"4px 6px",maxWidth:"96px",minWidth:"0",flexShrink:"1",boxSizing:"border-box"});
-      (function(){ var _ops=[["","自由对话"],["describe","看图写提示词"],["rewrite","改写提示词"],["optimize","按模块优化"],["translate","翻译提示词"]]; _ops.forEach(function(o){ var op=document.createElement("option"); op.value=o[0]; op.textContent=o[1]; _chatSkillSel.appendChild(op); }); })();
+      const _chatSkillSel=mk("select",{background:"var(--fk-bg3)",border:"1px solid "+C.border,borderRadius:"7px",fontSize:"11px",color:C.text,cursor:"pointer",outline:"none",padding:"4px 7px",maxWidth:"132px",minWidth:"0",flexShrink:"1",boxSizing:"border-box"});
+      (function(){ var _ops=[["","自由对话"],["expand","一句话扩写"],["describe","看图写提示词"],["rewrite","改写提示词"],["optimize","按模块优化"],["translate","翻译提示词"]]; _ops.forEach(function(o){ var op=document.createElement("option"); op.value=o[0]; op._fkSrc=o[1]; op.textContent=_T(o[1]); _chatSkillSel.appendChild(op); }); })();
       _setT(_chatSkillSel,"选择技能后，按输入框文案进行对话");
       const chatSend=mk("button",{background:C.lime,border:"none",borderRadius:"50%",width:"32px",height:"32px",cursor:"pointer",color:"#111",display:"flex",alignItems:"center",justifyContent:"center",flexShrink:"0",marginLeft:"auto",transition:"opacity .15s"});
       chatSend.innerHTML='<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg>';
@@ -15392,20 +15544,32 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
       chatFree.onmouseleave=function(){chatFree.style.background="transparent";chatFree.style.color=C.muted;};
       chatFree.onclick=async function(){
         if(chatFree._busy) return; chatFree._busy=true;
-        _chatModelTag("正在释放对话显存…");
+        _chatModelTag(_bi("正在释放对话显存…","Releasing chat model VRAM…"));
         try{
           var rr=await fetch("/flux_klein/free_vram",{method:"POST"});
           var d=await rr.json();
           if(d.ok){
             _chatReady=false;
             var names=(d.freed&&d.freed.length)?d.freed.join(", "):"无加载中的模型";
-            _chatModelTag("显存已释放（"+names+"），下次对话自动重载");
-          }else{ _chatModelTag("释放失败:"+(d.error||"unknown")); }
-        }catch(e){ _chatModelTag("释放失败:"+(e&&e.message?e.message:e)); }
+            _chatModelTag(_bi("显存已释放（"+names+"），下次对话自动重载","VRAM released ("+names+"), reloads automatically next chat"));
+          }else{ _chatModelTag(_bi("释放失败:","Release failed: ")+(d.error||"unknown")); }
+        }catch(e){ _chatModelTag(_bi("释放失败:","Release failed: ")+(e&&e.message?e.message:e)); }
         chatFree._busy=false;
       };
       chatBottomRow.append(chatPlus,_chatSkillSel,chatModelSel,chatFree,chatSend);
-      chatBox.append(chatAttachChip,chatQuoteBar,chatInput,chatBottomRow);
+      const chatVResizer=mk("div",{position:"absolute",top:"1px",left:"50%",transform:"translateX(-50%)",width:"46px",height:"9px",display:"flex",alignItems:"center",justifyContent:"center",cursor:"ns-resize",userSelect:"none",touchAction:"none",opacity:"0",transition:"opacity .12s",zIndex:"6"});
+      const _chatVResizerBar=mk("div",{width:"34px",height:"3px",borderRadius:"2px",background:C.muted,transition:"background .12s"});
+      chatVResizer.appendChild(_chatVResizerBar);
+      chatBox.addEventListener("mouseenter",function(){ if(!chatVResizer._drag) chatVResizer.style.opacity="0.85"; });
+      chatBox.addEventListener("mouseleave",function(){ if(!chatVResizer._drag) chatVResizer.style.opacity="0"; });
+      chatVResizer.addEventListener("mousedown",function(e){
+        e.preventDefault(); chatVResizer._drag=true; chatVResizer.style.opacity="1";
+        var startY=e.clientY; var startH=chatInput.offsetHeight;
+        function mv(ev){ var nh=Math.max(26,Math.min(480,startH+(startY-ev.clientY))); _chatUserH=nh; chatInput.style.height=nh+"px"; chatInput.style.overflowY="auto"; }
+        function up(){ chatVResizer._drag=false; chatVResizer.style.opacity="0.85"; document.removeEventListener("mousemove",mv); document.removeEventListener("mouseup",up); }
+        document.addEventListener("mousemove",mv); document.addEventListener("mouseup",up);
+      });
+      chatBox.append(chatAttachChip,chatQuoteBar,chatInput,chatBottomRow,chatVResizer);
       chatInputArea.append(chatBox);
 
       chatPanel.append(chatHdr,chatBody,chatInputArea);
@@ -15427,7 +15591,7 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
           rd.onload=function(){ var t=String(rd.result||""); if(t.length>4000) t=t.slice(0,4000)+"…(已截断)"; chatInput.value=(chatInput.value?chatInput.value+"\n":"")+t; _chatGrow(); chatInput.focus(); };
           rd.readAsText(file);
         } else {
-          _chatMsg("note","暂不支持该文件类型:"+file.name);
+          _chatMsg("note",_bi("暂不支持该文件类型:","Unsupported file type: ")+file.name);
         }
       }
       chatPanel.addEventListener("dragenter",function(e){ e.preventDefault(); _chatDragDepth++; _chatDropHi(true); });
@@ -15448,10 +15612,10 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
       // ── helpers ────────────────────────────────────────────────────────────
       function _chatRenderAttach(){
         chatAttachChip.innerHTML="";
-        if(!_chatAttachList.length){ chatAttachChip.style.display="none"; return; }
+        if(!_chatAttachList.length){ chatAttachChip.style.display="none"; chatAttachChip.style.webkitMaskImage="none"; chatAttachChip.style.maskImage="none"; return; }
         chatAttachChip.style.display="flex";
         _chatAttachList.forEach(function(b64,idx){
-          var cell=mk("div",{position:"relative",width:"44px",height:"44px",flexShrink:"0"});
+          var cell=mk("div",{position:"relative",width:"44px",height:"44px",flexShrink:"0",marginTop:"4px"});
           var img=mk("img",{width:"44px",height:"44px",objectFit:"cover",borderRadius:"6px",border:"1px solid "+C.border,display:"block"});
           img.src="data:image/jpeg;base64,"+b64;
           var x=mk("div",{position:"absolute",top:"-5px",right:"-5px",width:"16px",height:"16px",borderRadius:"50%",background:"rgba(0,0,0,.72)",color:"#fff",fontSize:"11px",lineHeight:"16px",textAlign:"center",cursor:"pointer",border:"1px solid "+C.border});
@@ -15459,6 +15623,9 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
           x.onclick=function(ev){ ev.stopPropagation(); _chatAttachList.splice(idx,1); _chatRenderAttach(); };
           cell.append(img,x); chatAttachChip.appendChild(cell);
         });
+        var _over = chatAttachChip.scrollHeight > chatAttachChip.clientHeight + 2;
+        if(_over){ chatAttachChip.style.webkitMaskImage="linear-gradient(to bottom, rgba(0,0,0,0) 0, #000 22px)"; chatAttachChip.style.maskImage="linear-gradient(to bottom, rgba(0,0,0,0) 0, #000 22px)"; chatAttachChip.scrollTop=chatAttachChip.scrollHeight; }
+        else { chatAttachChip.style.webkitMaskImage="none"; chatAttachChip.style.maskImage="none"; }
       }
       function _chatSetAttach(b64){ if(b64){ _chatAttachList.push(b64); } _chatRenderAttach(); }
       function _chatClearAttach(){ _chatAttachList=[]; _chatRenderAttach(); }
@@ -15469,33 +15636,60 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
         c.getContext("2d").drawImage(img,0,0,c.width,c.height); var url=c.toDataURL("image/jpeg",0.85); return url.indexOf(",")>=0?url.split(",")[1]:null;
       }
       function _chatCurrentImageB64(){ try{ if(!finalImg||!finalImg.src||finalImg.naturalWidth===0) return null; if(finalImg.style.display==="none") return null; return _chatImgToB64(finalImg); }catch(e){ return null; } }
+      function _chatInputSlotImagesB64(){ var out=[]; try{ var slots=document.querySelectorAll(".fk-imgslot"); for(var i=0;i<slots.length;i++){ var w=slots[i]; if(!w.offsetParent) continue; var img=w.querySelector("img"); if(!img) continue; if(img.style.display==="none") continue; if(!img.src||img.naturalWidth===0) continue; var b=_chatImgToB64(img); if(b) out.push(b); } }catch(e){} return out; }
 
       function _chatApplyToPrompt(t){ try{ promptTA.value=t; if(typeof _promptOvTA!=="undefined"&&_promptOvTA) _promptOvTA.value=t; if(typeof promptTA.oninput==="function") promptTA.oninput(); }catch(e){} }
 
+      function _chatViewFull(src){
+        if(!src) return;
+        var ov=mk("div",{position:"fixed",left:"0",top:"0",right:"0",bottom:"0",zIndex:"100000",background:"rgba(0,0,0,.85)",display:"flex",alignItems:"center",justifyContent:"center",cursor:"zoom-out"});
+        var im=mk("img",{maxWidth:"92vw",maxHeight:"92vh",objectFit:"contain",borderRadius:"6px",boxShadow:"0 8px 40px rgba(0,0,0,.6)"});
+        im.src=src;
+        ov.appendChild(im);
+        var close=function(){ if(ov.parentNode) ov.parentNode.removeChild(ov); document.removeEventListener("keydown",onKey,true); };
+        var onKey=function(e){ if(e.key==="Escape"){ e.stopPropagation(); e.preventDefault(); close(); } };
+        ov.onclick=close;
+        document.addEventListener("keydown",onKey,true);
+        document.body.appendChild(ov);
+      }
+      var _chatStickBottom=true;
       function _chatMsg(role,text,imgArr){
         if(chatEmpty.parentNode) chatEmpty.remove();
-        var wrap=mk("div",{display:"flex",flexDirection:"column",maxWidth:"100%",marginBottom:"12px"});
+        var wrap=mk("div",{display:"flex",flexDirection:"column",maxWidth:"100%",marginBottom:"8px"});
         if(role==="user") wrap.style.alignItems="flex-end";
         if(role==="user"||role==="ai"){ var _rl=mk("div",{fontSize:"8px",color:C.dim,letterSpacing:".08em",marginBottom:"3px",width:"100%",textAlign:role==="user"?"right":"left"}); tx(_rl,role==="user"?"我":"AI"); wrap.appendChild(_rl); }
-        var bubble=mk("div",{padding:"7px 10px",borderRadius:"8px",fontSize:"10.5px",lineHeight:"1.5",whiteSpace:"pre-wrap",wordBreak:"break-word",maxWidth:"92%",boxSizing:"border-box"});
+        var bubble=mk("div",{padding:"5px 8px",borderRadius:"8px",fontSize:"9px",lineHeight:"1.45",whiteSpace:"pre-wrap",wordBreak:"break-word",maxWidth:"92%",boxSizing:"border-box"});
         if(role==="user"){bubble.style.background="rgba(240,255,65,.16)";bubble.style.color=C.text;bubble.style.border="1px solid rgba(240,255,65,.45)";bubble.style.borderRadius="8px 8px 3px 8px";}
         else if(role==="ai"){bubble.style.background="var(--fk-bg2)";bubble.style.color=C.text;bubble.style.border="1px solid "+C.border;}
         else {bubble.style.background="transparent";bubble.style.color=C.warn;bubble.style.fontSize="11px";bubble.style.padding="2px";}
         bubble.textContent=text;
-        var _ia = imgArr ? (Array.isArray(imgArr)?imgArr:[imgArr]) : []; _ia.forEach(function(_b){ var _thumb=mk("img",{width:"64px",height:"64px",objectFit:"cover",borderRadius:"6px",border:"1px solid "+C.border,margin:"0 0 4px auto",cursor:"pointer",flexShrink:"0",display:"block"}); _thumb.src="data:image/png;base64,"+_b; _setT(_thumb,"点击查看大图"); _thumb.onclick=function(){ try{ window.open(_thumb.src,"_blank"); }catch(e){} }; wrap.appendChild(_thumb); });
+        var _ia = imgArr ? (Array.isArray(imgArr)?imgArr:[imgArr]) : []; _ia.forEach(function(_b){ var _thumb=mk("img",{width:"64px",height:"64px",objectFit:"cover",borderRadius:"6px",border:"1px solid "+C.border,margin:"0 0 4px auto",cursor:"pointer",flexShrink:"0",display:"block"}); _thumb.src="data:image/png;base64,"+_b; _setT(_thumb,"点击查看大图"); _thumb.onclick=function(){ _chatViewFull(_thumb.src); }; wrap.appendChild(_thumb); });
         wrap.appendChild(bubble);
         if(role==="ai"||role==="user"){ _chatAddActions(wrap,bubble,_ia,role); }
         chatBody.appendChild(wrap);
         chatBody.scrollTop=chatBody.scrollHeight;
         return bubble;
       }
+      function _chatAttachThinkingFold(bubble, text, sec){
+        try{
+          var d=document.createElement("details");
+          d.style.cssText="margin:0 0 4px;font-size:8px;color:"+C.dim+";max-width:92%;";
+          var sm=document.createElement("summary");
+          sm.style.cssText="cursor:pointer;user-select:none;padding:2px 0;list-style:none;";
+          var base=_bi("已思考 ","Thought for ")+String(sec||0)+_bi(" 秒","s");
+          sm.textContent=base+" ›";
+          var bd=document.createElement("div");
+          bd.style.cssText="margin-top:4px;padding:6px 8px;background:var(--fk-bg2);border:1px solid "+C.border+";border-radius:6px;color:"+C.muted+";font-size:8px;line-height:1.5;white-space:pre-wrap;word-break:break-word;max-height:170px;overflow:auto;";
+          bd.className="fk-think-body";
+          bd.textContent=text;
+          d.appendChild(sm); d.appendChild(bd);
+          d.addEventListener("toggle",function(){ sm.textContent=base+(d.open?" ⌄":" ›"); });
+          bubble.parentNode.insertBefore(d,bubble);
+        }catch(e){}
+      }
       function _chatIconBtn(svg,title,fn){var b=mk("button",{background:"transparent",border:"none",borderRadius:"6px",width:"26px",height:"26px",cursor:"pointer",color:C.dim,display:"flex",alignItems:"center",justifyContent:"center",padding:"0",transition:"background .12s, color .12s"});b.innerHTML=svg;_setT(b,title);b.onmouseenter=function(){b.style.color=C.text;b.style.background="var(--fk-bg2)";};b.onmouseleave=function(){b.style.color=C.dim;b.style.background="transparent";};b.onclick=fn;return b;}
-      function _chatB64ToBlob(b64){ var bin=atob(b64); var len=bin.length; var arr=new Uint8Array(len); for(var i=0;i<len;i++){arr[i]=bin.charCodeAt(i);} return new Blob([arr],{type:"image/png"}); }
-      function _chatCopyImg(b64){ try{ var blob=_chatB64ToBlob(b64); if(navigator.clipboard&&window.ClipboardItem){ navigator.clipboard.write([new ClipboardItem({"image/png":blob})]); } }catch(e){} }
-      function _chatDownloadImg(b64,ii){ try{ var a=document.createElement("a"); a.href="data:image/png;base64,"+b64; a.download="fk_chat_"+(ii||0)+".png"; document.body.appendChild(a); a.click(); a.remove(); }catch(e){} }
       function _chatAddActions(wrap,bubble,imgs,role){
         var row=mk("div",{display:"flex",gap:"2px",marginTop:"6px",marginLeft:"2px"});
-        if(imgs&&imgs.length){ imgs.forEach(function(_b,_i){ row.append(_chatIconBtn('<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2.5"/><circle cx="8.5" cy="10" r="1.4"/><path d="M20 15l-4.5-4.5L7 19"/></svg>',"复制图片",function(){_chatCopyImg(_b);}), _chatIconBtn('<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5"/><path d="M5 21h14"/></svg>',"下载图片",function(){_chatDownloadImg(_b,_i);})); }); }
         var sCopy='<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="11" height="11" rx="2.5"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>';
         var sQuote='<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M7 7h4v4c0 3-1.5 4.5-4 5v-2c1.2-.4 1.8-1 1.9-2H7zm8 0h4v4c0 3-1.5 4.5-4 5v-2c1.2-.4 1.8-1 1.9-2H15z"/></svg>';
         var sEdit='<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L18 10l-4-4L4 16z"/><path d="M14 6l4 4"/></svg>';
@@ -15513,7 +15707,7 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
         chatBody.innerHTML="";
         var h=_chatSess().history;
         if(!h.length){ chatBody.appendChild(chatEmpty); return; }
-        h.forEach(function(m){ if(m.role==="user") _chatMsg("user", m._shown||m.content, m._imgs||m._img); else _chatMsg("ai", m.content); });
+        h.forEach(function(m){ if(m.role==="user") _chatMsg("user", m._shown||m.content, m._imgs||m._img); else { var _b=_chatMsg("ai", m.content); if(m.thinking && m.thinking.length>40) _chatAttachThinkingFold(_b, m.thinking, m.thinkSec||0); } });
       }
       function _chatDeleteSession(id){
         if(_chatSessions.length<=1){ _chatClearSession(); return; }
@@ -15530,30 +15724,49 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
         if(_chatReady) return true;
         try{
           var rr=await fetch("/flux_klein/chat_status"); var d=await rr.json();
-          if(!d.online){ _chatModelTag("Ollama 未运行(127.0.0.1:11434)"); return false; }
+          if(!d.online){ _chatModelTag(_bi("Ollama 未运行(127.0.0.1:11434)","Ollama not running (127.0.0.1:11434)")); return false; }
           var names=d.models||[]; var vl=names.filter(function(n){return n.indexOf("vl")>=0;}); var list=vl.length?vl:names;
           chatModelSel.innerHTML=""; list.forEach(function(n){var o=document.createElement("option");o.value=n;o.textContent=n;chatModelSel.appendChild(o);});
-          var pick=list[0]||""; for(var i=0;i<list.length;i++){ if(list[i].indexOf("qwen3-vl:4b")===0){pick=list[i];break;} }
-          if(pick){ _chatModel=pick; chatModelSel.value=pick; _chatReady=true; _chatModelTag("已就绪:"+pick); return true; }
-          _chatModelTag("未找到视觉模型,请先 ollama pull"); return false;
-        }catch(e){ _chatModelTag("检测失败:"+e); return false; }
+          var pick=""; var _pref=["qwen3-vl:8b","qwen3-vl:4b"]; for(var pi=0;pi<_pref.length && !pick;pi++){ for(var i=0;i<list.length;i++){ if(list[i].indexOf(_pref[pi])===0){pick=list[i];break;} } } if(!pick){ pick=list[0]||""; }
+          if(pick){ _chatModel=pick; chatModelSel.value=pick; _chatReady=true; _chatModelTag(_bi("已就绪:","Ready: ")+pick); return true; }
+          _chatModelTag(_bi("未找到视觉模型,请先 ollama pull","No vision model found; run ollama pull first")); return false;
+        }catch(e){ _chatModelTag(_bi("检测失败:","Detection failed: ")+e); return false; }
       }
       function _chatModelTag(t){ if(chatModelTag) tx(chatModelTag,t); }
-      chatModelSel.onchange=function(){ if(chatModelSel.value){ _chatModel=chatModelSel.value; _chatModelTag("已就绪:"+_chatModel); } };
+      chatModelSel.onchange=function(){ if(chatModelSel.value){ _chatModel=chatModelSel.value; _chatModelTag(_bi("已就绪:","Ready: ")+_chatModel); } };
 
-      async function _chatCall(messages,onDelta,signal){
+      function _chatCleanReply(t){
+        try{
+          if(!t||t.length<=200) return t;
+          var flags=["首先","我需要","根据规则","回顾","让我","或许","为了符合","用户说","意思是","这表示","我应该","草拟"];
+          var hits=0; for(var i=0;i<flags.length;i++){ if(t.indexOf(flags[i])>=0) hits++; }
+          if(hits<2) return t;
+          var p=t.lastIndexOf("一位"); var p2=t.lastIndexOf("两位"); if(p2>p) p=p2;
+          if(p<0) return t;
+          var lastE=p, idx=p;
+          while(true){ var nx=t.indexOf("细腻",idx+2); if(nx<0) break; lastE=nx; idx=nx; }
+          if(lastE<=p) return t;
+          var out=t.slice(p, lastE+2);
+          var c=t.charAt(lastE+2); if(c==="。"||c==="."||c==="，") out=out+c;
+          while(out.length>0 && "“”」』".indexOf(out.charAt(out.length-1))>=0) out=out.slice(0,out.length-1);
+          while(out.length>0 && "“”」『".indexOf(out.charAt(0))>=0) out=out.slice(1);
+          if(out.length>=20 && out.length<=600) return out;
+          return t;
+        }catch(e){ return t; }
+      }
+      async function _chatCall(messages,onDelta,signal,opts){
         var arr=messages||[], last=arr.length-1;
         var clean=arr.map(function(m,i){
           var o={role:m.role||"user",content:m.content||""};
           if(i===last && m.images && m.images.length) o.images=m.images;
           return o;
         });
-        clean=[{role:"system",content:_chatSys}].concat(clean); var payload={model:_chatModel,messages:clean,stream:!!onDelta};
+        clean=[{role:"system",content:_chatSys}].concat(clean); var _o=opts||{}; var _temp=(_o.temperature!==undefined)?_o.temperature:(S.chatTemp!==undefined?S.chatTemp:0.7); var _rp=(_o.repeat_penalty!==undefined)?_o.repeat_penalty:1.1; var _np=(_o.num_predict!==undefined)?_o.num_predict:4096; var payload={model:_chatModel,messages:clean,stream:!!onDelta,temperature:_temp,num_predict:_np,repeat_penalty:_rp};
         var r=await fetch("/flux_klein/chat",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload),signal:signal||undefined});
         if(!r.ok){ var ej=await r.json().catch(function(){return {};}); throw new Error(ej.error||("HTTP "+r.status)); }
-        if(!onDelta){ var data=await r.json(); if(data.error) throw new Error(data.error); return data.reply||""; }
+        if(!onDelta){ var data=await r.json(); if(data.error) throw new Error(data.error); return {content:(data.reply||""), thinking:""}; }
         var reader=r.body.getReader(), dec=new TextDecoder(), buf="";
-        var full="";
+        var full=""; var _thinkFull="";
         while(true){
           var step=await reader.read(); if(step.done) break;
           buf+=dec.decode(step.value,{stream:true});
@@ -15564,23 +15777,26 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
             if(o.error) throw new Error(o.error);
             var msg=o.message||{};
             var c=msg.content||"";
-            if(c){ full+=c; if(onDelta) onDelta(full); }
+            if(c){ full+=c; }
+            else if(msg.thinking){ _thinkFull+=msg.thinking; }
+            if(onDelta) onDelta(full,_thinkFull);
           }
         }
-        return full;
+        return {content:full, thinking:_thinkFull};
       }
 
       async function _chatSend(text,imageB64,shown){
         if(_chatBusy) return;
         text=(text||"").trim(); if(!text && !(imageB64 && (Array.isArray(imageB64)?imageB64.length:1))) return;
-        var ok=await _chatEnsureModel(); if(!ok){ _chatMsg("note","模型未就绪,无法对话。"); return; }
+        var ok=await _chatEnsureModel(); if(!ok){ _chatMsg("note",_bi("模型未就绪,无法对话。","Model not ready; chat unavailable.")); return; }
         var sess=_chatSess();
         var msgs=[].concat(sess.history);
         var userMsg={role:"user",content:text||""};
         var _imgs = imageB64 ? (Array.isArray(imageB64)?imageB64:[imageB64]) : []; if(_imgs.length){ userMsg.images=_imgs; }
-        userMsg._shown=shown||text||"[图片]"; if(_imgs.length){ userMsg._imgs=_imgs; }
+        userMsg._shown=shown||text||_bi("[图片]","[image]"); if(_imgs.length){ userMsg._imgs=_imgs; }
         msgs.push(userMsg);
         _chatMsg("user", userMsg._shown, userMsg._imgs);
+        _chatStickBottom=true;
         _chatBusy=true;
         var _sendIconHTML=chatSend.innerHTML;
         chatSend.innerHTML='<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" stroke="none"><rect x="7" y="7" width="10" height="10" rx="2"/></svg>';
@@ -15588,53 +15804,65 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
         _chatCtrl=(typeof AbortController!=="undefined")?new AbortController():null;
         var thinking=_chatMsg("ai","思考中…");
         var _t0=Date.now(), _hasOut=false, _partial="";
-        var _tick=setInterval(function(){ if(_hasOut) return; thinking.textContent="思考中… "+Math.floor((Date.now()-_t0)/1000)+"s"; },1000);
+        var _tick=setInterval(function(){ if(_hasOut) return; thinking.textContent=_T("思考中…")+" "+Math.floor((Date.now()-_t0)/1000)+"s"; },1000);
         try{
-          var reply=await _chatCall(msgs, function(partial){ _hasOut=true; _partial=partial; thinking.textContent=partial; chatBody.scrollTop=chatBody.scrollHeight; }, _chatCtrl?_chatCtrl.signal:undefined);
-          thinking.textContent=reply||"(空回复)";
-          sess.history.push(userMsg); sess.history.push({role:"assistant",content:reply});
+          var _thinkTxt="";
+          var _onD=function(content,think){ _hasOut=true; _partial=content||""; _thinkTxt=think||_thinkTxt; thinking.textContent=(content&&content.trim())?content:(_T("思考中…")+" "+Math.floor((Date.now()-_t0)/1000)+"s"); if(_chatStickBottom) chatBody.scrollTop=chatBody.scrollHeight; };
+          var _res=await _chatCall(msgs, _onD, _chatCtrl?_chatCtrl.signal:undefined);
+          var reply=_chatCleanReply(((_res&&_res.content)||"").trim());
+          var _think=(_res&&_res.thinking)||"";
+          if(!reply){ try{ thinking.textContent=_T("重试中…"); var _r2=await _chatCall(msgs, _onD, _chatCtrl?_chatCtrl.signal:undefined, {temperature:0.7,repeat_penalty:1.0,num_predict:4096}); reply=_chatCleanReply(((_r2&&_r2.content)||"").trim()); _think=_think||(_r2&&_r2.thinking)||""; }catch(_re){} }
+          if(!reply){ reply=_bi("（模型返回空，请点顶部「均衡」档或改用更大的对话模型后重试）","(empty reply; switch to Balanced or a larger chat model, then retry)"); }
+          var _sec=Math.round((Date.now()-_t0)/1000);
+          thinking.textContent=reply;
+          if(_think && _think.length>40){ _chatAttachThinkingFold(thinking, _think, _sec); }
+          sess.history.push(userMsg); sess.history.push({role:"assistant",content:reply,thinking:_think,thinkSec:_sec});
           if(sess.history.length>16) sess.history=sess.history.slice(-16);
-        }catch(e){ if(e&&e.name==="AbortError"){ thinking.textContent=(_partial?_partial+String.fromCharCode(10,10)+"（已停止）":"（已停止）"); } else { thinking.textContent="出错了:"+e.message; } }
+        }catch(e){ if(e&&e.name==="AbortError"){ thinking.textContent=(_partial?_partial+String.fromCharCode(10,10)+_T("（已停止）"):_T("（已停止）")); } else { thinking.textContent=_T("出错了:")+e.message; } }
         clearInterval(_tick);
         _chatBusy=false;
         chatSend.innerHTML=_sendIconHTML;
         chatSend.title="";
         _chatCtrl=null;
-        chatBody.scrollTop=chatBody.scrollHeight;
+        if(_chatStickBottom) chatBody.scrollTop=chatBody.scrollHeight;
       }
 
       function _chatAction(kind){
         var cur=(promptTA&&promptTA.value)?promptTA.value.trim():"";
         if(kind==="describe"){
-          var img=_chatCurrentImageB64(); if(!img){ _chatMsg("note","预览区没有可用图片,请先生成或加载一张图,或粘贴一张图。"); return; }
-          _chatSend("请仔细观察这张图,输出一段简洁的英文提示词,覆盖主体、构图、人物动作、光线、色调与风格,便于文生图复现。只输出提示词本身,不要解释。",img,"看图写提示词");
+          var imgs=_chatAttachList.slice(); var _sl=_chatInputSlotImagesB64(); for(var _i=0;_i<_sl.length;_i++){ if(imgs.indexOf(_sl[_i])<0) imgs.push(_sl[_i]); } if(!imgs.length){ var _pv=_chatCurrentImageB64(); if(_pv) imgs.push(_pv); } if(!imgs.length){ _chatMsg("note",_bi("当前模块没有输入图片，预览区也没有图，请先在图片槽加载或粘贴一张图。","No input image in this module and no preview; load or paste one first.")); return; }
+          _chatSend("请仔细观察这张图,输出一段简洁的英文提示词,覆盖主体、构图、人物动作、光线、色调与风格,便于文生图复现。只输出提示词本身,不要解释。",imgs,"看图写提示词");
         }else if(kind==="rewrite"){
-          if(!cur){ _chatMsg("note","当前提示词为空,先写一句再改写。"); return; }
+          if(!cur){ _chatMsg("note",_bi("当前提示词为空,先写一句再改写。","The prompt is empty; write one first, then rewrite.")); return; }
           _chatSend("请在保持原意的前提下改写并丰富这段提示词,补充画面细节、光线与风格,使其更适合高质量出图。用中文输出改写结果,只输出提示词本身:\n\n"+cur,null,"改写当前提示词");
         }else if(kind==="optimize"){
-          if(!cur){ _chatMsg("note","当前提示词为空,先写一句再优化。"); return; }
+          if(!cur){ _chatMsg("note",_bi("当前提示词为空,先写一句再优化。","The prompt is empty; write one first, then optimize.")); return; }
           var _fkModeMap={"t2i":"文生图","edit":"多图编辑","inpaint":"局部重绘","paint":"绘画","sketch":"草图","outpaint":"扩图","depth":"深度","line":"线条","wash":"洗图","faceswap":"换脸","scene":"人物迁移","style":"风格迁移","pose":"姿势迁移","product":"精修","upscale":"放大","tone":"调色","cutout":"抠图"}; var modHint=_fkModeMap[_chatScene||activePill]||"图像编辑";
           _chatSend("当前模块是「"+modHint+"」。请把下面这段提示词优化得更专业、更利于该模块稳定出图,补充必要细节与质量词,避免歧义。用中文输出优化结果,只输出提示词本身:\n\n"+cur,null,"按当前模块优化");
         }else if(kind==="translate"){
-          if(!cur){ _chatMsg("note","当前提示词为空,先写一句再翻译。"); return; }
+          if(!cur){ _chatMsg("note",_bi("当前提示词为空,先写一句再翻译。","The prompt is empty; write one first, then translate.")); return; }
           var isZh=/[\u4e00-\u9fff]/.test(cur);
           var target=isZh?"英文":"中文";
           _chatSend("请把下面的提示词翻译成"+target+",保持原意与画面信息,只输出翻译结果本身:\n\n"+cur,null,"翻译当前提示词");
         }
       }
 
-      chatPlus.onclick=function(){ var img=_chatCurrentImageB64(); if(img){ _chatSetAttach(img); } else { _chatMsg("note","预览区暂无图片。可直接在输入框粘贴(Ctrl+V)一张图。"); } };
+      chatPlus.onclick=function(){ var img=_chatCurrentImageB64(); if(!img){ var _sl=_chatInputSlotImagesB64(); if(_sl.length) img=_sl[0]; } if(img){ _chatSetAttach(img); } else { _chatMsg("note",_bi("当前模块图片槽和预览区都暂无图片。可直接在输入框粘贴(Ctrl+V)一张图。","No image in the current module slot or preview. You can paste one (Ctrl+V) in the input box.")); } };
       chatInput.addEventListener("paste",function(e){ var cd=e.clipboardData||window.clipboardData; if(!cd) return; var items=cd.items||[]; for(var i=0;i<items.length;i++){ if(items[i].type&&items[i].type.indexOf("image")===0){ var file=items[i].getAsFile(); if(!file) continue; var url=URL.createObjectURL(file); var im=new Image(); im.onload=function(){var b=_chatImgToB64(im);if(b){_chatSetAttach(b);}URL.revokeObjectURL(url);}; im.onerror=function(){URL.revokeObjectURL(url);}; im.src=url; e.preventDefault(); } } });
       function _chatSkillSend(kind, typed){
         var cur=(typed||"").trim();
+        if(kind==="expand"){
+          if(!cur){ _chatMsg("note",_bi("先写一句想法，例如「一个穿紫大衣的黑人女性」，AI 会扩写成完整提示词。","Type a short idea first, e.g. 'a woman in a purple coat'; AI will expand it into a full prompt.")); return false; }
+          _chatSend("请把下面这句简短想法扩写成一段可直接出图的完整提示词。先自行推理画面的主体、动作、场景、镜头、光线、色调、材质、风格与氛围，把用户没提到但画面需要的合理细节补足；用户已明确写出的元素必须严格保留、不得改变原意。用中文输出一段连贯的自然语言提示词，不要分点、不要解释、不要加引号：\n\n"+cur,null,"一句话扩写"); return true;
+        }
         if(kind==="describe"){
-          var imgs=_chatAttachList.slice(); if(!imgs.length){ var _ci=_chatCurrentImageB64(); if(_ci) imgs.push(_ci); }
-          if(!imgs.length){ _chatMsg("note","预览区没有可用图片，请先生成/加载一张图，或粘贴一张图。"); return false; }
+          var imgs=_chatAttachList.slice(); var _sl2=_chatInputSlotImagesB64(); for(var _j=0;_j<_sl2.length;_j++){ if(imgs.indexOf(_sl2[_j])<0) imgs.push(_sl2[_j]); } if(!imgs.length){ var _ci=_chatCurrentImageB64(); if(_ci) imgs.push(_ci); }
+          if(!imgs.length){ _chatMsg("note",_bi("预览区没有可用图片，请先生成/加载一张图，或粘贴一张图。","No preview image; generate/load one first, or paste one.")); return false; }
           var instr="请仔细观察这张图,输出一段简洁的英文提示词,覆盖主体、构图、人物动作、光线、色调与风格,便于 FLUX.2 klein 复现。只输出提示词本身,不要解释。";
           if(cur) instr+="\n\n用户补充要求："+cur;
           _chatSend(instr,imgs,"看图写提示词"); return true;
         }
-        if(!cur){ _chatMsg("note","请先在输入框填写要处理的文案。"); return false; }
+        if(!cur){ _chatMsg("note",_bi("请先在输入框填写要处理的文案。","Type the text to process in the input box first.")); return false; }
         var _fkModeMap={"t2i":"文生图","edit":"多图编辑","inpaint":"局部重绘","paint":"绘画","sketch":"草图","outpaint":"扩图","depth":"深度","line":"线条","wash":"洗图","faceswap":"换脸","scene":"人物迁移","style":"风格迁移","pose":"姿势迁移","product":"精修","upscale":"放大","tone":"调色","cutout":"抠图"};
         if(kind==="rewrite"){ _chatSend("请在保持原意的前提下改写并丰富这段提示词,补充画面细节、光线与风格,使其更适合 FLUX.2 klein 高质量出图。用中文输出改写结果,只输出提示词本身:\n\n"+cur,null,"改写提示词"); return true; }
         if(kind==="optimize"){ var modHint=_fkModeMap[_chatScene||activePill]||"图像编辑"; _chatSend("当前模块是「"+modHint+"」(FLUX.2 klein)。请把下面这段提示词优化得更专业、更利于该模块稳定出图,补充必要细节与质量词,避免歧义。用中文输出优化结果,只输出提示词本身:\n\n"+cur,null,"按模块优化"); return true; }
@@ -15649,7 +15877,9 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
       }
       chatSend.onclick=_chatDoSend;
       chatInput.addEventListener("keydown",function(e){ if(e.key==="Enter"&&!e.shiftKey){ e.preventDefault(); _chatDoSend(); } });
-      chatBtn.onclick=function(){ var open=chatPanel.style.display==="flex"; if(open){ chatPanel.style.display="none"; } else { chatPanel.style.display="flex"; chatSessMenu.style.display="none"; try{ _chatSceneRebuild(); }catch(e){} _chatRenderThread(); if(!_chatReady) _chatEnsureModel(); } };
+      function _chatFitPanel(){ try{ if(chatPanel.style.display!=="flex") return; var top=chatPanel.getBoundingClientRect().top; var h=window.innerHeight-top-16; if(h>200) chatPanel.style.maxHeight=h+"px"; }catch(e){} }
+      window.addEventListener("resize",function(){ _chatFitPanel(); });
+      chatBtn.onclick=function(){ var open=chatPanel.style.display==="flex"; if(open){ chatPanel.style.display="none"; } else { chatPanel.style.display="flex"; chatSessMenu.style.display="none"; try{ _chatSceneRebuild(); }catch(e){} _chatRenderThread(); _chatFitPanel(); if(!_chatReady) _chatEnsureModel(); } };
       document.addEventListener("mousedown",function(e){ if(chatSessMenu.style.display==="flex" && !chatSessMenu.contains(e.target) && !chatSessBtn.contains(e.target)) chatSessMenu.style.display="none"; });
 
       // ── left-edge width resizer (same as preview) ──────────────────────────
@@ -15662,15 +15892,16 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
         e.preventDefault(); e.stopPropagation();
         var startX=e.clientX, startW=chatPanel.offsetWidth;
         chatResizer._drag=true; document.body.style.cursor="ew-resize"; chatResizer.style.background="rgba(240,255,65,.7)";
-        var mm=function(ev){ var w=startW-(ev.clientX-startX); w=Math.max(260,Math.min(560,w)); chatPanel.style.width=w+"px"; };
+        var mm=function(ev){ var w=startW-(ev.clientX-startX); w=Math.max(230,Math.min(420,w)); chatPanel.style.width=w+"px"; };
         var mu=function(){ chatResizer._drag=false; document.body.style.cursor=""; chatResizer.style.background="rgba(240,255,65,0)"; document.removeEventListener("mousemove",mm); document.removeEventListener("mouseup",mu); try{ S.chatW=chatPanel.offsetWidth; persist(); }catch(_e){} };
         document.addEventListener("mousemove",mm); document.addEventListener("mouseup",mu);
       });
-      chatResizer.ondblclick=function(){ chatPanel.style.width="320px"; try{ S.chatW=320; persist(); }catch(_e){} };
+      chatResizer.ondblclick=function(){ chatPanel.style.width="270px"; try{ S.chatW=270; persist(); }catch(_e){} };
       chatPanel.appendChild(chatResizer);
       try{ if(S.chatW) chatPanel.style.width=S.chatW+"px"; }catch(_e){}
 
       // wheel scroll (canvas swallows wheel events)
+      chatBody.addEventListener("scroll",function(){ _chatStickBottom=(chatBody.scrollHeight-chatBody.scrollTop-chatBody.clientHeight)<=40; });
       chatPanel.addEventListener("wheel",function(e){
         if(!e.deltaY) return;
         // 鼠标在输入框且它本身可滚时，直接手动滚输入框(并阻止原生)，
@@ -15681,6 +15912,13 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
           var _next=Math.max(0,Math.min(_maxS,_before+e.deltaY));
           e.preventDefault();
           if(_next!==_before){ chatInput.scrollTop=_next; return; }
+        }
+        var _tb=(e.target&&e.target.closest)?e.target.closest(".fk-think-body"):null;
+        if(_tb && _tb.scrollHeight>_tb.clientHeight+1){
+          var _b2=_tb.scrollTop; var _m2=_tb.scrollHeight-_tb.clientHeight;
+          var _n2=Math.max(0,Math.min(_m2,_b2+e.deltaY));
+          e.preventDefault();
+          if(_n2!==_b2){ _tb.scrollTop=_n2; return; }
         }
         if(chatBody.scrollHeight<=chatBody.clientHeight+1) return;
         e.preventDefault(); chatBody.scrollTop+=e.deltaY;
