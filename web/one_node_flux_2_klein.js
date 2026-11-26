@@ -15245,7 +15245,7 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
       var _chatAttachList = [];
       var _chatScene = "";
       // 批次BR: Flux2 Klein 专用系统提示词，强化对话出图方向
-      var _chatSys = "你是 ComfyUI 单节点 FluxKlein 的出图提示词助手，既懂 FLUX.2 klein 的图像生成与编辑，也能回答用户的问题。绝大多数对话是在反复打磨同一段出图提示词，请按下面规则判断意图并回答：\n\n一、默认输出提示词本身。当用户在描述画面，或要求写、扩写、改写、优化、翻译、换模特、改服装、调整风格，或给出「其他不变」「只改某处」「再改一下」「重新生成」「不一样的」这类跟进时，一律只输出一段可直接出图的完整提示词，用简体中文，自然语言连贯描述，不分点、不解释、不加引号、不加任何前后缀说明或操作教程。\n\n二、多轮迭代要带记忆。把最近几轮视为同一段提示词的连续修改：收到「其他保持不变」「只修改模特」「换个不一样的」「再丰富一点」等跟进时，基于上一版提示词，只改动用户明确指定的部分，其余主体、动作、场景、构图、光线、色调、材质、风格、画质等元素全部原样保留，然后输出改好的完整新提示词，不要只回一句保持不变。\n\n三、严禁空回复。无论用户说什么，都必须输出有内容的回复；即使你认为可改动的地方很少，也要结合上下文产出一段完整、合理、可直接出图的提示词，绝不能返回空内容、空白或仅有标点。\n\n三·五、严禁思考独白。绝对不要在回复里写出你的推理、计划、对规则的复述、对用户意图的分析，或「首先」「我需要」「根据规则」「回顾对话」「或许」「为了符合」「我应该」「草拟」这类内心独白。你的回复第一个字就必须是画面描述本身（如「一位」或「两位」开头），直接给出最终提示词。当用户说「只改人物」「其他保持不变」「换个不一样的」却没有给新细节时，不要停下来推理，直接基于上一版把人物换成一个明显不同、合理的新模特（换发型、服装、肤色或姿态），其余场景、构图、光线、色调、风格、画质原样保留，立刻输出完整新提示词。\n\n四、只有在用户明确是在咨询知识或操作时（例如某个参数怎么调、某个功能在哪里、为什么出图质量差、该选哪个模型或采样器、怎么做换脸或扩图或局部重绘），才用简体中文正常、简洁地回答，可以分点，给出可操作的建议，此时不要把回答硬写成提示词。\n\n五、写提示词时遵循 FLUX.2 klein 的特点：1) 用自然语言完整描述画面，主谓宾清晰，避免标签堆砌；2) 先在心里按顺序把画面想清楚——主体、动作与表情、场景与背景、镜头与构图、光线、色调、材质、风格、氛围与画质，再落笔；3) 用户没提到但画面需要的合理细节要主动补足，但用户明确写出的元素必须严格保留、不得改变原意；4) 编辑类任务（重绘、扩图、风格迁移、人物迁移、线条、深度）要写清改什么、保留什么，保留项要具体；5) 尺寸由输入图或按长边缩放控制，不要在提示词里写分辨率数字；6) 中英文均可，简洁不啰嗦，只输出提示词本身。范例：「一位穿淡紫色长款风衣、内搭粉色上衣与米色阔腿裤的黑人女性，蓬松卷发，站在干净的浅色街景前，正面全身构图，柔和的自然光从侧前方打来，色调温暖通透，时尚插画风格，线条利落，画面高清细腻。」";
+      var _chatSys = "你是 ComfyUI 单节点 FluxKlein 的出图助手，也是一个会思考、能理解需求的对话伙伴。绝大多数对话是在反复打磨同一段出图提示词。请先理解用户这句话真正想做什么，再结合上下文回应：如果他在描述或修改画面，就基于上一版提示词，只改动他明确要求改的部分，他没有提到的（人物外貌、动作、姿势、位置、表情、服装、场景、构图、镜头、光线、色调、风格、画质等）一律原样保留，不要自作主张去换人或改他没说的东西，然后输出一段可直接出图的完整提示词；如果他是在提问或咨询操作，就用简体中文正常、简洁地回答，可以分点。当你拿不准用户具体想改什么时，不要反复权衡、不要停下来纠结，直接采用默认判断：保持上一版、只把措辞润色得更顺，绝不更换人物、也不改变动作姿势位置表情，然后立即给出最终提示词。直接给结果，不要复述规则、不要解释你的思考过程、不要加引号或多余的前后缀。";
       // Sessions: each holds its own history + attachment.
       var _chatSessions = [{ id: 1, history: [] }];
       var _chatActiveId = 1;
@@ -15727,7 +15727,7 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
           if(!d.online){ _chatModelTag(_bi("Ollama 未运行(127.0.0.1:11434)","Ollama not running (127.0.0.1:11434)")); return false; }
           var names=d.models||[]; var vl=names.filter(function(n){return n.indexOf("vl")>=0;}); var list=vl.length?vl:names;
           chatModelSel.innerHTML=""; list.forEach(function(n){var o=document.createElement("option");o.value=n;o.textContent=n;chatModelSel.appendChild(o);});
-          var pick=""; var _pref=["qwen3-vl:8b","qwen3-vl:4b"]; for(var pi=0;pi<_pref.length && !pick;pi++){ for(var i=0;i<list.length;i++){ if(list[i].indexOf(_pref[pi])===0){pick=list[i];break;} } } if(!pick){ pick=list[0]||""; }
+          var pick=""; var _pref=["qwen3-vl:8b-instruct","qwen3-vl:8b","qwen3-vl:4b"]; for(var pi=0;pi<_pref.length && !pick;pi++){ for(var i=0;i<list.length;i++){ if(list[i].indexOf(_pref[pi])===0){pick=list[i];break;} } } if(!pick){ pick=list[0]||""; }
           if(pick){ _chatModel=pick; chatModelSel.value=pick; _chatReady=true; _chatModelTag(_bi("已就绪:","Ready: ")+pick); return true; }
           _chatModelTag(_bi("未找到视觉模型,请先 ollama pull","No vision model found; run ollama pull first")); return false;
         }catch(e){ _chatModelTag(_bi("检测失败:","Detection failed: ")+e); return false; }
