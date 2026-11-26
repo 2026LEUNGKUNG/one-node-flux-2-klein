@@ -15793,7 +15793,6 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
           if(!_prev) return {t:_t, locked:false};
           var _tt=_t||"";
           if(!/(不变|保持|保留|维持|别动|不动|不要改|不要变|不要换|相同|一样|其余|其它|其他|重新|换个|换一下|换一个|不一样|不同|再改|再来|再调|调整|换成|修改|改一下|改人物|改模特|改脸|改服装|改衣服|改发型|改外貌|重绘|微调)/.test(_tt)) return {t:_tt, locked:false};
-          if(_tt.length>120) return {t:_tt, locked:false};
           var _msg="【逐字照抄任务】下面给出一段【上一版提示词】。你只能替换其中被【本次要求】明确点到的那一部分（通常是人物外貌/服装/发型/肤色/动作），把它改成新的；除此之外的每一个字、标点、词序，包括场景、背景、构图、镜头、光线、色调、材质、风格、画质等所有描述，都必须一字不差地照抄，绝对不许改写、换词、增删或调整顺序。直接输出替换后的完整提示词，不要任何解释。\n\n【上一版提示词】：\n"+_prev+"\n\n【本次要求】：\n"+_tt;
           return {t:_msg, locked:true};
         }catch(_le){ return {t:_t, locked:false}; }
