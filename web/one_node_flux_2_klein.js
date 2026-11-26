@@ -15853,7 +15853,13 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
         var cur=(typed||"").trim();
         if(kind==="expand"){
           if(!cur){ _chatMsg("note",_bi("先写一句想法，例如「一个穿紫大衣的黑人女性」，AI 会扩写成完整提示词。","Type a short idea first, e.g. 'a woman in a purple coat'; AI will expand it into a full prompt.")); return false; }
-          _chatSend("请把下面这句简短想法扩写成一段可直接出图的完整提示词。先自行推理画面的主体、动作、场景、镜头、光线、色调、材质、风格与氛围，把用户没提到但画面需要的合理细节补足；用户已明确写出的元素必须严格保留、不得改变原意。用中文输出一段连贯的自然语言提示词，不要分点、不要解释、不要加引号：\n\n"+cur,null,"一句话扩写"); return true;
+          var _eimgs=_chatAttachList.slice(); var _esl=_chatInputSlotImagesB64(); for(var _ej=0;_ej<_esl.length;_ej++){ if(_eimgs.indexOf(_esl[_ej])<0) _eimgs.push(_esl[_ej]); } if(!_eimgs.length){ var _eci=_chatCurrentImageB64(); if(_eci) _eimgs.push(_eci); }
+          if(_eimgs.length){
+            var _einstr="请仔细观察这张参考图，结合用户补充的想法，扩写成一段可直接出图的完整提示词。必须先看图：保留图中实际的主体、场景、构图、镜头、光线、色调、材质与风格等真实内容，再按用户想法补足或调整细节；用户明确写出的要求优先，其余画面信息以图片为准，不得凭空改成与图无关的内容。用中文输出一段连贯的自然语言提示词，不要分点、不要解释、不要加引号：\n\n用户想法："+cur;
+            _chatSend(_einstr,_eimgs,"一句话扩写"); return true;
+          }
+          var _einstr2="请把下面这句简短想法扩写成一段可直接出图的完整提示词。先自行推理画面的主体、动作、场景、镜头、光线、色调、材质、风格与氛围，把用户没提到但画面需要的合理细节补足；用户已明确写出的元素必须严格保留、不得改变原意。用中文输出一段连贯的自然语言提示词，不要分点、不要解释、不要加引号：\n\n"+cur;
+          _chatSend(_einstr2,null,"一句话扩写"); return true;
         }
         if(kind==="describe"){
           var imgs=_chatAttachList.slice(); var _sl2=_chatInputSlotImagesB64(); for(var _j=0;_j<_sl2.length;_j++){ if(imgs.indexOf(_sl2[_j])<0) imgs.push(_sl2[_j]); } if(!imgs.length){ var _ci=_chatCurrentImageB64(); if(_ci) imgs.push(_ci); }
