@@ -15493,7 +15493,7 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
       // Scene / module selector (covers all modules)
       const chatSceneWrap=mk("div",{display:"flex",alignItems:"center",gap:"6px",width:"100%",marginTop:"6px"});
       const chatSceneLbl=mk("div",{fontSize:"13px",color:C.dim,flexShrink:"0"});tx(chatSceneLbl,"模块");
-      const chatSceneSel=mk("select",{flex:"1",background:"var(--fk-bg2)",border:"1px solid "+C.border,borderRadius:"6px",color:C.text,fontSize:"13px",padding:"5px 7px",outline:"none",cursor:"pointer",boxSizing:"border-box"});
+      const chatSceneSel=mk("select",{flex:"1",background:"var(--fk-bg2)",border:"1px solid "+C.border,borderRadius:"9px",color:C.text,fontSize:"13px",padding:"9px 12px",minHeight:"38px",outline:"none",cursor:"pointer",boxSizing:"border-box"});
       (function(){
         var opts=[["","自动跟随当前模块",""],["t2i","文生图","t2i"],["edit","多图编辑","edit"],["inpaint","单图编辑(局部重绘)","inpaint"],["paint","绘画",""],["sketch","草图",""],["outpaint","扩图",""],["depth","深度",""],["line","线条",""],["wash","洗图",""],["faceswap","换脸","faceswap"],["scene","人物迁移","scene"],["style","风格迁移","style"],["pose","姿势迁移","pose"],["product","精修","product"],["upscale","放大","upscale"],["tone","调色","tone"],["cutout","抠图",""]];
         opts.forEach(function(o){ var op=document.createElement("option"); op.value=o[0]; op._fkSrc=o[1]; op.textContent=_T(o[1]); op._fkNavId=o[2]||""; op.style.fontSize="13px"; chatSceneSel.appendChild(op); });
@@ -15532,7 +15532,7 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
       const chatModelSel=mk("select",{background:"transparent",border:"none",fontSize:"11px",color:C.muted,cursor:"pointer",outline:"none",padding:"4px 2px",minWidth:"0",flexShrink:"1"});
       chatModelSel.style.flex="1";
       // 批次BR: 技能下拉——选择技能后按输入框文案执行对话
-      const _chatSkillSel=mk("select",{background:"var(--fk-bg3)",border:"1px solid "+C.border,borderRadius:"7px",fontSize:"13px",color:C.text,cursor:"pointer",outline:"none",padding:"4px 7px",maxWidth:"132px",minWidth:"0",flexShrink:"1",boxSizing:"border-box"});
+      const _chatSkillSel=mk("select",{background:"var(--fk-bg3)",border:"1px solid "+C.border,borderRadius:"9px",fontSize:"13px",color:C.text,cursor:"pointer",outline:"none",padding:"9px 12px",minHeight:"38px",maxWidth:"160px",minWidth:"0",flexShrink:"1",boxSizing:"border-box"});
       (function(){ var _ops=[["","自由对话"],["expand","一句话扩写"],["describe","看图写提示词"],["rewrite","改写提示词"],["optimize","按模块优化"],["translate","翻译提示词"]]; _ops.forEach(function(o){ var op=document.createElement("option"); op.value=o[0]; op._fkSrc=o[1]; op.textContent=_T(o[1]); op.style.fontSize="13px"; _chatSkillSel.appendChild(op); }); })();
       _setT(_chatSkillSel,"选择技能后，按输入框文案进行对话");
       const chatSend=mk("button",{background:C.lime,border:"none",borderRadius:"50%",width:"32px",height:"32px",cursor:"pointer",color:"#111",display:"flex",alignItems:"center",justifyContent:"center",flexShrink:"0",marginLeft:"auto",transition:"opacity .15s"});
