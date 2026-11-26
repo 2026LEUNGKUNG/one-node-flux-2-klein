@@ -15803,11 +15803,11 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
         text=(text||"").trim(); if(!text && !(imageB64 && (Array.isArray(imageB64)?imageB64.length:1))) return;
         var ok=await _chatEnsureModel(); if(!ok){ _chatMsg("note",_bi("模型未就绪,无法对话。","Model not ready; chat unavailable.")); return; }
         var sess=_chatSess();
-        var _lk=_chatLockPrev(text, sess); text=_lk.t; var _lockOpts=_lk.locked?{temperature:0.3,num_predict:4096}:undefined;
+        var _origText=text; var _lk=_chatLockPrev(text, sess); text=_lk.t; var _lockOpts=_lk.locked?{temperature:0.3,num_predict:4096}:undefined;
         var msgs=[].concat(sess.history);
         var userMsg={role:"user",content:text||""};
         var _imgs = imageB64 ? (Array.isArray(imageB64)?imageB64:[imageB64]) : []; if(_imgs.length){ userMsg.images=_imgs; }
-        userMsg._shown=shown||text||_bi("[图片]","[image]"); if(_imgs.length){ userMsg._imgs=_imgs; }
+        userMsg._shown=shown||_origText||text||_bi("[图片]","[image]"); if(_imgs.length){ userMsg._imgs=_imgs; }
         msgs.push(userMsg);
         _chatMsg("user", userMsg._shown, userMsg._imgs);
         _chatStickBottom=true;
