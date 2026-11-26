@@ -16208,7 +16208,7 @@ pad.append(topBar,mainRow);
       // payload and throws, blanking the whole page. Swallow that case here (capture phase,
       // before the bubble-phase core handler) so an empty paste is a harmless no-op. Any
       // real content (image/file/text/workflow) is left to pass through untouched.
-      document.addEventListener("paste",function(_ee){
+      window.addEventListener("paste",function(_ee){
         try{
           var _cd=_ee.clipboardData; if(!_cd) return;
           var _its=_cd.items||[]; var _has=false;
