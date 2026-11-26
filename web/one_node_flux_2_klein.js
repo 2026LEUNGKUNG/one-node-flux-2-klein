@@ -15792,8 +15792,7 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
           if(!_prev){ try{ if(promptTA&&promptTA.value) _prev=promptTA.value.trim(); }catch(_pe){} }
           if(!_prev) return {t:_t, locked:false};
           var _tt=_t||"";
-          if(!/(不变|保持|保留|维持|别动|不动|不要改|不要变|不要换|相同|一样|其余|其它|其他|重新|换个|换一下|换一个|不一样|不同|再改|再来|再调|调整|换成|修改|改一下|改人物|改模特|改脸|改服装|改衣服|改发型|改外貌|重绘|微调)/.test(_tt)) return {t:_tt, locked:false};
-          var _msg="【逐字照抄任务】下面给出一段【上一版提示词】。你只能替换其中被【本次要求】明确点到的那一部分（通常是人物外貌/服装/发型/肤色/动作），把它改成新的；除此之外的每一个字、标点、词序，包括场景、背景、构图、镜头、光线、色调、材质、风格、画质等所有描述，都必须一字不差地照抄，绝对不许改写、换词、增删或调整顺序。直接输出替换后的完整提示词，不要任何解释。\n\n【上一版提示词】：\n"+_prev+"\n\n【本次要求】：\n"+_tt;
+          var _msg="下面这段【上一版提示词】是你上一轮给出的结果。请先读懂【本次要求】的真实意图，自主判断哪些要保留、哪些要改动：凡本次没被要求改动的部分（主体、场景、背景、构图、镜头、光线、色调、材质、风格、画质等）一律沿用上一版、保持原样，不要重新描述或改写措辞；只按用户意图改动他真正想改的地方，然后输出一段完整、可直接出图的提示词。用简体中文，自然语言连贯描述，不分点、不解释、不加引号。\n\n【上一版提示词】：\n"+_prev+"\n\n【本次要求】：\n"+_tt;
           return {t:_msg, locked:true};
         }catch(_le){ return {t:_t, locked:false}; }
       }
@@ -15802,7 +15801,7 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
         text=(text||"").trim(); if(!text && !(imageB64 && (Array.isArray(imageB64)?imageB64.length:1))) return;
         var ok=await _chatEnsureModel(); if(!ok){ _chatMsg("note",_bi("模型未就绪,无法对话。","Model not ready; chat unavailable.")); return; }
         var sess=_chatSess();
-        var _origText=text; var _lk=_chatLockPrev(text, sess); text=_lk.t; var _lockOpts=_lk.locked?{temperature:0.3,num_predict:4096}:undefined;
+        var _origText=text; var _lk=_chatLockPrev(text, sess); text=_lk.t; var _lockOpts=_lk.locked?{temperature:0.5,num_predict:4096}:undefined;
         var msgs=[].concat(sess.history);
         var userMsg={role:"user",content:text||""};
         var _imgs = imageB64 ? (Array.isArray(imageB64)?imageB64:[imageB64]) : []; if(_imgs.length){ userMsg.images=_imgs; }
@@ -15822,8 +15821,9 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
           var _thinkTxt="";
           var _onD=function(content,think){ _hasOut=true; _partial=content||""; _thinkTxt=think||_thinkTxt; thinking.textContent=(content&&content.trim())?content:(_T("思考中…")+" "+Math.floor((Date.now()-_t0)/1000)+"s"); if(_chatStickBottom) chatBody.scrollTop=chatBody.scrollHeight; };
           var _res=await _chatCall(msgs, _onD, _chatCtrl?_chatCtrl.signal:undefined, _lockOpts);
-          var reply=_chatCleanReply(((_res&&_res.content)||"").trim());
           var _think=(_res&&_res.thinking)||"";
+          var reply=_chatCleanReply(((_res&&_res.content)||"").trim());
+          if(!reply && _think){ reply=_chatCleanReply(_think.trim()); }
           if(!reply){ try{ thinking.textContent=_T("重试中…"); var _r2=await _chatCall(msgs, _onD, _chatCtrl?_chatCtrl.signal:undefined, {temperature:0.7,repeat_penalty:1.0,num_predict:4096}); reply=_chatCleanReply(((_r2&&_r2.content)||"").trim()); _think=_think||(_r2&&_r2.thinking)||""; }catch(_re){} }
           if(!reply){ reply=_bi("（模型返回空，请点顶部「均衡」档或改用更大的对话模型后重试）","(empty reply; switch to Balanced or a larger chat model, then retry)"); }
           var _sec=Math.round((Date.now()-_t0)/1000);
