@@ -15785,11 +15785,23 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
         return {content:full, thinking:_thinkFull};
       }
 
+      function _chatLockPrev(_t,_sess){
+        try{
+          var _h=(_sess&&_sess.history)||[]; var _prev="";
+          for(var _p=_h.length-1;_p>=0;_p--){ if(_h[_p].role==="assistant"){ _prev=(_h[_p].content||"").trim(); break; } }
+          if(!_prev) return _t;
+          var _tt=_t||"";
+          if(!/(不变|保持|只改|只修改|其余|其他|重新生成|换个|不一样|再改|调整|换成|修改|重绘)/.test(_tt)) return _tt;
+          if(_tt.length>120) return _tt;
+          return "请把下面【上一版提示词】作为基准，只按【本次要求】改动其中明确指定的部分；其余所有文字（主体、动作、场景、构图、镜头、光线、色调、材质、风格、画质等）必须逐字原样保留，不要重新描述、不要替换措辞、不要增删未被要求的细节。只输出改好的完整提示词本身。\n\n【上一版提示词】：\n"+_prev+"\n\n【本次要求】：\n"+_tt;
+        }catch(_le){ return _t; }
+      }
       async function _chatSend(text,imageB64,shown){
         if(_chatBusy) return;
         text=(text||"").trim(); if(!text && !(imageB64 && (Array.isArray(imageB64)?imageB64.length:1))) return;
         var ok=await _chatEnsureModel(); if(!ok){ _chatMsg("note",_bi("模型未就绪,无法对话。","Model not ready; chat unavailable.")); return; }
         var sess=_chatSess();
+        text=_chatLockPrev(text, sess);
         var msgs=[].concat(sess.history);
         var userMsg={role:"user",content:text||""};
         var _imgs = imageB64 ? (Array.isArray(imageB64)?imageB64:[imageB64]) : []; if(_imgs.length){ userMsg.images=_imgs; }
