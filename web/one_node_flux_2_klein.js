@@ -15496,7 +15496,7 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
       const chatSceneSel=mk("select",{flex:"1",background:"var(--fk-bg2)",border:"1px solid "+C.border,borderRadius:"6px",color:C.text,fontSize:"13px",padding:"5px 7px",outline:"none",cursor:"pointer",boxSizing:"border-box"});
       (function(){
         var opts=[["","自动跟随当前模块",""],["t2i","文生图","t2i"],["edit","多图编辑","edit"],["inpaint","单图编辑(局部重绘)","inpaint"],["paint","绘画",""],["sketch","草图",""],["outpaint","扩图",""],["depth","深度",""],["line","线条",""],["wash","洗图",""],["faceswap","换脸","faceswap"],["scene","人物迁移","scene"],["style","风格迁移","style"],["pose","姿势迁移","pose"],["product","精修","product"],["upscale","放大","upscale"],["tone","调色","tone"],["cutout","抠图",""]];
-        opts.forEach(function(o){ var op=document.createElement("option"); op.value=o[0]; op._fkSrc=o[1]; op.textContent=_T(o[1]); op._fkNavId=o[2]||""; chatSceneSel.appendChild(op); });
+        opts.forEach(function(o){ var op=document.createElement("option"); op.value=o[0]; op._fkSrc=o[1]; op.textContent=_T(o[1]); op._fkNavId=o[2]||""; op.style.fontSize="13px"; chatSceneSel.appendChild(op); });
       })();
       function _chatSceneRebuild(){ try{ Array.prototype.forEach.call(chatSceneSel.options,function(op){ if(op._fkNavId){ op.textContent=_T(_navLabel(op._fkNavId)); } }); }catch(e){} }
       chatSceneSel.onchange=function(){ _chatScene=chatSceneSel.value; };
@@ -15533,7 +15533,7 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
       chatModelSel.style.flex="1";
       // 批次BR: 技能下拉——选择技能后按输入框文案执行对话
       const _chatSkillSel=mk("select",{background:"var(--fk-bg3)",border:"1px solid "+C.border,borderRadius:"7px",fontSize:"13px",color:C.text,cursor:"pointer",outline:"none",padding:"4px 7px",maxWidth:"132px",minWidth:"0",flexShrink:"1",boxSizing:"border-box"});
-      (function(){ var _ops=[["","自由对话"],["expand","一句话扩写"],["describe","看图写提示词"],["rewrite","改写提示词"],["optimize","按模块优化"],["translate","翻译提示词"]]; _ops.forEach(function(o){ var op=document.createElement("option"); op.value=o[0]; op._fkSrc=o[1]; op.textContent=_T(o[1]); _chatSkillSel.appendChild(op); }); })();
+      (function(){ var _ops=[["","自由对话"],["expand","一句话扩写"],["describe","看图写提示词"],["rewrite","改写提示词"],["optimize","按模块优化"],["translate","翻译提示词"]]; _ops.forEach(function(o){ var op=document.createElement("option"); op.value=o[0]; op._fkSrc=o[1]; op.textContent=_T(o[1]); op.style.fontSize="13px"; _chatSkillSel.appendChild(op); }); })();
       _setT(_chatSkillSel,"选择技能后，按输入框文案进行对话");
       const chatSend=mk("button",{background:C.lime,border:"none",borderRadius:"50%",width:"32px",height:"32px",cursor:"pointer",color:"#111",display:"flex",alignItems:"center",justifyContent:"center",flexShrink:"0",marginLeft:"auto",transition:"opacity .15s"});
       chatSend.innerHTML='<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg>';
@@ -15789,19 +15789,21 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
         try{
           var _h=(_sess&&_sess.history)||[]; var _prev="";
           for(var _p=_h.length-1;_p>=0;_p--){ if(_h[_p].role==="assistant"){ _prev=(_h[_p].content||"").trim(); break; } }
-          if(!_prev) return _t;
+          if(!_prev){ try{ if(promptTA&&promptTA.value) _prev=promptTA.value.trim(); }catch(_pe){} }
+          if(!_prev) return {t:_t, locked:false};
           var _tt=_t||"";
-          if(!/(不变|保持|只改|只修改|其余|其他|重新生成|换个|不一样|再改|调整|换成|修改|重绘)/.test(_tt)) return _tt;
-          if(_tt.length>120) return _tt;
-          return "请把下面【上一版提示词】作为基准，只按【本次要求】改动其中明确指定的部分；其余所有文字（主体、动作、场景、构图、镜头、光线、色调、材质、风格、画质等）必须逐字原样保留，不要重新描述、不要替换措辞、不要增删未被要求的细节。只输出改好的完整提示词本身。\n\n【上一版提示词】：\n"+_prev+"\n\n【本次要求】：\n"+_tt;
-        }catch(_le){ return _t; }
+          if(!/(不变|保持|只改|只修改|其余|其他|重新生成|换个|不一样|再改|调整|换成|修改|重绘)/.test(_tt)) return {t:_tt, locked:false};
+          if(_tt.length>120) return {t:_tt, locked:false};
+          var _msg="【逐字照抄任务】下面给出一段【上一版提示词】。你只能替换其中被【本次要求】明确点到的那一部分（通常是人物外貌/服装/发型/肤色/动作），把它改成新的；除此之外的每一个字、标点、词序，包括场景、背景、构图、镜头、光线、色调、材质、风格、画质等所有描述，都必须一字不差地照抄，绝对不许改写、换词、增删或调整顺序。直接输出替换后的完整提示词，不要任何解释。\n\n【上一版提示词】：\n"+_prev+"\n\n【本次要求】：\n"+_tt;
+          return {t:_msg, locked:true};
+        }catch(_le){ return {t:_t, locked:false}; }
       }
       async function _chatSend(text,imageB64,shown){
         if(_chatBusy) return;
         text=(text||"").trim(); if(!text && !(imageB64 && (Array.isArray(imageB64)?imageB64.length:1))) return;
         var ok=await _chatEnsureModel(); if(!ok){ _chatMsg("note",_bi("模型未就绪,无法对话。","Model not ready; chat unavailable.")); return; }
         var sess=_chatSess();
-        text=_chatLockPrev(text, sess);
+        var _lk=_chatLockPrev(text, sess); text=_lk.t; var _lockOpts=_lk.locked?{temperature:0.3,num_predict:4096}:undefined;
         var msgs=[].concat(sess.history);
         var userMsg={role:"user",content:text||""};
         var _imgs = imageB64 ? (Array.isArray(imageB64)?imageB64:[imageB64]) : []; if(_imgs.length){ userMsg.images=_imgs; }
@@ -15820,7 +15822,7 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
         try{
           var _thinkTxt="";
           var _onD=function(content,think){ _hasOut=true; _partial=content||""; _thinkTxt=think||_thinkTxt; thinking.textContent=(content&&content.trim())?content:(_T("思考中…")+" "+Math.floor((Date.now()-_t0)/1000)+"s"); if(_chatStickBottom) chatBody.scrollTop=chatBody.scrollHeight; };
-          var _res=await _chatCall(msgs, _onD, _chatCtrl?_chatCtrl.signal:undefined);
+          var _res=await _chatCall(msgs, _onD, _chatCtrl?_chatCtrl.signal:undefined, _lockOpts);
           var reply=_chatCleanReply(((_res&&_res.content)||"").trim());
           var _think=(_res&&_res.thinking)||"";
           if(!reply){ try{ thinking.textContent=_T("重试中…"); var _r2=await _chatCall(msgs, _onD, _chatCtrl?_chatCtrl.signal:undefined, {temperature:0.7,repeat_penalty:1.0,num_predict:4096}); reply=_chatCleanReply(((_r2&&_r2.content)||"").trim()); _think=_think||(_r2&&_r2.thinking)||""; }catch(_re){} }
