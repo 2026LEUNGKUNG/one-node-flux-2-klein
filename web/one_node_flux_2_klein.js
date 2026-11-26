@@ -16211,9 +16211,12 @@ pad.append(topBar,mainRow);
       window.addEventListener("paste",function(_ee){
         try{
           var _cd=_ee.clipboardData; if(!_cd) return;
-          var _its=_cd.items||[]; var _has=false;
-          for(var _k=0;_k<_its.length;_k++){ var _t=_its[_k]; if(_t.kind==="file"||(_t.type&&_t.type.length)){ _has=true; break; } }
-          if(!_has){ _ee.preventDefault(); _ee.stopPropagation(); }
+          var _inPlug=(_mouseOverRoot||_inFullscreen||(typeof _sketchOv!=="undefined"&&_sketchOv&&_sketchOv.style.display!=="none")||(typeof _maskOv!=="undefined"&&_maskOv&&_maskOv.style.display!=="none"));
+          if(!_inPlug) return;
+          var _ae=document.activeElement||{}; var _tg=_ae.tagName||""; if(_tg==="INPUT"||_tg==="TEXTAREA"||_ae.isContentEditable) return;
+          var _its=_cd.items||[]; var _hasImgOrFile=false;
+          for(var _k=0;_k<_its.length;_k++){ var _t=_its[_k]; if(_t.kind==="file"||(_t.type&&_t.type.indexOf("image/")===0)){ _hasImgOrFile=true; break; } }
+          if(!_hasImgOrFile){ _ee.preventDefault(); _ee.stopPropagation(); }
         }catch(_ge){}
       },true);
             // ── Paste image from clipboard (Ctrl+V) ──────────────────────────────────
