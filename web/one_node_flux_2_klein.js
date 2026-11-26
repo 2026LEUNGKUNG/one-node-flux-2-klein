@@ -15727,7 +15727,7 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
           if(!d.online){ _chatModelTag(_bi("Ollama 未运行(127.0.0.1:11434)","Ollama not running (127.0.0.1:11434)")); return false; }
           var names=d.models||[]; var vl=names.filter(function(n){return n.indexOf("vl")>=0;}); var list=vl.length?vl:names;
           chatModelSel.innerHTML=""; list.forEach(function(n){var o=document.createElement("option");o.value=n;o.textContent=n;chatModelSel.appendChild(o);});
-          var pick=""; var _pref=["qwen3-vl:8b-instruct","qwen3-vl:8b","qwen3-vl:4b"]; for(var pi=0;pi<_pref.length && !pick;pi++){ for(var i=0;i<list.length;i++){ if(list[i].indexOf(_pref[pi])===0){pick=list[i];break;} } } if(!pick){ pick=list[0]||""; }
+          var pick=""; var _pref=["qwen3-vl:8b-instruct"]; for(var pi=0;pi<_pref.length && !pick;pi++){ for(var i=0;i<list.length;i++){ if(list[i].indexOf(_pref[pi])===0){pick=list[i];break;} } } if(!pick){ pick=list[0]||""; }
           if(pick){ _chatModel=pick; chatModelSel.value=pick; _chatReady=true; _chatModelTag(_bi("已就绪:","Ready: ")+pick); return true; }
           _chatModelTag(_bi("未找到视觉模型,请先 ollama pull","No vision model found; run ollama pull first")); return false;
         }catch(e){ _chatModelTag(_bi("检测失败:","Detection failed: ")+e); return false; }
