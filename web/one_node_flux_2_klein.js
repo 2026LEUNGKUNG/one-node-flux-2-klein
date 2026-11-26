@@ -16203,7 +16203,20 @@ pad.append(topBar,mainRow);
         if(settingsOverlay.style.display!=="none"){ e.preventDefault();e.stopPropagation();closeOverlayFade(settingsOverlay);return; }
         if(helpOverlay.style.display!=="none"){ e.preventDefault();e.stopPropagation();closeOverlayFade(helpOverlay);return; }
       });
-      // ── Paste image from clipboard (Ctrl+V) ──────────────────────────────────
+      // Empty-clipboard Ctrl+V guard: when the clipboard holds neither an image, a file,
+      // nor any text, the ComfyUI core paste handler calls pasteFromClipboard() on a null
+      // payload and throws, blanking the whole page. Swallow that case here (capture phase,
+      // before the bubble-phase core handler) so an empty paste is a harmless no-op. Any
+      // real content (image/file/text/workflow) is left to pass through untouched.
+      document.addEventListener("paste",function(_ee){
+        try{
+          var _cd=_ee.clipboardData; if(!_cd) return;
+          var _its=_cd.items||[]; var _has=false;
+          for(var _k=0;_k<_its.length;_k++){ var _t=_its[_k]; if(_t.kind==="file"||(_t.type&&_t.type.length)){ _has=true; break; } }
+          if(!_has){ _ee.preventDefault(); _ee.stopPropagation(); }
+        }catch(_ge){}
+      },true);
+            // ── Paste image from clipboard (Ctrl+V) ──────────────────────────────────
       document.addEventListener("paste",async(e)=>{
         const _sketchOpen=_sketchOv&&_sketchOv.style.display!=="none";
         const _maskOpen=_maskOv&&_maskOv.style.display!=="none";
