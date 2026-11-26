@@ -15785,23 +15785,12 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
         return {content:full, thinking:_thinkFull};
       }
 
-      function _chatLockPrev(_t,_sess){
-        try{
-          var _h=(_sess&&_sess.history)||[]; var _prev="";
-          for(var _p=_h.length-1;_p>=0;_p--){ if(_h[_p].role==="assistant"){ _prev=(_h[_p].content||"").trim(); break; } }
-          if(!_prev){ try{ if(promptTA&&promptTA.value) _prev=promptTA.value.trim(); }catch(_pe){} }
-          if(!_prev) return {t:_t, locked:false};
-          var _tt=_t||"";
-          var _msg="下面这段【上一版提示词】是你上一轮给出的结果。请先读懂【本次要求】的真实意图，自主判断哪些要保留、哪些要改动：凡本次没被要求改动的部分（主体、场景、背景、构图、镜头、光线、色调、材质、风格、画质等）一律沿用上一版、保持原样，不要重新描述或改写措辞；只按用户意图改动他真正想改的地方，然后输出一段完整、可直接出图的提示词。用简体中文，自然语言连贯描述，不分点、不解释、不加引号。\n\n【上一版提示词】：\n"+_prev+"\n\n【本次要求】：\n"+_tt;
-          return {t:_msg, locked:true};
-        }catch(_le){ return {t:_t, locked:false}; }
-      }
       async function _chatSend(text,imageB64,shown){
         if(_chatBusy) return;
         text=(text||"").trim(); if(!text && !(imageB64 && (Array.isArray(imageB64)?imageB64.length:1))) return;
         var ok=await _chatEnsureModel(); if(!ok){ _chatMsg("note",_bi("模型未就绪,无法对话。","Model not ready; chat unavailable.")); return; }
         var sess=_chatSess();
-        var _origText=text; var _lk=_chatLockPrev(text, sess); text=_lk.t; var _lockOpts=_lk.locked?{temperature:0.5,num_predict:4096}:undefined;
+        var _origText=text;
         var msgs=[].concat(sess.history);
         var userMsg={role:"user",content:text||""};
         var _imgs = imageB64 ? (Array.isArray(imageB64)?imageB64:[imageB64]) : []; if(_imgs.length){ userMsg.images=_imgs; }
@@ -15820,7 +15809,7 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
         try{
           var _thinkTxt="";
           var _onD=function(content,think){ _hasOut=true; _partial=content||""; _thinkTxt=think||_thinkTxt; thinking.textContent=(content&&content.trim())?content:(_T("思考中…")+" "+Math.floor((Date.now()-_t0)/1000)+"s"); if(_chatStickBottom) chatBody.scrollTop=chatBody.scrollHeight; };
-          var _res=await _chatCall(msgs, _onD, _chatCtrl?_chatCtrl.signal:undefined, _lockOpts);
+          var _res=await _chatCall(msgs, _onD, _chatCtrl?_chatCtrl.signal:undefined);
           var _think=(_res&&_res.thinking)||"";
           var reply=_chatCleanReply(((_res&&_res.content)||"").trim());
           if(!reply && _think){ reply=_chatCleanReply(_think.trim()); }
