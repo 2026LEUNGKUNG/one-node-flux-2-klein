@@ -15879,7 +15879,7 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
         if(_chatBusy){ if(_chatCtrl){ try{_chatCtrl.abort();}catch(_e){} } return; }
         var v=chatInput.value; var skill=_chatSkillSel.value;
         if(skill){ var _qp=_chatQuoteText?("[引用内容]\n"+_chatQuoteText+"\n\n[用户问题]\n"):""; if(_chatSkillSend(skill, _qp+v)){ chatInput.value=""; _chatGrow(); _chatClearAttach(); _chatClearQuote(); _chatSkillSel.value=""; } return; }
-        var imgs=_chatAttachList.slice(); chatInput.value=""; _chatGrow(); _chatClearAttach(); var _q=_chatQuoteText; _chatClearQuote(); _chatSend(_q?("[引用内容]\n"+_q+"\n\n[用户问题]\n"+v):v, imgs);
+        var imgs=_chatAttachList.slice(); var _dsl=_chatInputSlotImagesB64(); for(var _di=0;_di<_dsl.length;_di++){ if(imgs.indexOf(_dsl[_di])<0) imgs.push(_dsl[_di]); } if(!imgs.length){ var _dpi=_chatCurrentImageB64(); if(_dpi) imgs.push(_dpi); } chatInput.value=""; _chatGrow(); _chatClearAttach(); var _q=_chatQuoteText; _chatClearQuote(); _chatSend(_q?("[引用内容]\n"+_q+"\n\n[用户问题]\n"+v):v, imgs);
       }
       chatSend.onclick=_chatDoSend;
       chatInput.addEventListener("keydown",function(e){ if(e.key==="Enter"&&!e.shiftKey){ e.preventDefault(); _chatDoSend(); } });
