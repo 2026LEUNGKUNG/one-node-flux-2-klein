@@ -15374,7 +15374,7 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
       );
       _chatRefreshTempBtn();
       chatHdr.append(chatSessBtn,chatHdrIcons);
-      _chatCloudLoad();
+      _chatCloudLoad().then(function(){ _chatEnsureModel(); });
 
       // session dropdown
       const chatSessMenu=mk("div",{position:"absolute",left:"12px",top:"42px",minWidth:"180px",background:"var(--fk-bg2)",border:"1px solid "+C.borderH,borderRadius:"8px",boxShadow:"0 8px 24px rgba(0,0,0,.30)",display:"none",flexDirection:"column",padding:"5px",zIndex:"80",overflow:"hidden"});
