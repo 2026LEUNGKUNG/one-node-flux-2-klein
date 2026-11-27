@@ -15734,13 +15734,13 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
         if(_chatReady) return true;
         try{
           var rr=await fetch("/flux_klein/chat_status"); var d=await rr.json();
-          if(!d.online){ _chatModelTag(_bi("Ollama 未运行(127.0.0.1:11434)","Ollama not running (127.0.0.1:11434)")); return false; }
+          if(!d.online){ _chatLocalModels=[]; _chatSyncSel(); _chatModelTag(_bi("Ollama 未运行(127.0.0.1:11434)","Ollama not running (127.0.0.1:11434)")); return false; }
           var names=d.models||[]; var vl=names.filter(function(n){return n.indexOf("vl")>=0;}); var list=vl.length?vl:names;
           _chatLocalModels=list; _chatSyncSel();
           var pick=""; var _pref=["qwen3-vl:8b-instruct"]; for(var pi=0;pi<_pref.length && !pick;pi++){ for(var i=0;i<list.length;i++){ if(list[i].indexOf(_pref[pi])===0){pick=list[i];break;} } } if(!pick){ pick=list[0]||""; }
           if(pick){ _chatModel=pick; _chatSyncSel(); _chatReady=true; _chatModelTag(_bi("已就绪:","Ready: ")+pick); return true; }
           _chatModelTag(_bi("未找到视觉模型,请先 ollama pull","No vision model found; run ollama pull first")); return false;
-        }catch(e){ _chatModelTag(_bi("检测失败:","Detection failed: ")+e); return false; }
+        }catch(e){ _chatLocalModels=[]; _chatSyncSel(); _chatModelTag(_bi("检测失败:","Detection failed: ")+e); return false; }
       }
       function _chatModelTag(t){ if(chatModelTag) tx(chatModelTag,t); }
       chatModelSel.onchange=function(){ var v=chatModelSel.value; if(!v) return; if(v==="__cloud__"){ _chatBackend="cloud"; _chatReady=false; fetch("/flux_klein/chat_cloud",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({chat_cloud_enabled:true})}).catch(function(){}); _chatCloud.enabled=true; _chatEnsureModel(); } else { _chatBackend="local"; _chatModel=v; _chatReady=false; fetch("/flux_klein/chat_cloud",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({chat_cloud_enabled:false})}).catch(function(){}); _chatCloud.enabled=false; _chatEnsureModel(); } };
