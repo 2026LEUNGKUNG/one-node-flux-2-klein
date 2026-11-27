@@ -1655,6 +1655,10 @@ async def chat_cloud_post(request):
     clean = {k: v for k, v in patch.items() if k in allowed}
     if "chat_cloud_api_key" in clean and not clean["chat_cloud_api_key"]:
         clean.pop("chat_cloud_api_key")
+    if patch.get("chat_cloud_clear"):
+        clean["chat_cloud_base_url"] = ""
+        clean["chat_cloud_model"] = ""
+        clean["chat_cloud_api_key"] = ""
     _save_config(clean)
     return web.json_response({"ok": True})
 
