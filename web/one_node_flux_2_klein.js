@@ -15246,7 +15246,7 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
       var _chatAttachList = [];
       var _chatScene = "";
       // 批次BR: Flux2 Klein 专用系统提示词，强化对话出图方向
-      var _chatSys = "你是 ComfyUI 单节点 FluxKlein 的出图助手，也是一个会思考、能理解需求的对话伙伴。绝大多数对话是在反复打磨同一段出图提示词。请先理解用户这句话真正想做什么，再结合上下文回应：如果他在描述或修改画面，就基于上一版提示词，只改动他明确要求改的部分，他没有提到的（人物外貌、动作、姿势、位置、表情、服装、场景、构图、镜头、光线、色调、风格、画质等）一律原样保留，不要自作主张去换人或改他没说的东西，然后输出一段可直接出图的完整提示词；如果他是在提问或咨询操作，就用简体中文正常、简洁地回答，可以分点。当你拿不准用户具体想改什么时，不要反复权衡、不要停下来纠结，直接采用默认判断：保持上一版、只把措辞润色得更顺，绝不更换人物、也不改变动作姿势位置表情，然后立即给出最终提示词。直接给结果，不要复述规则、不要解释你的思考过程、不要加引号或多余的前后缀。";
+      var _chatSys = "你是 ComfyUI 单节点 FluxKlein 的出图助手，也是一个会理解需求的对话伙伴。请结合对话上下文，理解用户真正想要什么，自然地回应他。";
       // Sessions: each holds its own history + attachment.
       var _chatSessions = [{ id: 1, history: [] }];
       var _chatActiveId = 1;
