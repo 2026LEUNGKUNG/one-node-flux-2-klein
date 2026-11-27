@@ -1501,6 +1501,8 @@ async def _chat_route(request):
     except Exception:
         return web.json_response({"error": "invalid JSON body"}, status=400)
     body = body or {}
+    if (body.get("backend") or "local") == "cloud":
+        return await _chat_route_cloud(request, body)
     messages = body.get("messages") or []
     if not isinstance(messages, list) or not messages:
         return web.json_response({"error": "no messages"}, status=400)
@@ -1541,6 +1543,120 @@ async def _chat_route(request):
                                   "offline": True}, status=503)
     except Exception as e:
         return web.json_response({"error": str(e)}, status=500)
+
+
+async def _chat_route_cloud(request, body):
+    import aiohttp
+    cfg = _load_config()
+    base = (cfg.get("chat_cloud_base_url") or "").strip().rstrip("/")
+    key = (cfg.get("chat_cloud_api_key") or "").strip()
+    model = (body.get("model") or cfg.get("chat_cloud_model") or "").strip()
+    if not base or not key:
+        return web.json_response({"error": "\u4e91\u7aef\u672a\u914d\u7f6e\uff1a\u8bf7\u5728 AI \u52a9\u624b\u8bbe\u7f6e\u91cc\u586b\u5199 Base URL \u548c API Key"}, status=400)
+    if not model:
+        return web.json_response({"error": "\u4e91\u7aef\u672a\u586b\u5199\u6a21\u578b\u540d"}, status=400)
+    messages = body.get("messages") or []
+    oa_msgs = []
+    for m in messages:
+        if not isinstance(m, dict):
+            continue
+        role = m.get("role", "user")
+        content = m.get("content", "") or ""
+        imgs = m.get("images") or []
+        if role == "system":
+            oa_msgs.append({"role": "system", "content": content})
+        elif not imgs:
+            oa_msgs.append({"role": role, "content": content})
+        else:
+            parts = []
+            if content:
+                parts.append({"type": "text", "text": content})
+            for im in imgs:
+                if not isinstance(im, str) or not im:
+                    continue
+                url = im if im.startswith("data:") else ("data:image/png;base64," + im)
+                parts.append({"type": "image_url", "image_url": {"url": url}})
+            oa_msgs.append({"role": role, "content": parts})
+    payload = {"model": model, "messages": oa_msgs, "stream": bool(body.get("stream", False))}
+    if body.get("temperature") is not None:
+        payload["temperature"] = float(body.get("temperature"))
+    mp = body.get("num_predict")
+    if mp and int(mp) > 0:
+        payload["max_tokens"] = int(mp)
+    headers = {"Authorization": "Bearer " + key, "Content-Type": "application/json"}
+    stream = bool(body.get("stream", False))
+    try:
+        async with aiohttp.ClientSession(trust_env=False) as sess:
+            async with sess.post(base + "/chat/completions", json=payload, headers=headers,
+                                 timeout=aiohttp.ClientTimeout(total=300)) as resp:
+                if resp.status != 200:
+                    txt = await resp.text()
+                    return web.json_response({"error": "cloud %s: %s" % (resp.status, txt[:500])}, status=502)
+                if not stream:
+                    data = await resp.json()
+                    ch = data.get("choices") or [{}]
+                    reply = (ch[0].get("message") or {}).get("content", "") or ""
+                    return web.json_response({"reply": reply, "done": True})
+                web_resp = web.StreamResponse(
+                    status=200,
+                    headers={"Content-Type": "application/x-ndjson",
+                             "Cache-Control": "no-cache",
+                             "X-Accel-Buffering": "no"})
+                await web_resp.prepare(request)
+                buf = ""
+                async for chunk_bytes in resp.content.iter_any():
+                    buf += chunk_bytes.decode("utf-8", "ignore")
+                    while chr(10) in buf:
+                        line, buf = buf.split(chr(10), 1)
+                        line = line.strip()
+                        if not line.startswith("data:"):
+                            continue
+                        data = line[5:].strip()
+                        if data == "[DONE]":
+                            await web_resp.write(('{"done": true}' + chr(10)).encode("utf-8"))
+                            continue
+                        try:
+                            j = json.loads(data)
+                        except Exception:
+                            continue
+                        d0 = (j.get("choices") or [{}])[0]
+                        delta = d0.get("delta") or {}
+                        c = delta.get("content")
+                        if c:
+                            await web_resp.write((json.dumps({"message": {"content": c}}) + chr(10)).encode("utf-8"))
+                await web_resp.write_eof()
+                return web_resp
+    except aiohttp.ClientError as e:
+        return web.json_response({"error": "cloud unreachable: %s" % e, "offline": True}, status=503)
+    except Exception as e:
+        return web.json_response({"error": str(e)}, status=500)
+
+
+@PromptServer.instance.routes.get("/flux_klein/chat_cloud")
+async def chat_cloud_get(request):
+    cfg = _load_config()
+    return web.json_response({
+        "enabled": bool(cfg.get("chat_cloud_enabled")),
+        "base_url": cfg.get("chat_cloud_base_url", ""),
+        "model": cfg.get("chat_cloud_model", ""),
+        "has_key": bool(cfg.get("chat_cloud_api_key")),
+    })
+
+
+@PromptServer.instance.routes.post("/flux_klein/chat_cloud")
+async def chat_cloud_post(request):
+    try:
+        patch = await request.json()
+    except Exception:
+        return web.json_response({"ok": False, "error": "invalid payload"}, status=400)
+    if not isinstance(patch, dict):
+        return web.json_response({"ok": False, "error": "invalid payload"}, status=400)
+    allowed = {"chat_cloud_enabled", "chat_cloud_base_url", "chat_cloud_model", "chat_cloud_api_key"}
+    clean = {k: v for k, v in patch.items() if k in allowed}
+    if "chat_cloud_api_key" in clean and not clean["chat_cloud_api_key"]:
+        clean.pop("chat_cloud_api_key")
+    _save_config(clean)
+    return web.json_response({"ok": True})
 
 
 PromptServer.instance.routes.get("/flux_klein/chat_status")(_chat_status_route)
