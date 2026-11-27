@@ -15636,6 +15636,8 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
         c.getContext("2d").drawImage(img,0,0,c.width,c.height); var url=c.toDataURL("image/jpeg",0.85); return url.indexOf(",")>=0?url.split(",")[1]:null;
       }
       function _chatCurrentImageB64(){ try{ if(!finalImg||!finalImg.src||finalImg.naturalWidth===0) return null; if(finalImg.style.display==="none") return null; return _chatImgToB64(finalImg); }catch(e){ return null; } }
+      function _chatCtxHasImage(sess){ try{ var h=(sess&&sess.history)||[]; for(var i=0;i<h.length;i++){ if(h[i]&&h[i]._imgs&&h[i]._imgs.length) return true; } }catch(e){} return false; }
+      function _chatCollectImgs(sess){ var imgs=_chatAttachList.slice(); if(imgs.length) return imgs; if(_chatCtxHasImage(sess)) return imgs; var sl=_chatInputSlotImagesB64(); for(var i=0;i<sl.length;i++){ if(imgs.indexOf(sl[i])<0) imgs.push(sl[i]); } if(!imgs.length){ var pv=_chatCurrentImageB64(); if(pv) imgs.push(pv); } return imgs; }
       function _chatInputSlotImagesB64(){ var out=[]; try{ var slots=document.querySelectorAll(".fk-imgslot"); for(var i=0;i<slots.length;i++){ var w=slots[i]; if(!w.offsetParent) continue; var img=w.querySelector("img"); if(!img) continue; if(img.style.display==="none") continue; if(!img.src||img.naturalWidth===0) continue; var b=_chatImgToB64(img); if(b) out.push(b); } }catch(e){} return out; }
 
       function _chatApplyToPrompt(t){ try{ promptTA.value=t; if(typeof _promptOvTA!=="undefined"&&_promptOvTA) _promptOvTA.value=t; if(typeof promptTA.oninput==="function") promptTA.oninput(); }catch(e){} }
@@ -15832,7 +15834,7 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
       function _chatAction(kind){
         var cur=(promptTA&&promptTA.value)?promptTA.value.trim():"";
         if(kind==="describe"){
-          var imgs=_chatAttachList.slice(); var _sl=_chatInputSlotImagesB64(); for(var _i=0;_i<_sl.length;_i++){ if(imgs.indexOf(_sl[_i])<0) imgs.push(_sl[_i]); } if(!imgs.length){ var _pv=_chatCurrentImageB64(); if(_pv) imgs.push(_pv); } if(!imgs.length){ _chatMsg("note",_bi("当前模块没有输入图片，预览区也没有图，请先在图片槽加载或粘贴一张图。","No input image in this module and no preview; load or paste one first.")); return; }
+          var imgs=_chatCollectImgs(_chatSess()); if(!imgs.length){ _chatMsg("note",_bi("当前模块没有输入图片，预览区也没有图，请先在图片槽加载或粘贴一张图。","No input image in this module and no preview; load or paste one first.")); return; }
           _chatSend("请仔细观察这张图,输出一段简洁的英文提示词,覆盖主体、构图、人物动作、光线、色调与风格,便于文生图复现。只输出提示词本身,不要解释。",imgs,"看图写提示词");
         }else if(kind==="rewrite"){
           if(!cur){ _chatMsg("note",_bi("当前提示词为空,先写一句再改写。","The prompt is empty; write one first, then rewrite.")); return; }
@@ -15855,7 +15857,7 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
         var cur=(typed||"").trim();
         if(kind==="expand"){
           if(!cur){ _chatMsg("note",_bi("先写一句想法，例如「一个穿紫大衣的黑人女性」，AI 会扩写成完整提示词。","Type a short idea first, e.g. 'a woman in a purple coat'; AI will expand it into a full prompt.")); return false; }
-          var _eimgs=_chatAttachList.slice(); var _esl=_chatInputSlotImagesB64(); for(var _ej=0;_ej<_esl.length;_ej++){ if(_eimgs.indexOf(_esl[_ej])<0) _eimgs.push(_esl[_ej]); } if(!_eimgs.length){ var _eci=_chatCurrentImageB64(); if(_eci) _eimgs.push(_eci); }
+          var _eimgs=_chatCollectImgs(_chatSess());
           if(_eimgs.length){
             var _einstr="请仔细观察这张参考图，结合用户补充的想法，扩写成一段可直接出图的完整提示词。必须先看图：保留图中实际的主体、场景、构图、镜头、光线、色调、材质与风格等真实内容，再按用户想法补足或调整细节；用户明确写出的要求优先，其余画面信息以图片为准，不得凭空改成与图无关的内容。用中文输出一段连贯的自然语言提示词，不要分点、不要解释、不要加引号：\n\n用户想法："+cur;
             _chatSend(_einstr,_eimgs,"一句话扩写"); return true;
@@ -15864,7 +15866,7 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
           _chatSend(_einstr2,null,"一句话扩写"); return true;
         }
         if(kind==="describe"){
-          var imgs=_chatAttachList.slice(); var _sl2=_chatInputSlotImagesB64(); for(var _j=0;_j<_sl2.length;_j++){ if(imgs.indexOf(_sl2[_j])<0) imgs.push(_sl2[_j]); } if(!imgs.length){ var _ci=_chatCurrentImageB64(); if(_ci) imgs.push(_ci); }
+          var imgs=_chatCollectImgs(_chatSess());
           if(!imgs.length){ _chatMsg("note",_bi("预览区没有可用图片，请先生成/加载一张图，或粘贴一张图。","No preview image; generate/load one first, or paste one.")); return false; }
           var instr="请仔细观察这张图,输出一段简洁的英文提示词,覆盖主体、构图、人物动作、光线、色调与风格,便于 FLUX.2 klein 复现。只输出提示词本身,不要解释。";
           if(cur) instr+="\n\n用户补充要求："+cur;
@@ -15881,7 +15883,7 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
         if(_chatBusy){ if(_chatCtrl){ try{_chatCtrl.abort();}catch(_e){} } return; }
         var v=chatInput.value; var skill=_chatSkillSel.value;
         if(skill){ var _qp=_chatQuoteText?("[引用内容]\n"+_chatQuoteText+"\n\n[用户问题]\n"):""; if(_chatSkillSend(skill, _qp+v)){ chatInput.value=""; _chatGrow(); _chatClearAttach(); _chatClearQuote(); _chatSkillSel.value=""; } return; }
-        var imgs=_chatAttachList.slice(); var _dsl=_chatInputSlotImagesB64(); for(var _di=0;_di<_dsl.length;_di++){ if(imgs.indexOf(_dsl[_di])<0) imgs.push(_dsl[_di]); } if(!imgs.length){ var _dpi=_chatCurrentImageB64(); if(_dpi) imgs.push(_dpi); } chatInput.value=""; _chatGrow(); _chatClearAttach(); var _q=_chatQuoteText; _chatClearQuote(); _chatSend(_q?("[引用内容]\n"+_q+"\n\n[用户问题]\n"+v):v, imgs);
+        var imgs=_chatCollectImgs(_chatSess()); chatInput.value=""; _chatGrow(); _chatClearAttach(); var _q=_chatQuoteText; _chatClearQuote(); _chatSend(_q?("[引用内容]\n"+_q+"\n\n[用户问题]\n"+v):v, imgs);
       }
       chatSend.onclick=_chatDoSend;
       chatInput.addEventListener("keydown",function(e){ if(e.key==="Enter"&&!e.shiftKey){ e.preventDefault(); _chatDoSend(); } });
