@@ -1659,6 +1659,7 @@ async def chat_cloud_post(request):
         clean["chat_cloud_base_url"] = ""
         clean["chat_cloud_model"] = ""
         clean["chat_cloud_api_key"] = ""
+        clean["chat_cloud_enabled"] = False
     _save_config(clean)
     return web.json_response({"ok": True})
 
