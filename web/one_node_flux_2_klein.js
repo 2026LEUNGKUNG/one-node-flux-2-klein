@@ -15704,7 +15704,7 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
           _chatIconBtn(sCopy,"复制",function(){var t=bubble.textContent||"";if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(t);}else{var ta=document.createElement("textarea");ta.value=t;document.body.appendChild(ta);ta.select();try{document.execCommand("copy");}catch(e){}ta.remove();}}),
           _chatIconBtn(sQuote,"引用",function(){var t=bubble.textContent||"";_chatSetQuote(t);chatInput.focus();}),
           _chatIconBtn(sUse,"填入提示词",function(){var t=bubble.textContent||"";_chatApplyToPrompt(t);}),
-          _chatIconBtn(sEdit,"改写",function(){var t=bubble.textContent||"";_chatSend("请把下面这段提示词改写得更丰富、更利于高质量出图，补充细节/光线/风格，用中文输出，只输出提示词本身：\n\n"+t,null);})
+          _chatIconBtn(sEdit,"改写",function(){var t=bubble.textContent||"";_chatSend("帮我改写这段提示词，让它更丰富、更好出图：\n\n"+t,null);})
         );
         wrap.appendChild(row);
       }
@@ -15843,19 +15843,19 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
         var cur=(promptTA&&promptTA.value)?promptTA.value.trim():"";
         if(kind==="describe"){
           var imgs=_chatCollectImgs(_chatSess()); if(!imgs.length){ _chatMsg("note",_bi("当前模块没有输入图片，预览区也没有图，请先在图片槽加载或粘贴一张图。","No input image in this module and no preview; load or paste one first.")); return; }
-          _chatSend("请仔细观察这张图,输出一段简洁的英文提示词,覆盖主体、构图、人物动作、光线、色调与风格,便于文生图复现。只输出提示词本身,不要解释。",imgs,"看图写提示词");
+          _chatSend("看看这张图，把画面内容写成一段出图提示词。",imgs,"看图写提示词");
         }else if(kind==="rewrite"){
           if(!cur){ _chatMsg("note",_bi("当前提示词为空,先写一句再改写。","The prompt is empty; write one first, then rewrite.")); return; }
-          _chatSend("请在保持原意的前提下改写并丰富这段提示词,补充画面细节、光线与风格,使其更适合高质量出图。用中文输出改写结果,只输出提示词本身:\n\n"+cur,null,"改写当前提示词");
+          _chatSend("帮我改写这段提示词，让它更丰富、更好出图：\n\n"+cur,null,"改写当前提示词");
         }else if(kind==="optimize"){
           if(!cur){ _chatMsg("note",_bi("当前提示词为空,先写一句再优化。","The prompt is empty; write one first, then optimize.")); return; }
           var _fkModeMap={"t2i":"文生图","edit":"多图编辑","inpaint":"局部重绘","paint":"绘画","sketch":"草图","outpaint":"扩图","depth":"深度","line":"线条","wash":"洗图","faceswap":"换脸","scene":"人物迁移","style":"风格迁移","pose":"姿势迁移","product":"精修","upscale":"放大","tone":"调色","cutout":"抠图"}; var modHint=_fkModeMap[_chatScene||activePill]||"图像编辑";
-          _chatSend("当前模块是「"+modHint+"」。请把下面这段提示词优化得更专业、更利于该模块稳定出图,补充必要细节与质量词,避免歧义。用中文输出优化结果,只输出提示词本身:\n\n"+cur,null,"按当前模块优化");
+          _chatSend("当前是「"+modHint+"」模块，帮我把下面这段提示词优化得更适合出图：\n\n"+cur,null,"按当前模块优化");
         }else if(kind==="translate"){
           if(!cur){ _chatMsg("note",_bi("当前提示词为空,先写一句再翻译。","The prompt is empty; write one first, then translate.")); return; }
           var isZh=/[\u4e00-\u9fff]/.test(cur);
           var target=isZh?"英文":"中文";
-          _chatSend("请把下面的提示词翻译成"+target+",保持原意与画面信息,只输出翻译结果本身:\n\n"+cur,null,"翻译当前提示词");
+          _chatSend("把下面这段提示词翻译成"+target+"：\n\n"+cur,null,"翻译当前提示词");
         }
       }
 
@@ -15867,24 +15867,24 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
           if(!cur){ _chatMsg("note",_bi("先写一句想法，例如「一个穿紫大衣的黑人女性」，AI 会扩写成完整提示词。","Type a short idea first, e.g. 'a woman in a purple coat'; AI will expand it into a full prompt.")); return false; }
           var _eimgs=_chatCollectImgs(_chatSess());
           if(_eimgs.length){
-            var _einstr="请仔细观察这张参考图，结合用户补充的想法，扩写成一段可直接出图的完整提示词。必须先看图：保留图中实际的主体、场景、构图、镜头、光线、色调、材质与风格等真实内容，再按用户想法补足或调整细节；用户明确写出的要求优先，其余画面信息以图片为准，不得凭空改成与图无关的内容。用中文输出一段连贯的自然语言提示词，不要分点、不要解释、不要加引号：\n\n用户想法："+cur;
+            var _einstr="参考这张图，结合我下面的想法，扩写成一段完整出图提示词：\n\n"+cur;
             _chatSend(_einstr,_eimgs,"一句话扩写"); return true;
           }
-          var _einstr2="请把下面这句简短想法扩写成一段可直接出图的完整提示词。先自行推理画面的主体、动作、场景、镜头、光线、色调、材质、风格与氛围，把用户没提到但画面需要的合理细节补足；用户已明确写出的元素必须严格保留、不得改变原意。用中文输出一段连贯的自然语言提示词，不要分点、不要解释、不要加引号：\n\n"+cur;
+          var _einstr2="帮我把下面这句想法扩写成一段完整出图提示词：\n\n"+cur;
           _chatSend(_einstr2,null,"一句话扩写"); return true;
         }
         if(kind==="describe"){
           var imgs=_chatCollectImgs(_chatSess());
           if(!imgs.length){ _chatMsg("note",_bi("预览区没有可用图片，请先生成/加载一张图，或粘贴一张图。","No preview image; generate/load one first, or paste one.")); return false; }
-          var instr="请仔细观察这张图,输出一段简洁的英文提示词,覆盖主体、构图、人物动作、光线、色调与风格,便于 FLUX.2 klein 复现。只输出提示词本身,不要解释。";
+          var instr="看看这张图，把画面内容写成一段出图提示词。";
           if(cur) instr+="\n\n用户补充要求："+cur;
           _chatSend(instr,imgs,"看图写提示词"); return true;
         }
         if(!cur){ _chatMsg("note",_bi("请先在输入框填写要处理的文案。","Type the text to process in the input box first.")); return false; }
         var _fkModeMap={"t2i":"文生图","edit":"多图编辑","inpaint":"局部重绘","paint":"绘画","sketch":"草图","outpaint":"扩图","depth":"深度","line":"线条","wash":"洗图","faceswap":"换脸","scene":"人物迁移","style":"风格迁移","pose":"姿势迁移","product":"精修","upscale":"放大","tone":"调色","cutout":"抠图"};
-        if(kind==="rewrite"){ _chatSend("请在保持原意的前提下改写并丰富这段提示词,补充画面细节、光线与风格,使其更适合 FLUX.2 klein 高质量出图。用中文输出改写结果,只输出提示词本身:\n\n"+cur,null,"改写提示词"); return true; }
-        if(kind==="optimize"){ var modHint=_fkModeMap[_chatScene||activePill]||"图像编辑"; _chatSend("当前模块是「"+modHint+"」(FLUX.2 klein)。请把下面这段提示词优化得更专业、更利于该模块稳定出图,补充必要细节与质量词,避免歧义。用中文输出优化结果,只输出提示词本身:\n\n"+cur,null,"按模块优化"); return true; }
-        if(kind==="translate"){ var isZh=/[\u4e00-\u9fff]/.test(cur); var target=isZh?"英文":"中文"; _chatSend("请把下面的提示词翻译成"+target+",保持原意与画面信息,适配 FLUX.2 klein。只输出翻译结果本身:\n\n"+cur,null,"翻译提示词"); return true; }
+        if(kind==="rewrite"){ _chatSend("帮我改写这段提示词，让它更丰富、更好出图：\n\n"+cur,null,"改写提示词"); return true; }
+        if(kind==="optimize"){ var modHint=_fkModeMap[_chatScene||activePill]||"图像编辑"; _chatSend("当前是「"+modHint+"」模块，帮我把下面这段提示词优化得更适合出图：\n\n"+cur,null,"按模块优化"); return true; }
+        if(kind==="translate"){ var isZh=/[\u4e00-\u9fff]/.test(cur); var target=isZh?"\u82f1\u6587":"\u4e2d\u6587"; _chatSend("\u628a\u4e0b\u9762\u8fd9\u6bb5\u63d0\u793a\u8bcd\u7ffb\u8bd1\u6210"+target+"\uff1a\n\n"+cur,null,"\u7ffb\u8bd1\u63d0\u793a\u8bcd"); return true; }
         return false;
       }
       function _chatDoSend(){
