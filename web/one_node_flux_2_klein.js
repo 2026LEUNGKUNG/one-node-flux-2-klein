@@ -1,7 +1,7 @@
 import { app } from "../../scripts/app.js";
 import { api } from "../../scripts/api.js";
 // Build banner — check F12 console to confirm which version the browser loaded.
-const FK_VERSION = "1.0.2";
+const FK_VERSION = "1.1.0";
 console.log('[FK] one-node-flux-2-klein v'+FK_VERSION);
 const LIME = "var(--fk-lime)";
 // High-contrast palette. Lifted from the original darker greys because users
