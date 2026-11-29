@@ -15800,10 +15800,13 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
           el.textContent = "";
           el.style.whiteSpace = "normal";
           var lines = (text || "").split(String.fromCharCode(10));
-          var listEl = null, listType = "";
+          var listEl = null, listType = "", inCode=false, codeBuf=[], codeEl=null, BT=String.fromCharCode(96);
           function flushList(){ listEl = null; listType = ""; }
           for (var i = 0; i < lines.length; i++) {
             var ln = lines[i];
+            var _lnT=ln.trim();
+            if(_lnT.slice(0,3)===BT+BT+BT){ if(!inCode){inCode=true;codeBuf=[];flushList();codeEl=document.createElement("pre");codeEl.style.cssText="margin:4px 0;padding:6px 8px;background:rgba(128,128,128,.12);border:1px solid "+C.border+";border-radius:6px;font-family:ui-monospace,Consolas,monospace;font-size:11px;line-height:1.4;white-space:pre-wrap;word-break:break-word;overflow:auto;";el.appendChild(codeEl);} else {inCode=false;if(codeEl)codeEl.textContent=codeBuf.join(String.fromCharCode(10));codeBuf=[];codeEl=null;} continue; }
+            if(inCode){codeBuf.push(ln);continue;}
             var trimmed = ln.replace(/\s+$/, "");
             if (/^\s*([-*_])\s*\1\s*\1[\s\S]*$/.test(trimmed) && trimmed.replace(/[^-*_]/g, "").length >= 3) { flushList(); var hr = document.createElement("hr"); hr.style.cssText = "border:none;border-top:1px solid " + C.border + ";margin:6px 0;"; el.appendChild(hr); continue; }
             var mH = /^(#{1,6})\s+(.*)$/.exec(trimmed);
@@ -15821,6 +15824,7 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
             flushList();
             var p = document.createElement("div"); p.style.margin = "0 0 4px"; _fkMdInline(p, ln); el.appendChild(p);
           }
+          if(inCode&&codeEl)codeEl.textContent=codeBuf.join(String.fromCharCode(10));
         } catch (e) { el.textContent = text; }
       }
       var _chatStickBottom=true;
