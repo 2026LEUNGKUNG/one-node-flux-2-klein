@@ -708,7 +708,9 @@ function DDK(sel,style,opts){
   const paintTrig=()=>{ tx(trigTxt,curLabel()); };
   const build=()=>{
     list.innerHTML="";
+    let _lg=null;
     Array.prototype.forEach.call(sel.options,(o,idx)=>{
+      if(o._fkGrp && o._fkGrp!==_lg){ _lg=o._fkGrp; const hh=mk("div",{padding:"5px 12px 2px",fontSize:"8px",fontWeight:"700",letterSpacing:".08em",textTransform:"uppercase",color:C.muted,userSelect:"none",lineHeight:"1.3"}); tx(hh,o._fkGrp); list.appendChild(hh); }
       const isSel=(idx===sel.selectedIndex);
       const r=mk("div",{padding:"7px 12px",fontSize:"11px",cursor:"pointer",display:"flex",alignItems:"center",gap:"8px",color:isSel?"var(--fk-lime-text)":C.text,background:isSel?SELBG:"transparent",whiteSpace:"nowrap",overflow:"hidden",transition:"background .1s"},{role:"option","aria-selected":isSel?"true":"false"});
       const bd=mk("span",{minWidth:"16px",height:"16px",padding:"0 3px",boxSizing:"border-box",borderRadius:"50%",border:"none",color:isSel?"var(--fk-lime-text)":C.muted,display:"inline-flex",alignItems:"center",justifyContent:"center",fontSize:"10px",lineHeight:"1",flexShrink:"0"});
@@ -10028,16 +10030,16 @@ width:"34px",background:C.bg2,border:`1px solid ${C.border}`,borderRadius:"4px",
             ()=>_pu("Reference","◇",n=>{_addExtraImage(n);})],
           inpaint:()=>[()=>_sec("Single-Edit"),
             ()=>_mkPUItem("Paint slot","◆",()=>_puUpload(n=>{_paintSlot._restorePreview(n);["paintImgSketch","paintImgOutpaint","paintImgInpaint","paintImgWash","paintImgDepth","paintImgLine"].forEach(k=>S[k]=n);_maskName=null;_fkMaskFull=false;_opMaskName=null;_opCropSnapshot="";_opActive=false;_maskSavedData=null;_maskSavedW=0;_maskSavedH=0;if(typeof _fkRefreshMaskUI==="function")_fkRefreshMaskUI();persist();}))],
-          faceswap:()=>[()=>_sec("Faceswap"),
+          faceswap:()=>[
             ()=>_pu("Target","◆",n=>{S.fsTarget=n;_fsTargetSlot._restorePreview(n);persist();}),
             ()=>_pu("Source","◇",n=>{S.fsSource=n;_fsSourceSlot._restorePreview(n);persist();})],
-          scene:()=>[()=>_sec("Scene"),
+          scene:()=>[
             ()=>_pu("Scene","◆",n=>{S.scScene=n;_scSceneSlot._restorePreview(n);persist();}),
             ()=>_pu("Person","◇",n=>{S.scPerson=n;_scPersonSlot._restorePreview(n);persist();})],
-          style:()=>[()=>_sec("Style"),
+          style:()=>[
             ()=>_pu("Content","◆",n=>{S.stContent=n;_stSceneSlot._restorePreview(n);persist();}),
             ()=>_pu("Style","◇",n=>{S.stStyle=n;_stPersonSlot._restorePreview(n);persist();})],
-          pose:()=>[()=>_sec("Pose"),
+          pose:()=>[
             ()=>_pu("Pose","◆",n=>{S.poseImage=n;_poseImgSlot._restorePreview(n);persist();}),
             ()=>_pu("Reference","◇",n=>{S.poseRef=n;_poseRefSlot._restorePreview(n);persist();}),
             ()=>_pu("Product","◇",n=>{S.poseProduct=n;_poseProductSlot._restorePreview(n);persist();})],
@@ -10052,7 +10054,8 @@ width:"34px",background:C.bg2,border:`1px solid ${C.border}`,borderRadius:"4px",
         const _hid=(typeof _navHiddenSet==="function")?_navHiddenSet():new Set();
         const _order=(typeof _navOrderValid==="function")?_navOrderValid():Object.keys(_groups);
         const out=[];
-        _order.forEach(id=>{ if(_groups[id] && !_hid.has(id)){ _groups[id]().forEach(f=>out.push(f)); } });
+        let _mig=false;
+        _order.forEach(id=>{ if(_groups[id] && !_hid.has(id)){ if(["faceswap","scene","style","pose"].indexOf(id)>=0&&!_mig){ _mig=true; out.push(()=>_sec("迁移")); } _groups[id]().forEach(f=>out.push(f)); } });
         return out;
       };
       const _puRebuild=()=>{ previewUseDrop.innerHTML=""; const arr=_PU_FULL(); arr.forEach((f,i)=>{ previewUseDrop.appendChild(f()); if(i===0) previewUseDrop.appendChild(_mkPUDivider()); }); };
@@ -14196,6 +14199,7 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
         _mkGalCtxDiv(),
         _mkGalCtxSec("Retouch"),
         _mkGalCtxItem("Product slot","◆",()=>{ if(_galCtxImg)_loadIntoProductSlot(_galCtxImg); }),
+        _mkGalCtxSec("Transfer"),
         _mkGalCtxSec("Faceswap"),
         _mkGalCtxItem("Target","◎",()=>{ if(_galCtxImg)_loadIntoFsSlot(_galCtxImg,"target"); }),
         _mkGalCtxItem("Source","◈",()=>{ if(_galCtxImg)_loadIntoFsSlot(_galCtxImg,"source"); }),
@@ -14820,17 +14824,18 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
           edit:[()=>_mkDropSection("Multi-Edit"), ()=>_mkDropItem("Image 1","①",()=>{ const v=_lbActiveImg;if(v)_loadIntoSlot(v,1); }), ()=>_mkDropItem("Image 2","②",()=>{ const v=_lbActiveImg;if(v)_loadIntoSlot(v,2); }), ()=>_mkDropItem("Reference","⊕",()=>{ const v=_lbActiveImg;if(v)_loadIntoSlot(v,3); })],
           inpaint:[()=>_mkDropSection("Single-Edit"), ()=>_mkDropItem("Paint slot","✏",()=>{ const v=_lbActiveImg;if(v)_loadIntoPaintSlot(v); })],
           product:[()=>_mkDropSection("Retouch"), ()=>_mkDropItem("Product slot","◆",()=>{ const v=_lbActiveImg;if(v)_loadIntoProductSlot(v); })],
-          faceswap:[()=>_mkDropSection("Faceswap"), ()=>_mkDropItem("Target","◎",()=>{ const v=_lbActiveImg;if(v)_loadIntoFsSlot(v,"target"); }), ()=>_mkDropItem("Source","◈",()=>{ const v=_lbActiveImg;if(v)_loadIntoFsSlot(v,"source"); })],
-          scene:[()=>_mkDropSection("Scene"), ()=>_mkDropItem("Scene","◇",()=>{ const v=_lbActiveImg;if(v)_loadIntoSceneSlot(v,"scene"); }), ()=>_mkDropItem("Person","○",()=>{ const v=_lbActiveImg;if(v)_loadIntoSceneSlot(v,"person"); })],
-          style:[()=>_mkDropSection("Style"), ()=>_mkDropItem("Content","◇",()=>{ const v=_lbActiveImg;if(v)_loadIntoStyleSlot(v,"content"); }), ()=>_mkDropItem("Style","○",()=>{ const v=_lbActiveImg;if(v)_loadIntoStyleSlot(v,"style"); })],
-          pose:[()=>_mkDropSection("Pose"), ()=>_mkDropItem("Pose","◇",()=>{ const v=_lbActiveImg;if(v)_loadIntoPoseSlot(v,"pose"); }), ()=>_mkDropItem("Reference","◈",()=>{ const v=_lbActiveImg;if(v)_loadIntoPoseSlot(v,"ref"); }), ()=>_mkDropItem("Product","◆",()=>{ const v=_lbActiveImg;if(v)_loadIntoPoseSlot(v,"product"); })],
+          faceswap:[()=>_mkDropItem("Target","◎",()=>{ const v=_lbActiveImg;if(v)_loadIntoFsSlot(v,"target"); }), ()=>_mkDropItem("Source","◈",()=>{ const v=_lbActiveImg;if(v)_loadIntoFsSlot(v,"source"); })],
+          scene:[()=>_mkDropItem("Scene","◇",()=>{ const v=_lbActiveImg;if(v)_loadIntoSceneSlot(v,"scene"); }), ()=>_mkDropItem("Person","○",()=>{ const v=_lbActiveImg;if(v)_loadIntoSceneSlot(v,"person"); })],
+          style:[()=>_mkDropItem("Content","◇",()=>{ const v=_lbActiveImg;if(v)_loadIntoStyleSlot(v,"content"); }), ()=>_mkDropItem("Style","○",()=>{ const v=_lbActiveImg;if(v)_loadIntoStyleSlot(v,"style"); })],
+          pose:[()=>_mkDropItem("Pose","◇",()=>{ const v=_lbActiveImg;if(v)_loadIntoPoseSlot(v,"pose"); }), ()=>_mkDropItem("Reference","◈",()=>{ const v=_lbActiveImg;if(v)_loadIntoPoseSlot(v,"ref"); }), ()=>_mkDropItem("Product","◆",()=>{ const v=_lbActiveImg;if(v)_loadIntoPoseSlot(v,"product"); })],
           tone:[()=>_mkDropSection("Tone"), ()=>_mkDropItem("Original","◆",()=>{ const v=_lbActiveImg;if(v)_loadIntoToneSlot(v); })],
           upscale:[()=>_mkDropSection("Upscale"), ()=>_mkDropItem("Upscale slot","↑",()=>{ const v=_lbActiveImg;if(v)_loadIntoUpscaleSlot(v); })],
           cutout:[()=>_mkDropSection("Cutout"), ()=>_mkDropItem("Cutout slot","◆",()=>{ const v=_lbActiveImg;if(v)_loadIntoCutoutSlot(v); })],
         };
         const _hid=(typeof _navHiddenSet==="function")?_navHiddenSet():new Set();
         const _order=(typeof _navOrderValid==="function")?_navOrderValid():Object.keys(_g);
-        _order.forEach(id=>{ if(_g[id] && !_hid.has(id)){ _g[id].forEach(f=>_lbUseDrop.appendChild(f())); _lbUseDrop.appendChild(_mkDropDivider()); } });
+        let _migHdr=false;
+        _order.forEach(id=>{ if(_g[id] && !_hid.has(id)){ if(["faceswap","scene","style","pose"].indexOf(id)>=0&&!_migHdr){ _migHdr=true; _lbUseDrop.appendChild(_mkDropSection("Transfer")); } _g[id].forEach(f=>_lbUseDrop.appendChild(f())); _lbUseDrop.appendChild(_mkDropDivider()); } });
       };
       _lbUseRebuild();
       let _lbDropOpen=false;
@@ -15749,8 +15754,8 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
       const chatSceneLbl=mk("div",{fontSize:"13px",color:C.dim,flexShrink:"0"});tx(chatSceneLbl,"模块");
       const _chatSceneNative=mk("select",{flex:"1",background:"var(--fk-bg2)",border:"1px solid "+C.border,borderRadius:"7px",color:C.text,fontSize:"11px",padding:"3px 8px",minHeight:"24px",outline:"none",cursor:"pointer",boxSizing:"border-box"});
       (function(){
-        var opts=[["","自动跟随当前模块",""],["t2i","文生图","t2i"],["edit","多图编辑","edit"],["inpaint","单图编辑(局部重绘)","inpaint"],["paint","绘画",""],["sketch","草图",""],["outpaint","扩图",""],["depth","深度",""],["line","线条",""],["wash","洗图",""],["faceswap","换脸","faceswap"],["scene","人物迁移","scene"],["style","风格迁移","style"],["pose","姿势迁移","pose"],["product","精修","product"],["upscale","放大","upscale"],["tone","调色","tone"],["cutout","抠图",""]];
-        opts.forEach(function(o){ var op=document.createElement("option"); op.value=o[0]; op._fkSrc=o[1]; op.textContent=_T(o[1]); op._fkNavId=o[2]||""; op.style.fontSize="13px"; _chatSceneNative.appendChild(op); });
+        var opts=[["","自动跟随当前模块",""],["t2i","文生图","t2i"],["edit","多图编辑","edit"],["inpaint","单图编辑(局部重绘)","inpaint"],["paint","绘画",""],["sketch","草图",""],["outpaint","扩图",""],["depth","深度",""],["line","线条",""],["wash","洗图",""],["faceswap","换脸","faceswap","迁移"],["scene","人物迁移","scene","迁移"],["style","风格迁移","style","迁移"],["pose","姿势迁移","pose","迁移"],["product","精修","product"],["upscale","放大","upscale"],["tone","调色","tone"],["cutout","抠图",""]];
+        opts.forEach(function(o){ var op=document.createElement("option"); op.value=o[0]; op._fkSrc=o[1]; op.textContent=_T(o[1]); op._fkNavId=o[2]||""; op._fkGrp=o[3]||""; op.style.fontSize="13px"; _chatSceneNative.appendChild(op); });
       })();
       const chatSceneSel=DDK(_chatSceneNative,{flex:"1"});
       function _chatSceneRebuild(){ try{ Array.prototype.forEach.call(_chatSceneNative.options,function(op){ if(op._fkNavId){ op.textContent=_T(_navLabel(op._fkNavId)); } }); chatSceneSel.refresh(); }catch(e){} }
