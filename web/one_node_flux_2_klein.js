@@ -685,6 +685,83 @@ const optId=i=>uid+'_'+i;
     updateItems(ni){items=ni;if(!ni.some(i=>(i||"").replace(/\\/g,"/").toLowerCase()===(val||"").replace(/\\/g,"/").toLowerCase())){val=ni[0]||val;tx(trigTxt,val);trigTxt.style.color=val?"var(--fk-lime-text)":C.muted;onChange(val);}render(srch.value||"");},
   };
 }
+function DDK(sel,style){
+  sel.style.display="none";
+  let active=-1;
+  const SELBG="rgba(240,255,65,.14)";
+  const wrap=mk("div",Object.assign({position:"relative",minWidth:"0",overflow:"hidden"},style||{}));
+  const trig=mk("div",{background:C.bg3,border:"1px solid "+C.border,borderRadius:"7px",padding:"0 8px",height:"28px",display:"flex",alignItems:"center",justifyContent:"space-between",cursor:"pointer",boxSizing:"border-box",transition:"border-color .15s",userSelect:"none",overflow:"hidden"});
+  const trigTxt=mk("span",{fontSize:"11px",color:C.text,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap",flex:"1",minWidth:"0"});
+  const arr=mk("span",{fontSize:"8px",color:C.muted,marginLeft:"5px",flexShrink:"0",transition:"transform .18s"});
+  tx(arr,String.fromCharCode(9662));
+  trig.append(trigTxt,arr);
+  const panel=mk("div",{display:"none",position:"fixed",background:C.bg1,border:"1px solid "+C.borderH,borderRadius:"8px",zIndex:"999999",flexDirection:"column",boxShadow:"0 8px 28px rgba(0,0,0,.9)",overflow:"hidden",minWidth:"140px",maxWidth:"400px"});
+  const list=mk("div",{overflowY:"auto",maxHeight:"420px"},{role:"listbox"});
+  const curLabel=()=>{ const o=sel.options[sel.selectedIndex]; return o?o.textContent:""; };
+  const paintTrig=()=>{ tx(trigTxt,curLabel()); };
+  const build=()=>{
+    list.innerHTML="";
+    Array.prototype.forEach.call(sel.options,(o,idx)=>{
+      const isSel=(idx===sel.selectedIndex);
+      const r=mk("div",{padding:"7px 12px",fontSize:"11px",cursor:"pointer",display:"flex",alignItems:"center",gap:"8px",color:isSel?"var(--fk-lime-text)":C.text,background:isSel?SELBG:"transparent",whiteSpace:"nowrap",overflow:"hidden",transition:"background .1s"},{role:"option","aria-selected":isSel?"true":"false"});
+      const bd=mk("span",{minWidth:"16px",height:"16px",padding:"0 3px",boxSizing:"border-box",borderRadius:"50%",border:"1px solid "+(isSel?"var(--fk-lime-text)":C.muted),color:isSel?"var(--fk-lime-text)":C.muted,display:"inline-flex",alignItems:"center",justifyContent:"center",fontSize:"10px",lineHeight:"1",flexShrink:"0"});
+      bd.textContent=String(idx+1);
+      const lb=mk("span",{flex:"1",minWidth:"0",overflow:"hidden",textOverflow:"ellipsis"});
+      tx(lb,o.textContent);
+      r.append(bd,lb);
+      r.dataset.idx=String(idx);
+      r.onmouseenter=()=>r.style.background=C.bg3;
+      r.onmouseleave=()=>r.style.background=(idx===sel.selectedIndex)?SELBG:"transparent";
+      r.onclick=()=>{ sel.value=o.value; paintTrig(); close(); try{ if(typeof sel.onchange==="function") sel.onchange(); }catch(e){} };
+      list.appendChild(r);
+    });
+  };
+  const reposition=()=>{
+    const rect=trig.getBoundingClientRect();
+    panel.style.left=rect.left+"px";
+    panel.style.width=Math.max(rect.width,140)+"px";
+    const ph=Math.min(sel.options.length*28+16,420);
+    const fitsBelow=rect.bottom+4+ph<=window.innerHeight-8;
+    panel.style.top=(fitsBelow?rect.bottom+4:Math.max(8,rect.top-ph-4))+"px";
+  };
+  const paintActive=i=>{const rows=Array.from(list.children);active=i;if(active<0)active=0;if(active>=rows.length)active=rows.length-1;rows.forEach((x,k)=>{x.style.background=k===active?C.bg3:(x.dataset.idx===String(sel.selectedIndex)?SELBG:"transparent");if(k===active)x.scrollIntoView({block:"nearest"});});};
+  const move=d=>{if(panel.style.display!=="flex")return;paintActive(active+d);};
+  const open=()=>{
+    document.body.appendChild(panel);panel.style.display="flex";
+    reposition();arr.style.transform="rotate(180deg)";trig.style.borderColor=LIME;showDimmer();
+    build();paintActive(sel.selectedIndex);trig.setAttribute("aria-expanded","true");
+  };
+  const close=()=>{
+    panel.style.display="none";
+    if(panel.parentNode)panel.parentNode.removeChild(panel);
+    arr.style.transform="";trig.style.borderColor=C.border;hideDimmer();trig.setAttribute("aria-expanded","false");active=-1;
+  };
+  trig.setAttribute("role","combobox");trig.setAttribute("aria-haspopup","listbox");trig.setAttribute("aria-expanded","false");trig.tabIndex=0;
+  trig.onkeydown=e=>{if(e.key==="Enter"||e.key===" "||e.key==="ArrowDown"||e.key==="ArrowUp"){e.preventDefault();if(panel.style.display!=="flex"){open();if(e.key==="ArrowDown")move(1);else if(e.key==="ArrowUp")move(-1);}else if(e.key==="Escape")close();else move(e.key==="ArrowDown"?1:-1);}else if(e.key==="Escape"){close();}};
+  trig.onclick=e=>{e.stopPropagation();panel.style.display==="flex"?close():open();};
+  trig.onmouseenter=()=>{if(panel.style.display!=="flex")trig.style.background=C.bg2;};
+  trig.onmouseleave=()=>{if(panel.style.display!=="flex")trig.style.background=C.bg3;};
+  document.addEventListener("click",e=>{if(!wrap.contains(e.target)&&!panel.contains(e.target))close();});
+  panel.appendChild(list);
+  wrap.appendChild(trig);
+  wrap.appendChild(sel);
+  paintTrig();
+  return{
+    el:wrap,
+    get value(){return sel.value;},
+    set value(v){sel.value=v;paintTrig();if(panel.style.display==="flex")build();},
+    get options(){return sel.options;},
+    get selectedIndex(){return sel.selectedIndex;},
+    set onchange(fn){sel.onchange=fn;},
+    get onchange(){return sel.onchange;},
+    set title(t){sel.title=t;trig.title=t;},
+    get title(){return sel.title;},
+    set _fkTitle(t){sel._fkTitle=t;},
+    get _fkTitle(){return sel._fkTitle;},
+    refresh(){paintTrig();if(panel.style.display==="flex")build();}
+  };
+}
+
 // ── Pill button ───────────────────────────────────────────────────────────────
 // Compact crop-ratio popover: a small button that opens a grid of ratio chips +
 // inline custom W:H boxes. Avoids the tall dropdown that covered the canvas.
@@ -15639,14 +15716,15 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
       // Scene / module selector (covers all modules)
       const chatSceneWrap=mk("div",{display:"flex",alignItems:"center",gap:"6px",width:"100%",marginTop:"6px"});
       const chatSceneLbl=mk("div",{fontSize:"13px",color:C.dim,flexShrink:"0"});tx(chatSceneLbl,"模块");
-      const chatSceneSel=mk("select",{flex:"1",background:"var(--fk-bg2)",border:"1px solid "+C.border,borderRadius:"7px",color:C.text,fontSize:"11px",padding:"3px 8px",minHeight:"24px",outline:"none",cursor:"pointer",boxSizing:"border-box"});
+      const _chatSceneNative=mk("select",{flex:"1",background:"var(--fk-bg2)",border:"1px solid "+C.border,borderRadius:"7px",color:C.text,fontSize:"11px",padding:"3px 8px",minHeight:"24px",outline:"none",cursor:"pointer",boxSizing:"border-box"});
       (function(){
         var opts=[["","自动跟随当前模块",""],["t2i","文生图","t2i"],["edit","多图编辑","edit"],["inpaint","单图编辑(局部重绘)","inpaint"],["paint","绘画",""],["sketch","草图",""],["outpaint","扩图",""],["depth","深度",""],["line","线条",""],["wash","洗图",""],["faceswap","换脸","faceswap"],["scene","人物迁移","scene"],["style","风格迁移","style"],["pose","姿势迁移","pose"],["product","精修","product"],["upscale","放大","upscale"],["tone","调色","tone"],["cutout","抠图",""]];
-        opts.forEach(function(o){ var op=document.createElement("option"); op.value=o[0]; op._fkSrc=o[1]; op.textContent=_T(o[1]); op._fkNavId=o[2]||""; op.style.fontSize="13px"; chatSceneSel.appendChild(op); });
+        opts.forEach(function(o){ var op=document.createElement("option"); op.value=o[0]; op._fkSrc=o[1]; op.textContent=_T(o[1]); op._fkNavId=o[2]||""; op.style.fontSize="13px"; _chatSceneNative.appendChild(op); });
       })();
-      function _chatSceneRebuild(){ try{ Array.prototype.forEach.call(chatSceneSel.options,function(op){ if(op._fkNavId){ op.textContent=_T(_navLabel(op._fkNavId)); } }); }catch(e){} }
+      const chatSceneSel=DDK(_chatSceneNative,{flex:"1"});
+      function _chatSceneRebuild(){ try{ Array.prototype.forEach.call(_chatSceneNative.options,function(op){ if(op._fkNavId){ op.textContent=_T(_navLabel(op._fkNavId)); } }); chatSceneSel.refresh(); }catch(e){} }
       chatSceneSel.onchange=function(){ _chatScene=chatSceneSel.value; };
-      chatSceneWrap.append(chatSceneLbl,chatSceneSel);
+      chatSceneWrap.append(chatSceneLbl,chatSceneSel.el);
       chatEmpty.append(chatSphereWrap,chatTitleBig,chatModelTag,chatActions,chatSceneWrap);
 
       // ── Input area ─────────────────────────────────────────────────────────
@@ -15678,9 +15756,9 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
       const chatModelSel=mk("select",{background:"transparent",border:"none",fontSize:"11px",color:C.muted,cursor:"pointer",outline:"none",padding:"4px 2px",minWidth:"0",flexShrink:"1"});
       chatModelSel.style.flex="1";
       // 批次BR: 技能下拉——选择技能后按输入框文案执行对话
-      const _chatSkillSel=mk("select",{background:"var(--fk-bg3)",border:"1px solid "+C.border,borderRadius:"7px",fontSize:"11px",color:C.text,cursor:"pointer",outline:"none",padding:"3px 8px",minHeight:"24px",maxWidth:"150px",minWidth:"0",flexShrink:"1",boxSizing:"border-box"});
-      (function(){ var _ops=[["","自由对话"],["expand","一句话扩写"],["describe","看图写提示词"],["rewrite","改写提示词"],["optimize","按模块优化"],["translate","翻译提示词"]]; _ops.forEach(function(o){ var op=document.createElement("option"); op.value=o[0]; op._fkSrc=o[1]; op.textContent=_T(o[1]); op.style.fontSize="13px"; _chatSkillSel.appendChild(op); }); })();
-      _setT(_chatSkillSel,"选择技能后，按输入框文案进行对话");
+      const _chatSkillNative=mk("select",{background:"var(--fk-bg3)",border:"1px solid "+C.border,borderRadius:"7px",fontSize:"11px",color:C.text,cursor:"pointer",outline:"none",padding:"3px 8px",minHeight:"24px",maxWidth:"150px",minWidth:"0",flexShrink:"1",boxSizing:"border-box"});
+      (function(){ var _ops=[["","自由对话"],["expand","一句话扩写"],["describe","看图写提示词"],["rewrite","改写提示词"],["optimize","按模块优化"],["translate","翻译提示词"]]; _ops.forEach(function(o){ var op=document.createElement("option"); op.value=o[0]; op._fkSrc=o[1]; op.textContent=_T(o[1]); op.style.fontSize="13px"; _chatSkillNative.appendChild(op); }); })();
+      const _chatSkillSel=DDK(_chatSkillNative,{maxWidth:"150px",minWidth:"0",flexShrink:"1"}); _setT(_chatSkillSel,"选择技能后，按输入框文案进行对话");
       const chatSend=mk("button",{background:C.lime,border:"none",borderRadius:"50%",width:"32px",height:"32px",cursor:"pointer",color:"#111",display:"flex",alignItems:"center",justifyContent:"center",flexShrink:"0",marginLeft:"auto",transition:"opacity .15s"});
       chatSend.innerHTML='<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg>';
             const chatFree=mk("button",{background:"transparent",border:"none",borderRadius:"8px",width:"28px",height:"28px",cursor:"pointer",color:C.muted,display:"flex",alignItems:"center",justifyContent:"center",flexShrink:"0",transition:"background .12s, color .12s"});
@@ -15702,7 +15780,7 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
         }catch(e){ _chatModelTag(_bi("释放失败:","Release failed: ")+(e&&e.message?e.message:e)); }
         chatFree._busy=false;
       };
-      chatBottomRow.append(chatPlus,_chatSkillSel,chatModelSel,chatFree,chatSend);
+      chatBottomRow.append(chatPlus,_chatSkillSel.el,chatModelSel,chatFree,chatSend);
       const chatVResizer=mk("div",{position:"absolute",top:"1px",left:"50%",transform:"translateX(-50%)",width:"46px",height:"9px",display:"flex",alignItems:"center",justifyContent:"center",cursor:"ns-resize",userSelect:"none",touchAction:"none",opacity:"0",transition:"opacity .12s",zIndex:"6"});
       const _chatVResizerBar=mk("div",{width:"34px",height:"3px",borderRadius:"2px",background:C.muted,transition:"background .12s"});
       chatVResizer.appendChild(_chatVResizerBar);
