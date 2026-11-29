@@ -1754,7 +1754,9 @@ app.registerExtension({
       if(!document.getElementById("fk-styles")){
         const styleEl=document.createElement("style");
         styleEl.id="fk-styles";
-        styleEl.textContent=`
+        styleEl.textContent=`.fk-nummenu{counter-reset:fkmi;}
+.fk-nummenu>button{display:flex;align-items:center;gap:8px;}
+.fk-nummenu>button::before{counter-increment:fkmi;content:counter(fkmi);min-width:16px;height:16px;padding:0 3px;box-sizing:border-box;border-radius:50%;border:1px solid var(--fk-muted);color:var(--fk-muted);display:inline-flex;align-items:center;justify-content:center;font-size:10px;line-height:1;flex-shrink:0;}
           .fk-root :focus-visible:not(textarea):not(input):not(select) { outline: 1.5px solid rgba(240,255,65,.55) !important; outline-offset: 2px; }
           .fk-root textarea:focus-visible, .fk-root input:focus-visible, .fk-root select:focus-visible { outline: none !important; }
           :root.fk-light .fk-root :focus-visible:not(textarea):not(input):not(select) { outline-color: rgba(110,125,10,.6) !important; }
@@ -11859,7 +11861,7 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
       const _toolApplyLabel=(id)=>{ const c=S.toolNames&&S.toolNames[id]; const base=TOOL_DEF.find(x=>x.id===id).base; const nm=(c&&String(c).trim())?String(c).trim():base; const sp=TOOL_EL[id].querySelector("span"); if(sp){ sp._fkSrc=nm; sp.textContent=_T(nm); } };
       let _fkCornerEl=null;
       // 批次BT: 导入/导出收进 ⋯ 菜单(功能不减)
-      const _toolMoreMenu=mk("div",{position:"fixed",zIndex:"999999",background:C.bg1,border:"1px solid "+C.borderH,borderRadius:"8px",boxShadow:"0 8px 28px rgba(0,0,0,.9)",display:"none",flexDirection:"column",overflow:"hidden",minWidth:"120px"});
+      const _toolMoreMenu=mk("div",{position:"fixed",zIndex:"999999",background:C.bg1,border:"1px solid "+C.borderH,borderRadius:"8px",boxShadow:"0 8px 28px rgba(0,0,0,.9)",display:"none",flexDirection:"column",overflow:"hidden",minWidth:"120px"},{className:"fk-nummenu"});
       const _toolMoreBtn=_mkPresetBtn("⋯","更多工具：导入 / 导出预设");
       _toolMoreBtn.onclick=(e)=>{
         e.stopPropagation();
@@ -14327,7 +14329,7 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
         }catch(e){ console.warn("[FK] fav import:",e); tx(galImportFavBtn,_T("Import favorites")); }
         finally{ galImportFavBtn.disabled=false; setTimeout(()=>{ if(!galImportFavBtn.disabled) tx(galImportFavBtn,_T("Import favorites")); },1200); }
       };
-      const galFavMenu=mk("div",{position:"fixed",zIndex:"999999",display:"none",flexDirection:"column",alignItems:"stretch",gap:"4px",background:"var(--fk-pop)",border:"1px solid "+C.borderH,borderRadius:"8px",padding:"6px",boxShadow:"0 6px 24px rgba(0,0,0,.6)"});
+      const galFavMenu=mk("div",{position:"fixed",zIndex:"999999",display:"none",flexDirection:"column",alignItems:"stretch",gap:"4px",background:"var(--fk-pop)",border:"1px solid "+C.borderH,borderRadius:"8px",padding:"6px",boxShadow:"0 6px 24px rgba(0,0,0,.6)"},{className:"fk-nummenu"});
       const _galFavMenuClose=()=>{ galFavMenu.style.display="none"; document.removeEventListener("mousedown",_galFavMenuOff,true); };
       const _galFavMenuOff=(e)=>{ if(!galFavMenu.contains(e.target)&&!galFavBtn.contains(e.target)) _galFavMenuClose(); };
       galFavBtn.oncontextmenu=(e)=>{ e.preventDefault(); e.stopPropagation(); if(galFavMenu.style.display==="flex"){ _galFavMenuClose(); return; } const _r=galFavBtn.getBoundingClientRect(); galFavMenu.style.left=Math.max(6,_r.left)+"px"; galFavMenu.style.top=(_r.bottom+6)+"px"; galFavMenu.style.display="flex"; setTimeout(()=>document.addEventListener("mousedown",_galFavMenuOff,true),0); };
