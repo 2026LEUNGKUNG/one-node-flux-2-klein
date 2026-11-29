@@ -424,6 +424,81 @@ const _TT = (s) => _T(s); // single-language: Chinese mode -> Chinese, English m
 const _setT = (el, s) => { if (el) { el._fkTitle = s; el.title = _TT(s); } return el; };
 // Bilingual literal picker: returns English when the UI language is English, else Chinese.
 function _bi(zh,en){ return (_fkLang === "en") ? en : zh; }
+// ── Theme-aware modal dialogs (replace native alert/confirm/prompt) ──
+function fkModal(opts){
+  return new Promise(function(resolve){
+    var ov = document.getElementById("fkModalOverlay");
+    if(!ov){
+      ov = document.createElement("div");
+      ov.id = "fkModalOverlay";
+      ov.style.cssText = "position:fixed;inset:0;z-index:100001;background:rgba(0,0,0,.55);display:none;align-items:center;justify-content:center";
+      document.body.appendChild(ov);
+    }
+    ov.innerHTML = "";
+    var prevFocus = document.activeElement;
+    var box = document.createElement("div");
+    box.setAttribute("role","dialog");
+    box.setAttribute("aria-modal","true");
+    box.style.cssText = "background:var(--fk-pop);border:1px solid var(--fk-borderH);border-radius:12px;padding:18px 20px;min-width:280px;max-width:440px;box-shadow:0 12px 40px rgba(0,0,0,.6);font-family:inherit";
+    var title = document.createElement("div");
+    title.style.cssText = "font-size:13px;font-weight:700;color:var(--fk-text);line-height:1.55;white-space:pre-wrap;word-break:break-word";
+    title.textContent = opts.message || "";
+    box.appendChild(title);
+    var input = null;
+    if(opts.type === "prompt"){
+      input = document.createElement("input");
+      input.type = "text";
+      input.value = opts.value || "";
+      input.style.cssText = "width:100%;box-sizing:border-box;margin-top:12px;padding:8px 10px;font-size:13px;border-radius:8px;border:1px solid var(--fk-borderH);background:var(--fk-bg2);color:var(--fk-text);outline:none";
+      box.appendChild(input);
+    }
+    var row = document.createElement("div");
+    row.style.cssText = "display:flex;gap:8px;justify-content:flex-end;margin-top:16px";
+    var btns = [];
+    var done = false;
+    function cleanup(){
+      ov.style.display = "none";
+      ov.innerHTML = "";
+      document.removeEventListener("keydown", onKey, true);
+      ov.removeEventListener("mousedown", onOvDown);
+      if(prevFocus && prevFocus.focus){ try{ prevFocus.focus(); }catch(e){} }
+    }
+    function finish(val){ if(done) return; done = true; cleanup(); resolve(val); }
+    function onKey(e){
+      if(e.key === "Escape"){ e.stopPropagation(); finish(opts.type === "prompt" ? null : false); }
+      else if(e.key === "Enter"){ if(e.target && e.target.tagName === "BUTTON") return; e.preventDefault(); e.stopPropagation(); finish(opts.type === "prompt" ? (input ? input.value : "") : true); }
+    }
+    function onOvDown(ev){ if(ev.target === ov){ finish(opts.type === "prompt" ? null : false); } }
+    function mkBtn(label,bg,hover,fg,border,action){
+      var b = document.createElement("button");
+      b.textContent = label;
+      b.style.cssText = "padding:7px 16px;font-size:12px;font-weight:700;border-radius:8px;cursor:pointer;border:1px solid "+border+";background:"+bg+";color:"+fg+";outline:none;transition:background .12s";
+      b.onmouseenter = function(){ b.style.background = hover; };
+      b.onmouseleave = function(){ b.style.background = bg; };
+      b.onclick = action;
+      row.appendChild(b); btns.push(b); return b;
+    }
+    if(opts.type !== "alert"){
+      mkBtn(opts.cancelLabel || "\u53d6\u6d88", "var(--fk-bg2)", "var(--fk-bg3)", "var(--fk-text)", "var(--fk-borderH)", function(){ finish(opts.type === "prompt" ? null : false); });
+    }
+    var okBg = opts.danger ? "#c62828" : "var(--fk-lime)";
+    var okHover = opts.danger ? "#e53935" : "#d8e63a";
+    var okFg = opts.danger ? "#ffffff" : "#111111";
+    var okBorder = opts.danger ? "#c62828" : "var(--fk-lime)";
+    mkBtn(opts.okLabel || "\u786e\u5b9a", okBg, okHover, okFg, okBorder, function(){ finish(opts.type === "prompt" ? (input ? input.value : "") : true); });
+    box.appendChild(row);
+    ov.appendChild(box);
+    ov.style.display = "flex";
+    ov.addEventListener("mousedown", onOvDown);
+    setTimeout(function(){ if(input){ input.focus(); input.select(); } else if(btns.length){ btns[btns.length - 1].focus(); } }, 0);
+    document.addEventListener("keydown", onKey, true);
+    if(input){ input.addEventListener("keydown", function(e){ if(e.key === "Enter"){ e.preventDefault(); finish(input.value); } }); }
+  });
+}
+var fkConfirm = function(msg, opts){ opts = opts || {}; return fkModal(Object.assign({type:"confirm", message:msg}, opts)); };
+var fkAlert = function(msg, opts){ opts = opts || {}; return fkModal(Object.assign({type:"alert", message:msg}, opts)); };
+var fkPrompt = function(msg, val, opts){ opts = opts || {}; return fkModal(Object.assign({type:"prompt", message:msg, value:val}, opts)); };
+
 // Re-apply translation to every label/title/placeholder that recorded its source string.
 // Walks each cached node UI so a language switch is instant, without rebuilding the DOM.
 function _fkRetranslate() {
@@ -1806,8 +1881,8 @@ app.registerExtension({
       _setT(settReset,"Save the current settings as the default configuration (used on fresh install / when state is cleared)");
       settReset.onmouseenter=()=>settReset.style.opacity=".7";
       settReset.onmouseleave=()=>settReset.style.opacity="1";
-      settReset.onclick=()=>{
-        if(!window.confirm(_fkLang==="zh"?"把当前所有设置保存为默认配置？之后新机/清空状态时将以此为准。":"Save the current settings as the default configuration? A fresh install or cleared state will use it.")) return;
+      settReset.onclick=async()=>{
+        if(!await fkConfirm(_fkLang==="zh"?"把当前所有设置保存为默认配置？之后新机/清空状态时将以此为准。":"Save the current settings as the default configuration? A fresh install or cleared state will use it.")) return;
         try{ persist(); localStorage.setItem(LS_DEFAULT_KEY, localStorage.getItem(LS_KEY)||"{}"); }catch(e){}
         tx(settReset,"✓ 已设为默认"); setTimeout(()=>tx(settReset,"↺ 设为默认"),1600);
       };
@@ -2485,11 +2560,11 @@ const helpVer=mk("span",{fontSize:"10px",fontWeight:"600",color:C.muted,marginLe
           o.splice(o.indexOf(d.id),0,moved);
           S.navOrder=o; persist(); _navRender();
         });
-        el.addEventListener("dblclick",(e)=>{
+        el.addEventListener("dblclick",async(e)=>{
           e.preventDefault(); e.stopPropagation();
           if(!_navEditOn) return;
           const cur=_T(_navLabel(d.id));
-          const nv=window.prompt(_T("Rename")+" ("+d.src+" / "+_T(d.src)+"):",cur);
+          const nv=await fkPrompt(_T("Rename")+" ("+d.src+" / "+_T(d.src)+"):",cur);
           if(nv===null) return;
           const t=nv.trim();
           if(!S.navNames)S.navNames={};
@@ -11677,7 +11752,7 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
         setTimeout(()=>document.addEventListener("mousedown",off,true),0);
       };
       const _resetPresetDefaults=async()=>{
-        if(!window.confirm(_fkLang==="zh"?"恢复默认会用内置预设词覆盖当前所有预设词，确定继续？":"Reset restores built-in presets and overwrites current ones. Continue?")) return;
+        if(!await fkConfirm(_fkLang==="zh"?"恢复默认会用内置预设词覆盖当前所有预设词，确定继续？":"Reset restores built-in presets and overwrites current ones. Continue?")) return;
         try{
           INSPIRE_BY_PILL=JSON.parse(JSON.stringify(_INSPIRE_DEFAULT));
           _inspirePromptsLoaded=true;
@@ -11695,7 +11770,7 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
           const data=JSON.parse(text);
           if(!data||typeof data!=="object") throw new Error("invalid file");
           const _mode=_importMode||"replace";
-          if(_mode==="replace"&&!window.confirm(_fkLang==="zh"?"导入替换会清空当前所有预设词，确定继续？":"Import (replace) clears all current presets. Continue?")){ _importPresetInp.value=""; return; }
+          if(_mode==="replace"&&!await fkConfirm(_fkLang==="zh"?"导入替换会清空当前所有预设词，确定继续？":"Import (replace) clears all current presets. Continue?")){ _importPresetInp.value=""; return; }
           let cur={};
           if(_mode==="append"){ try{ const rr=await api.fetchApi("/flux_klein/config"); cur=(await rr.json())||{}; }catch(e){ cur={}; } }
           const patch={};
@@ -14120,10 +14195,10 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
           await new Promise(r=>setTimeout(r,350)); // let the browser queue each download
         }
       };
-      _galSelDelBtn.onclick=()=>{
+      _galSelDelBtn.onclick=async()=>{
         const items=_galImages.filter(v=>_galSel.has(v.filename));
         if(!items.length) return;
-        const okc=window.confirm("Delete "+items.length+" image(s)? This cannot be undone.");
+        const okc=await fkConfirm("Delete "+items.length+" image(s)? This cannot be undone.");
         if(!okc) return;
         _galSelDelBtn.disabled=true; tx(_galSelDelBtn,"Deleting…");
         Promise.all(items.map(v=>api.fetchApi("/flux_klein/delete",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({filename:v.filename,subfolder:v.subfolder||""})}).then(r=>r.json()).catch(()=>({ok:false}))))
@@ -14139,7 +14214,7 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
       };
       galDelAllBtn.onclick=async()=>{
         if(galDelAllBtn.disabled) return;
-        const okc=window.confirm("确定删除画廊中的全部图片？此操作不可撤销。");
+        const okc=await fkConfirm("确定删除画廊中的全部图片？此操作不可撤销。");
         if(!okc) return;
         galDelAllBtn.disabled=true; tx(galDelAllBtn,_T("Deleting…"));
         try{
@@ -14188,7 +14263,7 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
       galImportFavInp.onchange=async()=>{
         const f=galImportFavInp.files&&galImportFavInp.files[0]; galImportFavInp.value="";
         if(!f) return;
-        if(!window.confirm(_T("Import favorites (replace)?"))) return;
+        if(!await fkConfirm(_T("Import favorites (replace)?"))) return;
         galImportFavBtn.disabled=true; tx(galImportFavBtn,_T("Importing…"));
         try{
           const fd=new FormData(); fd.append("file",f); fd.append("mode","replace");
@@ -15275,16 +15350,16 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
       shutdownBtn.onmouseenter=function(){shutdownBtn.style.borderColor="#e05555";shutdownBtn.style.color="#e05555";};
       shutdownBtn.onmouseleave=function(){shutdownBtn.style.borderColor=C.borderH;shutdownBtn.style.color=C.muted;};
       restartBtn.onclick=async function(){
-        if(!window.confirm("确定重启 ComfyUI 后端？正在生成的任务会中断。重启约需 15-20 秒。")) return;
+        if(!await fkConfirm("确定重启 ComfyUI 后端？正在生成的任务会中断。重启约需 15-20 秒。")) return;
         restartBtn.disabled=true; restartBtn.style.opacity=".5";
         try{ await fetch("/flux_klein/restart",{method:"POST"}); }catch(e){}
-        window.alert("重启指令已发出，请约 15-20 秒后刷新页面。重启后后端静默启动(无命令行窗口)；要查看后端运行输出，打开日志文件 ComfyUI/user/comfyui_restart.log");
+        await fkAlert("重启指令已发出，请约 15-20 秒后刷新页面。重启后后端静默启动(无命令行窗口)；要查看后端运行输出，打开日志文件 ComfyUI/user/comfyui_restart.log");
       };
       shutdownBtn.onclick=async function(){
-        if(!window.confirm("确定关闭 ComfyUI 后端？关闭后需手动运行 run_nvidia_gpu.bat 才能再用。")) return;
+        if(!await fkConfirm("确定关闭 ComfyUI 后端？关闭后需手动运行 run_nvidia_gpu.bat 才能再用。")) return;
         shutdownBtn.disabled=true; shutdownBtn.style.opacity=".5";
         try{ await fetch("/flux_klein/shutdown",{method:"POST"}); }catch(e){}
-        window.alert("后端已关闭。需要时请运行 run_nvidia_gpu.bat 重新启动。");
+        await fkAlert("后端已关闭。需要时请运行 run_nvidia_gpu.bat 重新启动。");
       };
       topBarRight.insertBefore(shutdownBtn, topBarRight.firstChild);
       topBarRight.insertBefore(restartBtn, topBarRight.firstChild);
@@ -15302,7 +15377,7 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
       _setT(purgeBtn,"一键释放显存缓存（Shift+点击：连模型一起卸载，更彻底）");
       purgeBtn.onclick=async function(e){
         var full=!!(e&&(e.shiftKey||e.altKey));
-        if(full && !window.confirm("彻底释放：会卸载 ComfyUI 已加载的 Flux 模型，下次生图需重新加载（约 10-20 秒）。继续？")) return;
+        if(full && !await fkConfirm("彻底释放：会卸载 ComfyUI 已加载的 Flux 模型，下次生图需重新加载（约 10-20 秒）。继续？")) return;
         if(purgeBtn._busy) return; purgeBtn._busy=true; purgeBtn.disabled=true; purgeBtn.style.opacity=".5";
         try{
           var rr=await fetch("/flux_klein/purge_vram?mode="+(full?"full":"cache"),{method:"POST"});
@@ -15732,7 +15807,7 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
       function _chatSyncSel(){ try{ var sel=chatModelSel; if(!sel) return; sel.innerHTML=""; (_chatLocalModels||[]).forEach(function(n){ var o=document.createElement("option"); o.value=n; o.textContent=n; sel.appendChild(o); }); if(_chatCloud.model && _chatCloud.has_key){ var co=document.createElement("option"); co.value="__cloud__"; co.textContent="☁ 云端 "+_chatCloud.model; sel.appendChild(co); } if(!sel.options.length){ var po=document.createElement("option"); po.value=""; po.disabled=true; po.selected=true; po.textContent=_T("\u6ca1\u6709\u53ef\u7528\u6a21\u578b"); sel.appendChild(po); } if(_chatBackend==="cloud" && _chatCloud.model && _chatCloud.has_key){ sel.value="__cloud__"; } else if(_chatLocalModels.indexOf(_chatModel)>=0){ sel.value=_chatModel; } else if(_chatLocalModels.length){ sel.value=_chatLocalModels[0]; } }catch(e){} }
       function _chatCloudLoad(){ try{ return fetch("/flux_klein/chat_cloud").then(function(rr){return rr.json();}).then(function(d){ _chatCloud={enabled:!!d.enabled, base_url:d.base_url||"", model:d.model||"", has_key:!!d.has_key}; if(_chatCloud.enabled && _chatCloud.model && _chatCloud.has_key){ _chatBackend="cloud"; } }).catch(function(){}); }catch(e){ return Promise.resolve(); } }
       async function _chatEnsureCloud(){ if(!_chatCloud.enabled){ _chatModelTag(_bi("云端未启用，点头部云图标设置","Cloud off; tap the cloud icon to configure")); return false; } if(!_chatCloud.model || !_chatCloud.has_key){ _chatModelTag(_bi("云端配置不完整","Cloud config incomplete")); return false; } _chatReady=true; _chatModelTag(_bi("云端:","Cloud: ")+_chatCloud.model); if(!_chatLocalModels.length){ try{ fetch("/flux_klein/chat_status").then(function(rr){return rr.json();}).then(function(d){ if(d&&d.online){ var nm=d.models||[]; var vl=nm.filter(function(n){return n.indexOf("vl")>=0;}); _chatLocalModels=vl.length?vl:nm; _chatSyncSel(); } }).catch(function(){}); }catch(e){} } _chatSyncSel(); return true; }
-      function _chatCloudSettings(){ if(document.getElementById("fkCloudModal")) return; var ov=document.createElement("div"); ov.id="fkCloudModal"; ov.style.cssText="position:fixed;inset:0;z-index:100000;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center"; var card=document.createElement("div"); card.style.cssText="width:340px;max-width:90vw;background:var(--fk-bg1);border:1px solid "+C.borderH+";border-radius:12px;padding:16px;box-shadow:0 16px 48px rgba(0,0,0,.5);color:"+C.text+";font-size:13px"; function lbl(t){var d=document.createElement("div");d.textContent=t;d.style.cssText="margin:10px 0 4px;color:"+C.dim+";font-size:12px";return d;} function inp(ph,val,type){var i=document.createElement("input");i.placeholder=ph;i.value=val||"";i.type=type||"text";i.style.cssText="width:100%;box-sizing:border-box;background:var(--fk-bg2);border:1px solid "+C.border+";border-radius:7px;color:"+C.text+";font-size:13px;padding:8px 10px;outline:none";return i;} var ttl=document.createElement("div"); ttl.textContent=_T("AI 助手模型来源"); ttl.style.cssText="font-weight:700;font-size:14px;margin-bottom:4px"; card.appendChild(ttl); var sub=document.createElement("div"); sub.textContent=_T("本地 = 本机运行，免费离线；云端 = 调用 API，按量计费"); sub.style.cssText="color:"+C.muted+";font-size:11px;margin-bottom:10px"; card.appendChild(sub);var msg=document.createElement("div");msg.style.cssText="display:none;margin:8px 0 0;padding:7px 10px;border-radius:7px;font-size:12px;text-align:center";card.appendChild(msg);function _showMsg(t,isErr){ msg.textContent=t; msg.style.display="block"; msg.style.background=isErr?"rgba(220,80,80,.18)":"rgba(120,200,80,.18)"; msg.style.color=isErr?"#f0a0a0":"#9fd07f"; clearTimeout(_showMsg._t); _showMsg._t=setTimeout(function(){ msg.style.display="none"; },2600); } var seg=document.createElement("div"); seg.style.cssText="display:flex;gap:6px;margin:0 0 12px"; var bL=document.createElement("button"); bL.textContent=_T("本地"); var bC=document.createElement("button"); bC.textContent=_T("云端"); function segStyle(){ var on=(_chatBackend==="cloud"); bL.style.cssText="flex:1;padding:8px;border-radius:8px;cursor:pointer;font-size:13px;font-weight:700;border:1px solid "+(!on?"var(--fk-lime)":"transparent")+";background:"+(!on?"rgba(240,255,65,.12)":"transparent")+";color:"+C.text; bC.style.cssText="flex:1;padding:8px;border-radius:8px;cursor:pointer;font-size:13px;font-weight:700;border:1px solid "+(on?"var(--fk-lime)":"transparent")+";background:"+(on?"rgba(240,255,65,.12)":"transparent")+";color:"+C.text; } var cloudBox=document.createElement("div"); cloudBox.style.cssText="border-top:1px solid "+C.border+";padding-top:2px"; var cbt=document.createElement("div"); cbt.textContent=_T("云端接口配置"); cbt.style.cssText="font-weight:700;font-size:12px;margin:8px 0 2px;color:"+C.dim; cloudBox.appendChild(cbt); cloudBox.appendChild(lbl(_T("Base URL"))); var iBase=inp(_T("输入正确的Base URL"),_chatCloud.base_url); cloudBox.appendChild(iBase); cloudBox.appendChild(lbl(_T("模型名"))); var iModel=inp(_T("输入正确的官方模型名"),_chatCloud.model); cloudBox.appendChild(iModel); cloudBox.appendChild(lbl(_T("API Key"))); var iKey=inp(_chatCloud.has_key?"****":_T("\u8bf7\u8f93\u5165key"),"","password"); cloudBox.appendChild(iKey); var saveRow=document.createElement("div"); saveRow.style.cssText="display:flex;gap:8px;margin-top:12px"; var save=document.createElement("button"); save.textContent=_T("保存配置"); save.style.cssText="flex:1;padding:9px;border:none;border-radius:8px;cursor:pointer;font-weight:700;font-size:13px;background:var(--fk-lime);color:#111"; save.onclick=async function(){ var body={chat_cloud_enabled:(_chatBackend==="cloud"), chat_cloud_base_url:iBase.value.trim(), chat_cloud_model:iModel.value.trim()}; if(iKey.value.trim()){ body.chat_cloud_api_key=iKey.value.trim(); } try{ var rr=await fetch("/flux_klein/chat_cloud",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)}); if(rr.ok){ _chatReady=false; await _chatCloudLoad(); refresh(); _chatEnsureModel(); _showMsg(_T("云端配置已保存")); } else { _showMsg(_T("保存失败：服务端错误"),true); } }catch(e){ _showMsg(_T("保存失败：请求出错"),true); } }; var clr=document.createElement("button");clr.textContent="\u6e05\u7a7a";clr.style.cssText="flex:1;padding:8px;border:1px solid "+C.border+";border-radius:8px;cursor:pointer;font-size:13px;background:transparent;color:"+C.muted;clr.onclick=async function(){ if(!window.confirm("将清除云端配置(含 API Key)并清空所有 AI 对话记录，确定？")) return; iBase.value=""; iModel.value=""; iKey.value=""; try{ var rr=await fetch("/flux_klein/chat_cloud",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({chat_cloud_clear:true})}); if(rr.ok){ _chatReady=false; await _chatCloudLoad(); _showMsg(_T("已清除云端配置与对话记录")); } else { _showMsg(_T("清除失败"),true); } }catch(e){ _showMsg(_T("清除失败"),true); } _chatSessions=[{id:_chatNextId,history:[]}]; _chatActiveId=_chatNextId; _chatNextId++; _chatClearAttach(); _chatClearQuote(); _chatRenderThread(); _chatRefreshSessTitle(); refresh(); };saveRow.appendChild(save); cloudBox.appendChild(saveRow); card.appendChild(seg); card.appendChild(cloudBox); function refresh(){ segStyle(); cloudBox.style.display="block"; try{ iKey.placeholder=_chatCloud.has_key?"****":_T("\u8bf7\u8f93\u5165key"); }catch(e){} } bL.onclick=async function(){ if(_chatBackend==="local"){ refresh(); return; } _chatBackend="local"; try{ await fetch("/flux_klein/chat_cloud",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({chat_cloud_enabled:false})}); _chatCloud.enabled=false; _chatReady=false; _chatEnsureModel(); }catch(e){} refresh(); }; bC.onclick=async function(){ _chatBackend="cloud"; refresh(); if(_chatCloud.model && _chatCloud.has_key){ try{ await fetch("/flux_klein/chat_cloud",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({chat_cloud_enabled:true})}); _chatCloud.enabled=true; _chatReady=false; _chatEnsureModel(); }catch(e){} } }; var close=document.createElement("button"); close.textContent=_T("关闭"); close.style.cssText="flex:1;padding:8px;border:1px solid "+C.border+";border-radius:8px;cursor:pointer;font-size:13px;background:transparent;color:"+C.muted; close.onclick=function(){ if(ov.parentNode) ov.parentNode.removeChild(ov); }; var row2=document.createElement("div"); row2.style.cssText="display:flex;gap:8px;margin-top:8px"; row2.appendChild(close); row2.appendChild(clr); card.appendChild(row2); ov.appendChild(card); ov.onclick=function(e){ if(e.target===ov){ ov.parentNode.removeChild(ov); } }; document.body.appendChild(ov); refresh(); }
+      function _chatCloudSettings(){ if(document.getElementById("fkCloudModal")) return; var ov=document.createElement("div"); ov.id="fkCloudModal"; ov.style.cssText="position:fixed;inset:0;z-index:100000;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center"; var card=document.createElement("div"); card.style.cssText="width:340px;max-width:90vw;background:var(--fk-bg1);border:1px solid "+C.borderH+";border-radius:12px;padding:16px;box-shadow:0 16px 48px rgba(0,0,0,.5);color:"+C.text+";font-size:13px"; function lbl(t){var d=document.createElement("div");d.textContent=t;d.style.cssText="margin:10px 0 4px;color:"+C.dim+";font-size:12px";return d;} function inp(ph,val,type){var i=document.createElement("input");i.placeholder=ph;i.value=val||"";i.type=type||"text";i.style.cssText="width:100%;box-sizing:border-box;background:var(--fk-bg2);border:1px solid "+C.border+";border-radius:7px;color:"+C.text+";font-size:13px;padding:8px 10px;outline:none";return i;} var ttl=document.createElement("div"); ttl.textContent=_T("AI 助手模型来源"); ttl.style.cssText="font-weight:700;font-size:14px;margin-bottom:4px"; card.appendChild(ttl); var sub=document.createElement("div"); sub.textContent=_T("本地 = 本机运行，免费离线；云端 = 调用 API，按量计费"); sub.style.cssText="color:"+C.muted+";font-size:11px;margin-bottom:10px"; card.appendChild(sub);var msg=document.createElement("div");msg.style.cssText="display:none;margin:8px 0 0;padding:7px 10px;border-radius:7px;font-size:12px;text-align:center";card.appendChild(msg);function _showMsg(t,isErr){ msg.textContent=t; msg.style.display="block"; msg.style.background=isErr?"rgba(220,80,80,.18)":"rgba(120,200,80,.18)"; msg.style.color=isErr?"#f0a0a0":"#9fd07f"; clearTimeout(_showMsg._t); _showMsg._t=setTimeout(function(){ msg.style.display="none"; },2600); } var seg=document.createElement("div"); seg.style.cssText="display:flex;gap:6px;margin:0 0 12px"; var bL=document.createElement("button"); bL.textContent=_T("本地"); var bC=document.createElement("button"); bC.textContent=_T("云端"); function segStyle(){ var on=(_chatBackend==="cloud"); bL.style.cssText="flex:1;padding:8px;border-radius:8px;cursor:pointer;font-size:13px;font-weight:700;border:1px solid "+(!on?"var(--fk-lime)":"transparent")+";background:"+(!on?"rgba(240,255,65,.12)":"transparent")+";color:"+C.text; bC.style.cssText="flex:1;padding:8px;border-radius:8px;cursor:pointer;font-size:13px;font-weight:700;border:1px solid "+(on?"var(--fk-lime)":"transparent")+";background:"+(on?"rgba(240,255,65,.12)":"transparent")+";color:"+C.text; } var cloudBox=document.createElement("div"); cloudBox.style.cssText="border-top:1px solid "+C.border+";padding-top:2px"; var cbt=document.createElement("div"); cbt.textContent=_T("云端接口配置"); cbt.style.cssText="font-weight:700;font-size:12px;margin:8px 0 2px;color:"+C.dim; cloudBox.appendChild(cbt); cloudBox.appendChild(lbl(_T("Base URL"))); var iBase=inp(_T("输入正确的Base URL"),_chatCloud.base_url); cloudBox.appendChild(iBase); cloudBox.appendChild(lbl(_T("模型名"))); var iModel=inp(_T("输入正确的官方模型名"),_chatCloud.model); cloudBox.appendChild(iModel); cloudBox.appendChild(lbl(_T("API Key"))); var iKey=inp(_chatCloud.has_key?"****":_T("\u8bf7\u8f93\u5165key"),"","password"); cloudBox.appendChild(iKey); var saveRow=document.createElement("div"); saveRow.style.cssText="display:flex;gap:8px;margin-top:12px"; var save=document.createElement("button"); save.textContent=_T("保存配置"); save.style.cssText="flex:1;padding:9px;border:none;border-radius:8px;cursor:pointer;font-weight:700;font-size:13px;background:var(--fk-lime);color:#111"; save.onclick=async function(){ var body={chat_cloud_enabled:(_chatBackend==="cloud"), chat_cloud_base_url:iBase.value.trim(), chat_cloud_model:iModel.value.trim()}; if(iKey.value.trim()){ body.chat_cloud_api_key=iKey.value.trim(); } try{ var rr=await fetch("/flux_klein/chat_cloud",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)}); if(rr.ok){ _chatReady=false; await _chatCloudLoad(); refresh(); _chatEnsureModel(); _showMsg(_T("云端配置已保存")); } else { _showMsg(_T("保存失败：服务端错误"),true); } }catch(e){ _showMsg(_T("保存失败：请求出错"),true); } }; var clr=document.createElement("button");clr.textContent="\u6e05\u7a7a";clr.style.cssText="flex:1;padding:8px;border:1px solid "+C.border+";border-radius:8px;cursor:pointer;font-size:13px;background:transparent;color:"+C.muted;clr.onclick=async function(){ if(!await fkConfirm("将清除云端配置(含 API Key)并清空所有 AI 对话记录，确定？")) return; iBase.value=""; iModel.value=""; iKey.value=""; try{ var rr=await fetch("/flux_klein/chat_cloud",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({chat_cloud_clear:true})}); if(rr.ok){ _chatReady=false; await _chatCloudLoad(); _showMsg(_T("已清除云端配置与对话记录")); } else { _showMsg(_T("清除失败"),true); } }catch(e){ _showMsg(_T("清除失败"),true); } _chatSessions=[{id:_chatNextId,history:[]}]; _chatActiveId=_chatNextId; _chatNextId++; _chatClearAttach(); _chatClearQuote(); _chatRenderThread(); _chatRefreshSessTitle(); refresh(); };saveRow.appendChild(save); cloudBox.appendChild(saveRow); card.appendChild(seg); card.appendChild(cloudBox); function refresh(){ segStyle(); cloudBox.style.display="block"; try{ iKey.placeholder=_chatCloud.has_key?"****":_T("\u8bf7\u8f93\u5165key"); }catch(e){} } bL.onclick=async function(){ if(_chatBackend==="local"){ refresh(); return; } _chatBackend="local"; try{ await fetch("/flux_klein/chat_cloud",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({chat_cloud_enabled:false})}); _chatCloud.enabled=false; _chatReady=false; _chatEnsureModel(); }catch(e){} refresh(); }; bC.onclick=async function(){ _chatBackend="cloud"; refresh(); if(_chatCloud.model && _chatCloud.has_key){ try{ await fetch("/flux_klein/chat_cloud",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({chat_cloud_enabled:true})}); _chatCloud.enabled=true; _chatReady=false; _chatEnsureModel(); }catch(e){} } }; var close=document.createElement("button"); close.textContent=_T("关闭"); close.style.cssText="flex:1;padding:8px;border:1px solid "+C.border+";border-radius:8px;cursor:pointer;font-size:13px;background:transparent;color:"+C.muted; close.onclick=function(){ if(ov.parentNode) ov.parentNode.removeChild(ov); }; var row2=document.createElement("div"); row2.style.cssText="display:flex;gap:8px;margin-top:8px"; row2.appendChild(close); row2.appendChild(clr); card.appendChild(row2); ov.appendChild(card); ov.onclick=function(e){ if(e.target===ov){ ov.parentNode.removeChild(ov); } }; document.body.appendChild(ov); refresh(); }
       async function _chatEnsureModel(){ if(_chatBackend==="cloud"){ return await _chatEnsureCloud(); }
         if(_chatReady) return true;
         try{

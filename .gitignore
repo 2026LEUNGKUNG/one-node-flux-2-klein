@@ -8,3 +8,6 @@ CLAUDE.md
 *.log
 .DS_Store
 
+# 修改前快照(本地回退用, 不进版本库)
+backups/
+
