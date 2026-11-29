@@ -2,6 +2,7 @@ import { app } from "../../scripts/app.js";
 import { api } from "../../scripts/api.js";
 // Build banner — check F12 console to confirm which version the browser loaded.
 const FK_VERSION = "1.1.0";
+try{console.log("[FK build] 2026-11-29-1745 badges-all-menus v"+FK_VERSION);}catch(e){}
 console.log('[FK] one-node-flux-2-klein v'+FK_VERSION);
 const LIME = "var(--fk-lime)";
 // High-contrast palette. Lifted from the original darker greys because users
