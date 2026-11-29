@@ -685,15 +685,19 @@ const optId=i=>uid+'_'+i;
     updateItems(ni){items=ni;if(!ni.some(i=>(i||"").replace(/\\/g,"/").toLowerCase()===(val||"").replace(/\\/g,"/").toLowerCase())){val=ni[0]||val;tx(trigTxt,val);trigTxt.style.color=val?"var(--fk-lime-text)":C.muted;onChange(val);}render(srch.value||"");},
   };
 }
-function DDK(sel,style){
+function DDK(sel,style,opts){
   sel.style.display="none";
   let active=-1;
   const SELBG="rgba(240,255,65,.14)";
+  const _ts=(opts&&opts.trigStyle)||{};const _lime=!!(opts&&opts.lime);const _bare=!!(opts&&opts.bare);
   const wrap=mk("div",Object.assign({position:"relative",minWidth:"0",overflow:"hidden"},style||{}));
   const trig=mk("div",{background:C.bg3,border:"1px solid "+C.border,borderRadius:"7px",padding:"0 8px",height:"28px",display:"flex",alignItems:"center",justifyContent:"space-between",cursor:"pointer",boxSizing:"border-box",transition:"border-color .15s",userSelect:"none",overflow:"hidden"});
-  const trigTxt=mk("span",{fontSize:"11px",color:C.text,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap",flex:"1",minWidth:"0"});
-  const arr=mk("span",{fontSize:"8px",color:C.muted,marginLeft:"5px",flexShrink:"0",transition:"transform .18s"});
+  const trigTxt=mk("span",{fontSize:"11px",color:_lime?"#111":C.text,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap",flex:"1",minWidth:"0"});if(opts&&opts.txtStyle)Object.assign(trigTxt.style,opts.txtStyle);
+  const arr=mk("span",{fontSize:"10px",color:_lime?"#111":C.muted,marginLeft:"5px",flexShrink:"0",transition:"transform .18s"});
   tx(arr,String.fromCharCode(9662));
+  Object.assign(trig.style,_ts);
+  if(_lime){trig.style.background=LIME;trig.style.color="#111";trig.style.fontWeight="700";trig.style.height="38px";trig.style.borderRadius="8px";trig.style.border="2px solid transparent";trig.style.padding="0 6px";trig.style.marginLeft="4px";}
+  if(_bare){trig.style.background="transparent";trig.style.border="none";trig.style.height="auto";trig.style.padding="2px 2px";trig.style.justifyContent="flex-start";}
   trig.append(trigTxt,arr);
   const panel=mk("div",{display:"none",position:"fixed",background:C.bg1,border:"1px solid "+C.borderH,borderRadius:"8px",zIndex:"999999",flexDirection:"column",boxShadow:"0 8px 28px rgba(0,0,0,.9)",overflow:"hidden",minWidth:"140px",maxWidth:"400px"});
   const list=mk("div",{overflowY:"auto",maxHeight:"420px"},{role:"listbox"});
@@ -728,19 +732,19 @@ function DDK(sel,style){
   const move=d=>{if(panel.style.display!=="flex")return;paintActive(active+d);};
   const open=()=>{
     document.body.appendChild(panel);panel.style.display="flex";
-    reposition();arr.style.transform="rotate(180deg)";trig.style.borderColor=LIME;showDimmer();
+    reposition();arr.style.transform="rotate(180deg)";if(!_lime&&!_bare)trig.style.borderColor=LIME;showDimmer();
     build();paintActive(sel.selectedIndex);trig.setAttribute("aria-expanded","true");
   };
   const close=()=>{
     panel.style.display="none";
     if(panel.parentNode)panel.parentNode.removeChild(panel);
-    arr.style.transform="";trig.style.borderColor=C.border;hideDimmer();trig.setAttribute("aria-expanded","false");active=-1;
+    arr.style.transform="";if(!_lime&&!_bare)trig.style.borderColor=C.border;hideDimmer();trig.setAttribute("aria-expanded","false");active=-1;
   };
   trig.setAttribute("role","combobox");trig.setAttribute("aria-haspopup","listbox");trig.setAttribute("aria-expanded","false");trig.tabIndex=0;
   trig.onkeydown=e=>{if(e.key==="Enter"||e.key===" "||e.key==="ArrowDown"||e.key==="ArrowUp"){e.preventDefault();if(panel.style.display!=="flex"){open();if(e.key==="ArrowDown")move(1);else if(e.key==="ArrowUp")move(-1);}else if(e.key==="Escape")close();else move(e.key==="ArrowDown"?1:-1);}else if(e.key==="Escape"){close();}};
   trig.onclick=e=>{e.stopPropagation();panel.style.display==="flex"?close():open();};
-  trig.onmouseenter=()=>{if(panel.style.display!=="flex")trig.style.background=C.bg2;};
-  trig.onmouseleave=()=>{if(panel.style.display!=="flex")trig.style.background=C.bg3;};
+  trig.onmouseenter=()=>{if(panel.style.display!=="flex"&&!_lime&&!_bare)trig.style.background=C.bg2;};
+  trig.onmouseleave=()=>{if(panel.style.display!=="flex"&&!_lime&&!_bare)trig.style.background=C.bg3;};
   document.addEventListener("click",e=>{if(!wrap.contains(e.target)&&!panel.contains(e.target))close();});
   panel.appendChild(list);
   wrap.appendChild(trig);
@@ -758,6 +762,10 @@ function DDK(sel,style){
     get title(){return sel.title;},
     set _fkTitle(t){sel._fkTitle=t;},
     get _fkTitle(){return sel._fkTitle;},
+    get style(){return sel.style;},
+    set innerHTML(v){sel.innerHTML=v;paintTrig();if(panel.style.display==="flex")build();},
+    appendChild(c){const r=sel.appendChild(c);paintTrig();return r;},
+    append(){for(let k=0;k<arguments.length;k++)sel.appendChild(arguments[k]);paintTrig();},
     refresh(){paintTrig();if(panel.style.display==="flex")build();}
   };
 }
@@ -8654,23 +8662,24 @@ width:"34px",background:C.bg2,border:`1px solid ${C.border}`,borderRadius:"4px",
       const _batchWrap=mk("div",{position:"relative",flexShrink:"0",display:"none"});
       // Batch count: native <select> so the dropdown always opens and is selectable
       // (the previous custom fixed-position popup was unreliable inside the node DOM).
-      const _batchSel=mk("select",{
+      const _batchNative=mk("select",{
         background:LIME,color:"#111",border:"2px solid transparent",borderRadius:"8px",
         height:"38px",padding:"0 6px",marginLeft:"4px",fontSize:"11px",fontWeight:"700",
         cursor:"pointer",outline:"none",whiteSpace:"nowrap",flexShrink:"0",
         appearance:"auto",WebkitAppearance:"menulist",
       });
       [1,2,3,4].forEach(n=>{
-        const opt=mk("option",{});opt.value=String(n);opt.textContent="×"+n;_batchSel.appendChild(opt);
+        const opt=mk("option",{});opt.value=String(n);opt.textContent="×"+n;_batchNative.appendChild(opt);
       });
-      _batchSel.value=String(Math.max(1,Math.min(4,+S.batchCount||1)));
+      _batchNative.value=String(Math.max(1,Math.min(4,+S.batchCount||1)));
+      const _batchSel=DDK(_batchNative,{flexShrink:"0"},{lime:true});
       _setT(_batchSel,"Number of images per generation");
       _batchSel.onchange=()=>{
         S.batchCount=Math.max(1,Math.min(4,+_batchSel.value||1));
         persist();
         if(typeof _refreshPaintBatchNote==="function") _refreshPaintBatchNote();
       };
-      _batchWrap.append(_batchSel);
+      _batchWrap.append(_batchSel.el);
       genRow.append(genBtn,_batchWrap,stopBtn);
       // seedRow is prepended to genRow's parent in leftPanel.append below
       // CUTOUT panel: single image, rembg auto-detect subject, optional invert
@@ -11037,14 +11046,15 @@ width:"34px",background:C.bg2,border:`1px solid ${C.border}`,borderRadius:"4px",
       _gSearchInp.oncompositionstart=()=>{ _gSearchComposing=true; _gSearchSize(); };
       _gSearchInp.oncompositionend=()=>{ _gSearchComposing=false; _doGSearch(); };
       _gSearchInp.oninput=()=>{ if(_gSearchComposing) return; _doGSearch(); };
-      const _gSearchModeSel=mk("select",{background:"transparent",border:"none",borderRadius:"6px",padding:"2px 2px",fontSize:"10px",fontWeight:"700",color:"var(--fk-lime-text)",cursor:"pointer",outline:"none",flexShrink:"0"});
+      const _gSearchNative=mk("select",{background:"transparent",border:"none",borderRadius:"6px",padding:"2px 2px",fontSize:"10px",fontWeight:"700",color:"var(--fk-lime-text)",cursor:"pointer",outline:"none",flexShrink:"0"});
       const _gOptGroup=mk("option",{background:C.bg1,color:C.text},{value:"group"}); _gOptGroup.textContent=_fkLang==="zh"?"分组":"Group";
       const _gOptWord=mk("option",{background:C.bg1,color:C.text},{value:"word"}); _gOptWord.textContent=_fkLang==="zh"?"单词":"Word";
-      _gSearchModeSel.append(_gOptGroup,_gOptWord);
-      _gSearchModeSel.value=_gSearchMode;
+      _gSearchNative.append(_gOptGroup,_gOptWord);
+      _gSearchNative.value=_gSearchMode;
+      const _gSearchModeSel=DDK(_gSearchNative,{flexShrink:"0"},{bare:true,txtStyle:{fontSize:"10px",fontWeight:"700",color:"var(--fk-lime-text)"}});
       _gSearchModeSel.title=_fkLang==="zh"?"搜索方式：分组(含分类名,按分类分组)/单词(仅精确匹配预设)":"Search mode: grouped / exact";
       _gSearchModeSel.onchange=()=>{ _gSearchMode=_gSearchModeSel.value||"group"; _buildInspireBody(); };
-      _gSearchBox.append(_gSearchIcon,_gSearchInp,_gSearchClearBtn,_gSearchModeSel);
+      _gSearchBox.append(_gSearchIcon,_gSearchInp,_gSearchClearBtn,_gSearchModeSel.el);
       _gSearchRow.appendChild(_gSearchBox);
       const _usePrompt=(p,forceAppend)=>{
         // 追加 mode: insert the preset at the caret position of the prompt box,
@@ -15753,8 +15763,8 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
       _setT(chatPlus,"附加当前预览图 / 粘贴图片");
       chatPlus.onmouseenter=function(){chatPlus.style.background="var(--fk-bg3)";chatPlus.style.color=C.text;};
       chatPlus.onmouseleave=function(){chatPlus.style.background="transparent";chatPlus.style.color=C.muted;};
-      const chatModelSel=mk("select",{background:"transparent",border:"none",fontSize:"11px",color:C.muted,cursor:"pointer",outline:"none",padding:"4px 2px",minWidth:"0",flexShrink:"1"});
-      chatModelSel.style.flex="1";
+      const _chatModelNative=mk("select",{background:"transparent",border:"none",fontSize:"11px",color:C.muted,cursor:"pointer",outline:"none",padding:"4px 2px",minWidth:"0",flexShrink:"1"});
+      const chatModelSel=DDK(_chatModelNative,{flex:"1",minWidth:"0"},{bare:true,txtStyle:{fontSize:"11px",color:C.muted}});
       // 批次BR: 技能下拉——选择技能后按输入框文案执行对话
       const _chatSkillNative=mk("select",{background:"var(--fk-bg3)",border:"1px solid "+C.border,borderRadius:"7px",fontSize:"11px",color:C.text,cursor:"pointer",outline:"none",padding:"3px 8px",minHeight:"24px",maxWidth:"150px",minWidth:"0",flexShrink:"1",boxSizing:"border-box"});
       (function(){ var _ops=[["","自由对话"],["expand","一句话扩写"],["describe","看图写提示词"],["rewrite","改写提示词"],["optimize","按模块优化"],["translate","翻译提示词"]]; _ops.forEach(function(o){ var op=document.createElement("option"); op.value=o[0]; op._fkSrc=o[1]; op.textContent=_T(o[1]); op.style.fontSize="13px"; _chatSkillNative.appendChild(op); }); })();
@@ -15780,7 +15790,7 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
         }catch(e){ _chatModelTag(_bi("释放失败:","Release failed: ")+(e&&e.message?e.message:e)); }
         chatFree._busy=false;
       };
-      chatBottomRow.append(chatPlus,_chatSkillSel.el,chatModelSel,chatFree,chatSend);
+      chatBottomRow.append(chatPlus,_chatSkillSel.el,chatModelSel.el,chatFree,chatSend);
       const chatVResizer=mk("div",{position:"absolute",top:"1px",left:"50%",transform:"translateX(-50%)",width:"46px",height:"9px",display:"flex",alignItems:"center",justifyContent:"center",cursor:"ns-resize",userSelect:"none",touchAction:"none",opacity:"0",transition:"opacity .12s",zIndex:"6"});
       const _chatVResizerBar=mk("div",{width:"34px",height:"3px",borderRadius:"2px",background:C.muted,transition:"background .12s"});
       chatVResizer.appendChild(_chatVResizerBar);
