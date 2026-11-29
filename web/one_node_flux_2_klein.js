@@ -2,7 +2,7 @@ import { app } from "../../scripts/app.js";
 import { api } from "../../scripts/api.js";
 // Build banner — check F12 console to confirm which version the browser loaded.
 const FK_NAME = "FluxKlein";
-const FK_VERSION = "1.4.0";
+const FK_VERSION = "1.5.0";
 const FK_BUILD = FK_NAME + " v" + FK_VERSION;
 try{console.log("[FK build] "+FK_BUILD);}catch(e){}
 console.log('[FK] '+FK_BUILD);
@@ -2583,7 +2583,7 @@ const helpVer=mk("span",{fontSize:"10px",fontWeight:"600",color:C.muted,marginLe
       // -- NAV pills: user order / custom names / hidden, via Edit nav button --
       const NAV_DEF=[
         {id:"t2i",src:"T2I"},{id:"edit",src:"Multi-Edit"},{id:"inpaint",src:"Single-Edit"},
-        {id:"faceswap",src:"FACESWAP"},{id:"scene",src:"SCENE"},{id:"style",src:"STYLE"},{id:"pose",src:"POSE"},{id:"product",src:"PRODUCT"},{id:"upscale",src:"UPSCALE"},{id:"tone",src:"Tone"},
+        {id:"scene",src:"SCENE"},{id:"style",src:"STYLE"},{id:"pose",src:"POSE"},{id:"faceswap",src:"FACESWAP"},{id:"product",src:"PRODUCT"},{id:"upscale",src:"UPSCALE"},{id:"tone",src:"Tone"},
       ];
       const NAV_EL={};
       NAV_DEF.forEach(d=>{ NAV_EL[d.id]=Pill(d.src,activePill===d.id,(ev)=>{ if(ev&&(ev.ctrlKey||ev.metaKey)){ _fkQuickLoad(d.id); } else setPill(d.id); }); NAV_EL[d.id].title=_T("Ctrl+点击：把当前预览图放入该模块并跳转"); });
@@ -2604,11 +2604,15 @@ const helpVer=mk("span",{fontSize:"10px",fontWeight:"600",color:C.muted,marginLe
       let _navMoreMulti=false;
       const _navRestoreSel=new Set();
       const _fkMigIds=["faceswap","scene","style","pose"];
-      let _fkMigLast="faceswap";
+      let _fkMigLast="scene";
       let _fkMigPillEl=null;
       const _fkMigPaint=()=>{ if(!_fkMigPillEl) return; const on=_fkMigIds.indexOf(activePill)>=0; _fkMigPillEl.style.background=on?LIME:C.bg2; _fkMigPillEl.style.color=on?"#111":C.text; _fkMigPillEl.style.borderColor=on?LIME:C.border; _fkMigPillEl.style.fontWeight=on?"700":"400"; };
       const _fkMigPill=()=>{ if(_fkMigPillEl) return _fkMigPillEl; _fkMigPillEl=Pill("Transfer",_fkMigIds.indexOf(activePill)>=0,(ev)=>{ if(ev&&(ev.ctrlKey||ev.metaKey)){ _fkQuickLoad(_fkMigLast); } else setPill(_fkMigLast); }); _fkMigPillEl.title=_T("Ctrl+点击：把当前预览图放入该模块并跳转"); return _fkMigPillEl; };
-      const _fkMigSeg=(cur)=>_mkSubModeSeg("",[{v:"faceswap",t:"FACESWAP"},{v:"scene",t:"SCENE"},{v:"style",t:"STYLE"},{v:"pose",t:"POSE"}],cur,(v)=>{ setPill(v); });
+      const _fkMigAll=[{v:"scene",t:"SCENE"},{v:"style",t:"STYLE"},{v:"pose",t:"POSE"},{v:"faceswap",t:"FACESWAP"}];
+      const _fkMigSegReg=[];
+      const _fkMigBuild=(cur)=>{ const hid=(typeof _navHiddenSet==="function")?_navHiddenSet():new Set(); const opts=_fkMigAll.filter(o=>!hid.has(o.v)); return _mkSubModeSeg("",opts,cur,(v)=>{ setPill(v); }); };
+      const _fkMigSeg=(panel,cur)=>{ const row=_fkMigBuild(cur); _fkMigSegReg.push({panel:panel,row:row}); return row; };
+      const _fkMigSegRebuild=()=>{ _fkMigSegReg.forEach(e=>{ if(e.row&&e.row.parentNode) e.row.parentNode.removeChild(e.row); const nr=_fkMigBuild(activePill); e.row=nr; e.panel.insertBefore(nr,e.panel.firstChild); }); };
       const _navPaintActive=()=>{
         NAV_DEF.forEach(d=>{
           const b=NAV_EL[d.id]; const isActive=activePill===d.id;
@@ -2623,6 +2627,7 @@ const helpVer=mk("span",{fontSize:"10px",fontWeight:"600",color:C.muted,marginLe
         S.navOrder=_navOrderValid();
         const hid=_navHiddenSet();
         topBarLeft.innerHTML="";
+        try{ _fkMigSegRebuild(); }catch(_e){}
         const _tg=["faceswap","scene","style","pose"];
         let _tgAdded=false;
         S.navOrder.forEach(id=>{
@@ -8828,7 +8833,7 @@ width:"34px",background:C.bg2,border:`1px solid ${C.border}`,borderRadius:"4px",
       // ── LEFT PANEL ASSEMBLY ──────────────────────────────────────────────
       // ── FACESWAP PANEL ────────────────────────────────────────────────────
       const faceswapPanel=mk("div",{display:"flex",flexDirection:"column",gap:"6px"});
-      faceswapPanel.appendChild(_fkMigSeg("faceswap"));
+      faceswapPanel.appendChild(_fkMigSeg(faceswapPanel,"faceswap"));
       // Dims labels for faceswap slots (same pattern as EDIT)
       const _mkFsDimsLbl=()=>{
         const el=mk("div",{
@@ -8993,7 +8998,7 @@ width:"34px",background:C.bg2,border:`1px solid ${C.border}`,borderRadius:"4px",
       // Two image slots: Scene (image1 — background/pose/light kept) and Person (image2 — inserted).
       // Runs a PainterFluxImageEdit chain; output size follows the Scene image (same UX as FACESWAP).
       const scenePanel=mk("div",{display:"flex",flexDirection:"column",gap:"6px"});
-      scenePanel.appendChild(_fkMigSeg("scene"));
+      scenePanel.appendChild(_fkMigSeg(scenePanel,"scene"));
       const _scSceneDims=_mkFsDimsLbl();
       const _scPersonDims=_mkFsDimsLbl();
       _scPersonDims.style.background="transparent";
@@ -9090,7 +9095,7 @@ width:"34px",background:C.bg2,border:`1px solid ${C.border}`,borderRadius:"4px",
       if(S.scScene) _scSceneSlot._restorePreview(S.scScene);
       if(S.scPerson) _scPersonSlot._restorePreview(S.scPerson);
       const stylePanel=mk("div",{display:"flex",flexDirection:"column",gap:"6px"});
-      stylePanel.appendChild(_fkMigSeg("style"));
+      stylePanel.appendChild(_fkMigSeg(stylePanel,"style"));
       const _stSceneDims=_mkFsDimsLbl();
       const _stPersonDims=_mkFsDimsLbl();
       _stPersonDims.style.background="transparent";
@@ -9191,7 +9196,7 @@ width:"34px",background:C.bg2,border:`1px solid ${C.border}`,borderRadius:"4px",
       // refcontrol poses LoRA → result. Output size from the active badge (default
       // Pose) + optional "Scale by longer side" override — same UX as FACESWAP/EDIT.
       const posePanel=mk("div",{display:"none",flexDirection:"column",gap:"6px"});
-      posePanel.appendChild(_fkMigSeg("pose"));
+      posePanel.appendChild(_fkMigSeg(posePanel,"pose"));
       const _poseImgDims=_mkFsDimsLbl();
       const _poseRefDims=_mkFsDimsLbl();
       // Which slot drives the output size: always "pose" or "ref" (default ref).
@@ -10063,7 +10068,6 @@ width:"34px",background:C.bg2,border:`1px solid ${C.border}`,borderRadius:"4px",
             ()=>_pu("Product","◇",n=>{S.poseProduct=n;_poseProductSlot._restorePreview(n);persist();})],
           product:()=>[()=>_sec("Retouch"),
             ()=>_pu("Product slot","◆",n=>{S.productImage=n;_prodSlot._restorePreview(n);persist();})],
-          cutout:()=>[()=>_sec("Cutout"),()=>_pu("Cutout slot","◆",n=>{S.cutoutImage=n;_cuSlot._restorePreview(n);persist();})],
           upscale:()=>[()=>_sec("Upscale"),
             ()=>_pu("Upscale slot","◆",n=>{S.upscaleImage=n;_upSlot._restorePreview(n);persist();})],
           tone:()=>[()=>_sec("Tone"),
@@ -10074,7 +10078,6 @@ width:"34px",background:C.bg2,border:`1px solid ${C.border}`,borderRadius:"4px",
         const out=[];
         let _mig=false;
         _order.forEach(id=>{ if(_groups[id] && !_hid.has(id)){ if(["faceswap","scene","style","pose"].indexOf(id)>=0&&!_mig){ _mig=true; out.push(()=>_sec("迁移")); } _groups[id]().forEach(f=>out.push(f)); } });
-        ["cutout"].forEach(id=>{ if(_order.indexOf(id)<0 && _groups[id] && !_hid.has(id)){ _groups[id]().forEach(f=>out.push(f)); } });
         return out;
       };
       const _puRebuild=()=>{ previewUseDrop.innerHTML=""; const arr=_PU_FULL(); arr.forEach((f,i)=>{ previewUseDrop.appendChild(f()); if(i===0) previewUseDrop.appendChild(_mkPUDivider()); }); };
@@ -14224,7 +14227,6 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
           pose:()=>[_sec("Pose"),_it("Pose",()=>{ if(_galCtxImg)_loadIntoPoseSlot(_galCtxImg,"pose"); }),_it("Reference",()=>{ if(_galCtxImg)_loadIntoPoseSlot(_galCtxImg,"ref"); }),_div()],
           tone:()=>[_sec("Tone"),_it("Original",()=>{ if(_galCtxImg)_loadIntoToneSlot(_galCtxImg); }),_div()],
           upscale:()=>[_sec("Upscale"),_it("Upscale slot",()=>{ if(_galCtxImg)_loadIntoUpscaleSlot(_galCtxImg); }),_div()],
-          cutout:()=>[_sec("Cutout"),_it("Cutout slot",()=>{ if(_galCtxImg)_loadIntoCutoutSlot(_galCtxImg); }),_div()],
         };
         const _mig=["faceswap","scene","style","pose"];
         let _migHdr=false;
@@ -14234,7 +14236,6 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
           _groups[id]().forEach(el=>_galCtxMenu.appendChild(el));
         };
         _order.forEach(_push);
-        ["cutout"].forEach(id=>{ if(_order.indexOf(id)<0) _push(id); });
       };
       _galCtxRebuild();
       document.body.appendChild(_galCtxMenu);
@@ -14842,13 +14843,11 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
           pose:[()=>_mkDropSection("Pose"), ()=>_mkDropItem("Pose","◇",()=>{ const v=_lbActiveImg;if(v)_loadIntoPoseSlot(v,"pose"); }), ()=>_mkDropItem("Reference","◈",()=>{ const v=_lbActiveImg;if(v)_loadIntoPoseSlot(v,"ref"); }), ()=>_mkDropItem("Product","◆",()=>{ const v=_lbActiveImg;if(v)_loadIntoPoseSlot(v,"product"); })],
           tone:[()=>_mkDropSection("Tone"), ()=>_mkDropItem("Original","◆",()=>{ const v=_lbActiveImg;if(v)_loadIntoToneSlot(v); })],
           upscale:[()=>_mkDropSection("Upscale"), ()=>_mkDropItem("Upscale slot","↑",()=>{ const v=_lbActiveImg;if(v)_loadIntoUpscaleSlot(v); })],
-          cutout:[()=>_mkDropSection("Cutout"), ()=>_mkDropItem("Cutout slot","◆",()=>{ const v=_lbActiveImg;if(v)_loadIntoCutoutSlot(v); })],
         };
         const _hid=(typeof _navHiddenSet==="function")?_navHiddenSet():new Set();
         const _order=(typeof _navOrderValid==="function")?_navOrderValid():Object.keys(_g);
         let _migHdr=false;
         _order.forEach(id=>{ if(_g[id] && !_hid.has(id)){ if(["faceswap","scene","style","pose"].indexOf(id)>=0&&!_migHdr){ _migHdr=true; _lbUseDrop.appendChild(_mkDropSection("Transfer")); } _g[id].forEach(f=>_lbUseDrop.appendChild(f())); _lbUseDrop.appendChild(_mkDropDivider()); } });
-        ["cutout"].forEach(id=>{ if(_order.indexOf(id)<0 && _g[id] && !_hid.has(id)){ _g[id].forEach(f=>_lbUseDrop.appendChild(f())); _lbUseDrop.appendChild(_mkDropDivider()); } });
       };
       _lbUseRebuild();
       let _lbDropOpen=false;
@@ -15767,7 +15766,7 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
       const chatSceneLbl=mk("div",{fontSize:"13px",color:C.dim,flexShrink:"0"});tx(chatSceneLbl,"模块");
       const _chatSceneNative=mk("select",{flex:"1",background:"var(--fk-bg2)",border:"1px solid "+C.border,borderRadius:"7px",color:C.text,fontSize:"11px",padding:"3px 8px",minHeight:"24px",outline:"none",cursor:"pointer",boxSizing:"border-box"});
       (function(){
-        var opts=[["","自动跟随当前模块",""],["t2i","文生图","t2i"],["edit","多图编辑","edit"],["inpaint","单图编辑(局部重绘)","inpaint"],["paint","绘画",""],["sketch","草图",""],["outpaint","扩图",""],["depth","深度",""],["line","线条",""],["wash","洗图",""],["faceswap","换脸","faceswap","迁移"],["scene","人物迁移","scene","迁移"],["style","风格迁移","style","迁移"],["pose","姿势迁移","pose","迁移"],["product","精修","product"],["upscale","放大","upscale"],["tone","调色","tone"],["cutout","抠图",""]];
+        var opts=[["","自动跟随当前模块",""],["t2i","文生图","t2i"],["edit","多图编辑","edit"],["inpaint","单图编辑(局部重绘)","inpaint"],["paint","绘画",""],["sketch","草图",""],["outpaint","扩图",""],["depth","深度",""],["line","线条",""],["wash","洗图",""],["scene","人物迁移","scene","迁移"],["style","风格迁移","style","迁移"],["pose","姿势迁移","pose","迁移"],["faceswap","换脸","faceswap","迁移"],["product","精修","product"],["upscale","放大","upscale"],["tone","调色","tone"],["cutout","抠图",""]];
         opts.forEach(function(o){ var op=document.createElement("option"); op.value=o[0]; op._fkSrc=o[1]; op.textContent=_T(o[1]); op._fkNavId=o[2]||""; op._fkGrp=o[3]||""; op.style.fontSize="13px"; _chatSceneNative.appendChild(op); });
       })();
       const chatSceneSel=DDK(_chatSceneNative,{flex:"1"});
