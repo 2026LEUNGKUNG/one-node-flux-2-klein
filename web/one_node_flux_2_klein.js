@@ -2,7 +2,7 @@ import { app } from "../../scripts/app.js";
 import { api } from "../../scripts/api.js";
 // Build banner — check F12 console to confirm which version the browser loaded.
 const FK_NAME = "FluxKlein";
-const FK_VERSION = "1.6.0";
+const FK_VERSION = "1.7.0";
 const FK_BUILD = FK_NAME + " v" + FK_VERSION;
 try{console.log("[FK build] "+FK_BUILD);}catch(e){}
 console.log('[FK] '+FK_BUILD);
@@ -143,6 +143,7 @@ const tx  = (e,t) => { if(typeof t==="string") e._fkSrc=t; e.textContent=_T(t); 
 // 名、节点类型、文件路径、内部节点标题等）原样返回，因此不会影响任何逻辑。
 const _ZH = {
   "Check update":"检查更新",
+  "For UPSCALE mode — pick the variant that fits your VRAM":"用于放大模式 — 选择适合你显存的版本",
   "Move/Scale":"移动/缩放",
   "Pan":"平移",
   "Zoom":"缩放",
@@ -226,7 +227,7 @@ const _ZH = {
   "↻  Refresh models":"↻  刷新模型","↻  Refreshing…":"↻  刷新中…","↺ Refresh":"↺ 刷新","Refresh model list":"刷新模型列表",
   "⚙ Base model detected. Settings adjusted for base model.":"⚙ 检测到 base 模型，已为 base 模型调整设置。",
   "⚙ KV model version detected. Settings adjusted for KV model.":"⚙ 检测到 KV 版本模型，已为 KV 模型调整设置。",
-  "Load settings into UI":"把设置载入界面","Follow along":"跟随","Official Links":"官方链接","Where to Get Models":"在哪获取模型",
+  "Load settings into UI":"把设置载入界面","Follow along":"关注","Official Links":"官方链接","Where to Get Models":"在哪获取模型",
   "created by yanokusnir":"作者 yanokusnir","node by yanokusnir":"节点作者 yanokusnir",
   "D · discover  G · gallery  Space · generate  F · fullscreen":"D 预设  G 画廊  空格 生成  F 全屏",
   // 绘画 / 遮罩 / 扩图
@@ -2639,7 +2640,7 @@ const helpVer=mk("span",{fontSize:"10px",fontWeight:"600",color:C.muted,marginLe
           if(_tg.indexOf(id)>=0){
             if(!_tgAdded){
               _tgAdded=true;
-              topBarLeft.appendChild(_fkMigPill());
+              if(_tg.some(t=>!hid.has(t))) topBarLeft.appendChild(_fkMigPill());
             }
             return;
           }
