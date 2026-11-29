@@ -4698,8 +4698,8 @@ const _paintSubSeg=_mkSubModeSeg("Mode",[{v:"sketch",t:"Sketch"},{v:"outpaint",t
         const item=mk("div",{display:"flex",alignItems:"center",gap:"7px",
           padding:"8px 12px",fontSize:"10px",fontWeight:"500",color:C.text,
           cursor:"pointer",transition:"background .1s,color .1s",userSelect:"none"});
-        const ico=mk("span",{fontSize:"11px",width:"14px",textAlign:"center",color:C.muted,flexShrink:"0"});
-        tx(ico,icon);const lbl=mk("span");tx(lbl,label);
+        const ico=mk("span",{minWidth:"16px",height:"16px",padding:"0 3px",boxSizing:"border-box",borderRadius:"50%",border:"1px solid "+C.muted,color:C.muted,display:"inline-flex",alignItems:"center",justifyContent:"center",fontSize:"10px",lineHeight:"1",flexShrink:"0"});
+        S._fkCtxNum=(S._fkCtxNum||0)+1;ico.textContent=String(S._fkCtxNum);const lbl=mk("span");tx(lbl,label);
         item.append(ico,lbl);
         item.onmouseenter=()=>{item.style.background="rgba(240,255,65,.10)";item.style.color="var(--fk-lime-text)";ico.style.color="var(--fk-lime-text)";};
         item.onmouseleave=()=>{item.style.background="";item.style.color=C.text;ico.style.color=C.muted;};
@@ -4707,6 +4707,7 @@ const _paintSubSeg=_mkSubModeSeg("Mode",[{v:"sketch",t:"Sketch"},{v:"outpaint",t
         item.onclick=e=>{e.stopPropagation();_skAddMenu.style.display="none";fn();};
         return item;
       };
+      S._fkCtxNum=0;
       _skAddMenu.append(
         _mkAddMenuItem("Blank layer","▭",()=>{ if(_sketchSpaceHeld||_sketchWasPanning) return; _sketchSaveHistory();_sketchAddLayer();_sketchComposite(); }),
         _mkAddMenuItem("Image layer","⬚",()=>{ if(_sketchSpaceHeld||_sketchWasPanning) return; _sketchImgLayerInp.click(); }),
