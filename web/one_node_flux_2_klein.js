@@ -15644,7 +15644,7 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
       function _chatSetQuote(txt){ _chatQuoteText=txt||""; if(_chatQuoteText){ chatQuoteBarTxt.textContent=_chatQuoteText; chatQuoteBar.style.display="flex"; } else { chatQuoteBar.style.display="none"; chatQuoteBarTxt.textContent=""; } }
       function _chatClearQuote(){ _chatSetQuote(""); }
       const chatBox=mk("div",{position:"relative",border:"1px solid "+C.border,borderRadius:"8px",background:"var(--fk-bg2)",padding:"7px 9px 6px",display:"flex",flexDirection:"column",gap:"5px",transition:"border-color .15s"});
-      const chatInput=mk("textarea",{resize:"none",background:"transparent",border:"none",fontSize:"13px",color:C.text,fontFamily:"inherit",lineHeight:"1.45",maxHeight:"480px",minHeight:"26px",width:"100%",boxSizing:"border-box",outline:"none",padding:"2px 2px",overflowY:"auto",overflowX:"hidden"});
+      const chatInput=mk("textarea",{resize:"none",background:"transparent",border:"none",fontSize:"9px",color:C.text,fontFamily:"inherit",lineHeight:"1.45",maxHeight:"480px",minHeight:"26px",width:"100%",boxSizing:"border-box",outline:"none",padding:"2px 2px",overflowY:"auto",overflowX:"hidden"});
       chatInput.placeholder=_T("开始你的创作，或让 AI 帮你写 / 改提示词…");
       var _chatUserH=26;
       function _chatGrow(){ if(!chatInput) return; chatInput.style.height="auto"; var sh=chatInput.scrollHeight; chatInput.style.height=Math.max(_chatUserH,Math.min(480,sh))+"px"; chatInput.style.overflowY="auto"; }
@@ -15730,7 +15730,7 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
         if(u && /\.(png|jpe?g|webp|gif|bmp)($|\?)/i.test(u)){ var im=new Image(); im.crossOrigin="anonymous"; im.onload=function(){ var b=_chatImgToB64(im); if(b){_chatSetAttach(b);} }; im.src=u; }
         else if(u){ chatInput.value=(chatInput.value?chatInput.value+"\n":"")+u; _chatGrow(); chatInput.focus(); }
       });
-      chatInput.addEventListener("focus",function(){ chatBox.style.borderColor=C.borderH; });
+      chatInput.addEventListener("focus",function(){ chatBox.style.borderColor=LIME; });
       chatInput.addEventListener("blur",function(){ chatBox.style.borderColor=C.border; });
       chatInput.addEventListener("input",_chatGrow);
 
@@ -15829,7 +15829,7 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
         var wrap=mk("div",{display:"flex",flexDirection:"column",maxWidth:"100%",marginBottom:"8px"});
         if(role==="user") wrap.style.alignItems="flex-end";
         if(role==="user"||role==="ai"){ var _rl=mk("div",{fontSize:"10px",color:C.dim,letterSpacing:".06em",marginBottom:"3px",width:"100%",textAlign:role==="user"?"right":"left"}); tx(_rl,role==="user"?"我":"AI"); wrap.appendChild(_rl); }
-        var bubble=mk("div",{padding:"9px 12px",borderRadius:"8px",fontSize:"14px",lineHeight:"1.6",whiteSpace:"pre-wrap",wordBreak:"break-word",maxWidth:"96%",boxSizing:"border-box"});
+        var bubble=mk("div",{padding:"7px 10px",borderRadius:"8px",fontSize:"9px",lineHeight:"1.5",whiteSpace:"pre-wrap",wordBreak:"break-word",maxWidth:"96%",boxSizing:"border-box"});
         if(role==="user"){bubble.style.background="rgba(240,255,65,.16)";bubble.style.color=C.text;bubble.style.border="1px solid rgba(240,255,65,.45)";bubble.style.borderRadius="8px 8px 3px 8px";}
         else if(role==="ai"){bubble.style.background="var(--fk-bg2)";bubble.style.color=C.text;bubble.style.border="1px solid "+C.border;}
         else {bubble.style.background="transparent";bubble.style.color=C.warn;bubble.style.fontSize="11px";bubble.style.padding="2px";}
@@ -15844,13 +15844,13 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
       function _chatAttachThinkingFold(bubble, text, sec){
         try{
           var d=document.createElement("details");
-          d.style.cssText="margin:0 0 4px;font-size:14px;color:"+C.dim+";max-width:92%;";
+          d.style.cssText="margin:0 0 4px;font-size:11px;color:"+C.dim+";max-width:92%;";
           var sm=document.createElement("summary");
           sm.style.cssText="cursor:pointer;user-select:none;padding:2px 0;list-style:none;";
           var base=_bi("已思考 ","Thought for ")+String(sec||0)+_bi(" 秒","s");
           sm.textContent=base+" ›";
           var bd=document.createElement("div");
-          bd.style.cssText="margin-top:4px;padding:6px 8px;background:var(--fk-bg2);border:1px solid "+C.border+";border-radius:6px;color:"+C.muted+";font-size:14px;line-height:1.6;white-space:pre-wrap;word-break:break-word;max-height:170px;overflow:auto;";
+          bd.style.cssText="margin-top:4px;padding:6px 8px;background:var(--fk-bg2);border:1px solid "+C.border+";border-radius:6px;color:"+C.muted+";font-size:11px;line-height:1.5;white-space:pre-wrap;word-break:break-word;max-height:170px;overflow:auto;";
           bd.className="fk-think-body";
           bd.textContent=text;
           d.appendChild(sm); d.appendChild(bd);
