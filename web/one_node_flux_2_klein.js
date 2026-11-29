@@ -15776,17 +15776,61 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
         document.addEventListener("keydown",onKey,true);
         document.body.appendChild(ov);
       }
+      function _fkMdInline(parent, str){
+        str = str || "";
+        var re = /(\*\*[^*]+\*\*|\*[^*]+\*|__[^_]+__)/g;
+        var last = 0, m;
+        while ((m = re.exec(str))) {
+          if (m.index > last) parent.appendChild(document.createTextNode(str.slice(last, m.index)));
+          var tk = m[0];
+          if (tk.indexOf("**") === 0 || tk.indexOf("__") === 0) {
+            var b = document.createElement("strong"); b.style.fontWeight = "700"; b.appendChild(document.createTextNode(tk.replace(/^(\*\*|__)/, "").replace(/(\*\*|__)$/, ""))); parent.appendChild(b);
+          } else {
+            var em = document.createElement("em"); em.appendChild(document.createTextNode(tk.slice(1, -1))); parent.appendChild(em);
+          }
+          last = re.lastIndex;
+        }
+        if (last < str.length) parent.appendChild(document.createTextNode(str.slice(last)));
+      }
+      function _fkMd(el, text){
+        try {
+          el.textContent = "";
+          el.style.whiteSpace = "normal";
+          var lines = (text || "").split(String.fromCharCode(10));
+          var listEl = null, listType = "";
+          function flushList(){ listEl = null; listType = ""; }
+          for (var i = 0; i < lines.length; i++) {
+            var ln = lines[i];
+            var trimmed = ln.replace(/\s+$/, "");
+            if (/^\s*([-*_])\s*\1\s*\1[\s\S]*$/.test(trimmed) && trimmed.replace(/[^-*_]/g, "").length >= 3) { flushList(); var hr = document.createElement("hr"); hr.style.cssText = "border:none;border-top:1px solid " + C.border + ";margin:6px 0;"; el.appendChild(hr); continue; }
+            var mH = /^(#{1,6})\s+(.*)$/.exec(trimmed);
+            if (mH) { flushList(); var h = document.createElement("div"); h.style.cssText = "font-weight:700;font-size:13px;margin:6px 0 3px;line-height:1.35;"; _fkMdInline(h, mH[2]); el.appendChild(h); continue; }
+            var mQ = /^\s*>\s?(.*)$/.exec(ln);
+            if (mQ) { flushList(); var q = document.createElement("div"); q.style.cssText = "margin:2px 0;padding:1px 0 1px 9px;border-left:3px solid " + C.border + ";color:" + C.muted + ";"; _fkMdInline(q, mQ[1]); el.appendChild(q); continue; }
+            var mLi = /^\s*[-*+]\s+(.*)$/.exec(ln);
+            var mOl = /^\s*\d+\.\s+(.*)$/.exec(ln);
+            if (mLi || mOl) {
+              var want = mOl ? "ol" : "ul";
+              if (!listEl || listType !== want) { flushList(); listEl = document.createElement(want); listType = want; listEl.style.cssText = "margin:3px 0;padding-left:20px;"; el.appendChild(listEl); }
+              var li = document.createElement("li"); li.style.margin = "1px 0"; _fkMdInline(li, (mLi ? mLi[1] : mOl[0].replace(/^\s*\d+\.\s+/, ""))); listEl.appendChild(li); continue;
+            }
+            if (trimmed === "") { flushList(); continue; }
+            flushList();
+            var p = document.createElement("div"); p.style.margin = "0 0 4px"; _fkMdInline(p, ln); el.appendChild(p);
+          }
+        } catch (e) { el.textContent = text; }
+      }
       var _chatStickBottom=true;
       function _chatMsg(role,text,imgArr){
         if(chatEmpty.parentNode) chatEmpty.remove();
         var wrap=mk("div",{display:"flex",flexDirection:"column",maxWidth:"100%",marginBottom:"8px"});
         if(role==="user") wrap.style.alignItems="flex-end";
         if(role==="user"||role==="ai"){ var _rl=mk("div",{fontSize:"8px",color:C.dim,letterSpacing:".08em",marginBottom:"3px",width:"100%",textAlign:role==="user"?"right":"left"}); tx(_rl,role==="user"?"我":"AI"); wrap.appendChild(_rl); }
-        var bubble=mk("div",{padding:"5px 8px",borderRadius:"8px",fontSize:"9px",lineHeight:"1.45",whiteSpace:"pre-wrap",wordBreak:"break-word",maxWidth:"92%",boxSizing:"border-box"});
+        var bubble=mk("div",{padding:"8px 11px",borderRadius:"8px",fontSize:"12px",lineHeight:"1.6",whiteSpace:"pre-wrap",wordBreak:"break-word",maxWidth:"96%",boxSizing:"border-box"});
         if(role==="user"){bubble.style.background="rgba(240,255,65,.16)";bubble.style.color=C.text;bubble.style.border="1px solid rgba(240,255,65,.45)";bubble.style.borderRadius="8px 8px 3px 8px";}
         else if(role==="ai"){bubble.style.background="var(--fk-bg2)";bubble.style.color=C.text;bubble.style.border="1px solid "+C.border;}
         else {bubble.style.background="transparent";bubble.style.color=C.warn;bubble.style.fontSize="11px";bubble.style.padding="2px";}
-        bubble.textContent=text;
+        if(role==="ai"){ bubble._rawText=text; _fkMd(bubble,text); } else { bubble.textContent=text; }
         var _ia = imgArr ? (Array.isArray(imgArr)?imgArr:[imgArr]) : []; _ia.forEach(function(_b){ var _thumb=mk("img",{width:"64px",height:"64px",objectFit:"cover",borderRadius:"6px",border:"1px solid "+C.border,margin:"0 0 4px auto",cursor:"pointer",flexShrink:"0",display:"block"}); _thumb.src="data:image/png;base64,"+_b; _setT(_thumb,"点击查看大图"); _thumb.onclick=function(){ _chatViewFull(_thumb.src); }; wrap.appendChild(_thumb); });
         wrap.appendChild(bubble);
         if(role==="ai"||role==="user"){ _chatAddActions(wrap,bubble,_ia,role); }
@@ -15819,10 +15863,10 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
         var sEdit='<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L18 10l-4-4L4 16z"/><path d="M14 6l4 4"/></svg>';
         var sUse='<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l4 4L19 6"/></svg>';
         row.append(
-          _chatIconBtn(sCopy,"复制",function(){var t=bubble.textContent||"";if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(t);}else{var ta=document.createElement("textarea");ta.value=t;document.body.appendChild(ta);ta.select();try{document.execCommand("copy");}catch(e){}ta.remove();}}),
-          _chatIconBtn(sQuote,"引用",function(){var t=bubble.textContent||"";_chatSetQuote(t);chatInput.focus();}),
-          _chatIconBtn(sUse,"填入提示词",function(){var t=bubble.textContent||"";_chatApplyToPrompt(t);}),
-          _chatIconBtn(sEdit,"改写",function(){var t=bubble.textContent||"";_chatSend("帮我改写这段提示词，让它更丰富、更好出图：\n\n"+t,null);})
+          _chatIconBtn(sCopy,"复制",function(){var t=bubble._rawText||bubble.textContent||"";if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(t);}else{var ta=document.createElement("textarea");ta.value=t;document.body.appendChild(ta);ta.select();try{document.execCommand("copy");}catch(e){}ta.remove();}}),
+          _chatIconBtn(sQuote,"引用",function(){var t=bubble._rawText||bubble.textContent||"";_chatSetQuote(t);chatInput.focus();}),
+          _chatIconBtn(sUse,"填入提示词",function(){var t=bubble._rawText||bubble.textContent||"";_chatApplyToPrompt(t);}),
+          _chatIconBtn(sEdit,"改写",function(){var t=bubble._rawText||bubble.textContent||"";_chatSend("帮我改写这段提示词，让它更丰富、更好出图：\n\n"+t,null);})
         );
         wrap.appendChild(row);
       }
@@ -15944,7 +15988,7 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
           if(!reply){ try{ thinking.textContent=_T("重试中…"); var _r2=await _chatCall(msgs, _onD, _chatCtrl?_chatCtrl.signal:undefined, {temperature:0.7,repeat_penalty:1.0,num_predict:4096}); reply=_chatCleanReply(((_r2&&_r2.content)||"").trim()); _think=_think||(_r2&&_r2.thinking)||""; }catch(_re){} }
           if(!reply){ reply=_bi("（模型返回空，请点顶部「均衡」档或改用更大的对话模型后重试）","(empty reply; switch to Balanced or a larger chat model, then retry)"); }
           var _sec=Math.round((Date.now()-_t0)/1000);
-          thinking.textContent=reply;
+          thinking._rawText=reply; _fkMd(thinking,reply);
           if(_think && _think.length>40){ _chatAttachThinkingFold(thinking, _think, _sec); }
           sess.history.push(userMsg); sess.history.push({role:"assistant",content:reply,thinking:_think,thinkSec:_sec});
           if(sess.history.length>16) sess.history=sess.history.slice(-16);
