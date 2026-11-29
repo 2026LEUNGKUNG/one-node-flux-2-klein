@@ -16108,13 +16108,16 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
       },{capture:true,passive:false});
 
       // Ctrl/Cmd+C 在聊天面板内复制选中文本：LiteGraph 画布会把 Ctrl+C 当作复制节点拦截
-      chatPanel.addEventListener("keydown", function(e){
+      document.addEventListener("keydown", function(e){
         if(!(e.ctrlKey||e.metaKey)) return;
         if(e.key!=="c"&&e.key!=="C") return;
-        var txt="";
         var ae=document.activeElement;
+        var sel=window.getSelection?window.getSelection():null;
+        var inPanel=(sel&&sel.anchorNode&&chatPanel.contains(sel.anchorNode))||(ae&&chatPanel.contains(ae));
+        if(!inPanel) return;
+        var txt="";
         if(ae&&(ae.tagName==="TEXTAREA"||ae.tagName==="INPUT")&&ae.selectionStart!=null&&ae.selectionEnd!=null&&ae.selectionEnd>ae.selectionStart){ txt=ae.value.slice(ae.selectionStart,ae.selectionEnd); }
-        if(!txt&&window.getSelection){ txt=String(window.getSelection()||""); }
+        if(!txt&&sel){ txt=String(sel); }
         if(!txt) return;
         e.preventDefault(); e.stopPropagation();
         try{ if(navigator.clipboard&&navigator.clipboard.writeText){ navigator.clipboard.writeText(txt); } else { var ta=document.createElement("textarea"); ta.value=txt; document.body.appendChild(ta); ta.select(); document.execCommand("copy"); document.body.removeChild(ta); } }catch(_e){}
