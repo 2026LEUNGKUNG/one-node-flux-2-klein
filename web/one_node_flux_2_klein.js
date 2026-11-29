@@ -15947,13 +15947,13 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
       function _chatAttachThinkingFold(bubble, text, sec){
         try{
           var d=document.createElement("details");
-          d.style.cssText="margin:0 0 4px;font-size:11px;color:"+C.dim+";max-width:92%;";
+          d.style.cssText="margin:0 0 4px;font-size:9px;color:"+C.dim+";max-width:92%;";
           var sm=document.createElement("summary");
           sm.style.cssText="cursor:pointer;user-select:none;padding:2px 0;list-style:none;";
           var base=_bi("已思考 ","Thought for ")+String(sec||0)+_bi(" 秒","s");
           sm.textContent=base+" ›";
           var bd=document.createElement("div");
-          bd.style.cssText="margin-top:4px;padding:6px 8px;background:var(--fk-bg2);border:1px solid "+C.border+";border-radius:6px;color:"+C.muted+";font-size:11px;line-height:1.5;white-space:pre-wrap;word-break:break-word;max-height:170px;overflow:auto;";
+          bd.style.cssText="margin-top:4px;padding:6px 8px;background:var(--fk-bg2);border:1px solid "+C.border+";border-radius:6px;color:"+C.muted+";font-size:9px;line-height:1.5;white-space:pre-wrap;word-break:break-word;max-height:170px;overflow:auto;";
           bd.className="fk-think-body";
           bd.textContent=text;
           d.appendChild(sm); d.appendChild(bd);
