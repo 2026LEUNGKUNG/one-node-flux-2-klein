@@ -2324,7 +2324,7 @@ const helpVer=mk("span",{fontSize:"10px",fontWeight:"600",color:C.muted,marginLe
       helpClose.onmouseenter=()=>helpClose.style.opacity=".7";
       helpClose.onmouseleave=()=>helpClose.style.opacity="1";
       helpClose.onclick=()=>closeOverlayFade(helpOverlay);
-      const helpUpd=mk("button",{background:"transparent",border:"1px solid "+C.border,borderRadius:"6px",padding:"4px 12px",fontSize:"11px",color:C.text,cursor:"pointer",marginRight:"6px",outline:"none",transition:"opacity .15s"});
+      const helpUpd=mk("button",{background:"transparent",border:"1px solid "+C.border,borderRadius:"6px",padding:"4px 12px",fontSize:"11px",color:C.text,cursor:"pointer",marginRight:"6px",marginLeft:"auto",outline:"none",transition:"opacity .15s"});
       tx(helpUpd,"Check update");
       helpUpd.onmouseenter=()=>helpUpd.style.opacity=".7";
       helpUpd.onmouseleave=()=>helpUpd.style.opacity="1";
