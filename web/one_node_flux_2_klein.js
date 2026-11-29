@@ -14149,8 +14149,8 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
           cursor:"pointer",display:"flex",alignItems:"center",gap:"7px",
           transition:"background .1s,color .1s",userSelect:"none",
         });
-        const ico=mk("span",{fontSize:"11px",width:"14px",textAlign:"center",flexShrink:"0",color:C.muted});
-        tx(ico,icon);
+        const ico=mk("span",{minWidth:"16px",height:"16px",padding:"0 3px",boxSizing:"border-box",borderRadius:"50%",border:"1px solid "+C.muted,color:C.muted,display:"inline-flex",alignItems:"center",justifyContent:"center",fontSize:"10px",lineHeight:"1",flexShrink:"0"});
+        S._fkCtxNum=(S._fkCtxNum||0)+1;ico.textContent=String(S._fkCtxNum);
         const lbl=mk("span",{}); tx(lbl,label);
         row.append(ico,lbl);
         row.onmouseenter=()=>{row.style.background="rgba(240,255,65,.10)";row.style.color="var(--fk-lime-text)";ico.style.color="var(--fk-lime-text)";};
@@ -14158,7 +14158,7 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
         row.onclick=()=>{ _galCtxMenu.style.display="none"; onClick(); };
         return row;
       };
-      const _mkGalCtxSec=(label)=>{
+      const _mkGalCtxSec=(label)=>{ S._fkCtxNum=0;
         const h=mk("div",{padding:"6px 12px 3px",fontSize:"8px",fontWeight:"700",
           letterSpacing:".08em",textTransform:"uppercase",color:C.muted,userSelect:"none"});
         tx(h,_fkSecName(label));return h;
@@ -14765,7 +14765,7 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
         scrollbarWidth:"thin",scrollbarColor:`${C.border} transparent`,padding:"3px 0",
       });
       // Section header inside dropdown
-      const _mkDropSection=(label)=>{
+      const _mkDropSection=(label)=>{ S._fkCtxNum=0;
         const h=mk("div",{
           padding:"2px 12px 1px",fontSize:"8px",fontWeight:"700",letterSpacing:".08em",
           textTransform:"uppercase",color:C.muted,userSelect:"none",lineHeight:"1.3",
@@ -14779,8 +14779,8 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
           cursor:"pointer",display:"flex",alignItems:"center",gap:"7px",
           transition:"background .1s,color .1s",userSelect:"none",lineHeight:"1.4",
         });
-        const ico=mk("span",{fontSize:"11px",width:"14px",textAlign:"center",flexShrink:"0",color:C.muted});
-        tx(ico,icon);
+        const ico=mk("span",{minWidth:"16px",height:"16px",padding:"0 3px",boxSizing:"border-box",borderRadius:"50%",border:"1px solid "+C.muted,color:C.muted,display:"inline-flex",alignItems:"center",justifyContent:"center",fontSize:"10px",lineHeight:"1",flexShrink:"0"});
+        S._fkCtxNum=(S._fkCtxNum||0)+1;ico.textContent=String(S._fkCtxNum);
         const lbl=mk("span",{}); tx(lbl,label);
         row.append(ico,lbl);
         row.onmouseenter=()=>{row.style.background="rgba(240,255,65,.10)";row.style.color="var(--fk-lime-text)";ico.style.color="var(--fk-lime-text)";};
