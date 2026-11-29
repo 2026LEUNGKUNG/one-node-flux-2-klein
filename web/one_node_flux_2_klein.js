@@ -1662,8 +1662,8 @@ app.registerExtension({
         styleEl.id="fk-styles";
         styleEl.textContent=`
           
-          :root { --fk-stage:#000000; --fk-panel:#101010; --fk-pop:#18181c; --fk-editor:#1a1a1a; --fk-fs:rgba(28,28,32,.97); --fk-lime:#f0ff41; --fk-lime-text:#f0ff41; --fk-bg0:#080808; --fk-bg1:#101010; --fk-bg2:#1c1c1c; --fk-bg3:#2a2a2a; --fk-border:#4c4c4c; --fk-borderH:#5f5f5f; --fk-text:#ffffff; --fk-muted:#b0b0b0; --fk-dim:#4a4a4a; --fk-warn:#ffc266; --fk-err:#ff8080; --fk-galA:#1a1a2e; --fk-galB:#0f3460; --fk-galC:#533483; --fk-galText:#e0e0ff; --fk-adv-bg:rgba(26,20,60,.55); --fk-adv-border:rgba(100,80,180,.5); --fk-adv-label:rgba(160,140,220,.7); --fk-keycap-bg:#b0b0b0; --fk-keycap-fg:#111; --fk-editbtn-bg:rgba(83,52,131,.15); --fk-editbtn-border:rgba(83,52,131,.4); --fk-editbtn-fg:rgba(180,160,220,.7); --fk-editbtn-on-bg:rgba(180,140,255,.15); --fk-editbtn-on-border:rgba(220,180,255,.8); --fk-editbtn-on-fg:#f0e8ff; }
-          :root.fk-light { --fk-stage:#46484a; --fk-panel:#ffffff; --fk-pop:#f2f2f5; --fk-editor:#c9cdd4; --fk-fs:rgba(238,240,243,.97); --fk-lime:#cdd400; --fk-lime-text:#5c6b00; --fk-bg0:#eef0f3; --fk-bg1:#ffffff; --fk-bg2:#e7e9ee; --fk-bg3:#d7dae1; --fk-border:#c2c6cf; --fk-borderH:#a7acb8; --fk-text:#16161a; --fk-muted:#55585f; --fk-dim:#9aa0aa; --fk-warn:#a85e12; --fk-err:#c0392b; --fk-galA:#dfe7ff; --fk-galB:#cfe0ff; --fk-galC:#e6d6ff; --fk-galText:#20244a; --fk-adv-bg:rgba(120,110,160,.20); --fk-adv-border:rgba(90,70,140,.55); --fk-adv-label:rgba(52,38,108,.95); --fk-keycap-bg:#33363d; --fk-keycap-fg:#ffffff; --fk-editbtn-bg:rgba(90,70,150,.14); --fk-editbtn-border:rgba(90,70,150,.5); --fk-editbtn-fg:rgba(52,38,108,.95); --fk-editbtn-on-bg:#6d3fd4; --fk-editbtn-on-border:#5a2fb8; --fk-editbtn-on-fg:#ffffff; }
+          :root { --fk-stage:#000000; --fk-panel:#101010; --fk-pop:#18181c; --fk-editor:#1a1a1a; --fk-fs:rgba(28,28,32,.97); --fk-lime:#f0ff41; --fk-lime-text:#f0ff41; --fk-bg0:#080808; --fk-bg1:#101010; --fk-bg2:#1c1c1c; --fk-bg3:#2a2a2a; --fk-border:#4c4c4c; --fk-borderH:#5f5f5f; --fk-text:#ffffff; --fk-muted:#b0b0b0; --fk-dim:#8a8a8a; --fk-warn:#ffc266; --fk-err:#ff8080; --fk-galA:#1a1a2e; --fk-galB:#0f3460; --fk-galC:#533483; --fk-galText:#e0e0ff; --fk-adv-bg:rgba(26,20,60,.55); --fk-adv-border:rgba(100,80,180,.5); --fk-adv-label:rgba(160,140,220,.7); --fk-keycap-bg:#b0b0b0; --fk-keycap-fg:#111; --fk-editbtn-bg:rgba(83,52,131,.15); --fk-editbtn-border:rgba(83,52,131,.4); --fk-editbtn-fg:rgba(180,160,220,.7); --fk-editbtn-on-bg:rgba(180,140,255,.15); --fk-editbtn-on-border:rgba(220,180,255,.8); --fk-editbtn-on-fg:#f0e8ff; }
+          :root.fk-light { --fk-stage:#46484a; --fk-panel:#ffffff; --fk-pop:#f2f2f5; --fk-editor:#c9cdd4; --fk-fs:rgba(238,240,243,.97); --fk-lime:#cdd400; --fk-lime-text:#5c6b00; --fk-bg0:#eef0f3; --fk-bg1:#ffffff; --fk-bg2:#e7e9ee; --fk-bg3:#d7dae1; --fk-border:#c2c6cf; --fk-borderH:#a7acb8; --fk-text:#16161a; --fk-muted:#55585f; --fk-dim:#6b7078; --fk-warn:#a85e12; --fk-err:#c0392b; --fk-galA:#dfe7ff; --fk-galB:#cfe0ff; --fk-galC:#e6d6ff; --fk-galText:#20244a; --fk-adv-bg:rgba(120,110,160,.20); --fk-adv-border:rgba(90,70,140,.55); --fk-adv-label:rgba(52,38,108,.95); --fk-keycap-bg:#33363d; --fk-keycap-fg:#ffffff; --fk-editbtn-bg:rgba(90,70,150,.14); --fk-editbtn-border:rgba(90,70,150,.5); --fk-editbtn-fg:rgba(52,38,108,.95); --fk-editbtn-on-bg:#6d3fd4; --fk-editbtn-on-border:#5a2fb8; --fk-editbtn-on-fg:#ffffff; }
           :root.fk-light .fk-left-panel::-webkit-scrollbar-thumb { background:rgba(0,0,0,.28); }
           :root.fk-light .fk-left-panel { scrollbar-color:rgba(0,0,0,.28) transparent; }
 @keyframes fk-gradient {
@@ -1690,6 +1690,9 @@ app.registerExtension({
             100%{ transform: scale(1); }
           }
           .fk-heart-anim { animation: fk-heart-shake .6s ease; }
+ @media (prefers-reduced-motion: reduce) {
+  .fk-heart-anim, .fk-manage-flash { animation: none !important; }
+ }
           @keyframes fk-manage-flash {
             0%   { background: linear-gradient(135deg,rgba(26,20,60,0) 0%,rgba(15,52,96,0) 50%,rgba(83,52,131,0) 100%); }
             25%  { background: linear-gradient(135deg,rgba(26,20,60,.7) 0%,rgba(15,52,96,.5) 50%,rgba(83,52,131,.6) 100%); }
@@ -2156,7 +2159,7 @@ const helpVer=mk("span",{fontSize:"10px",fontWeight:"600",color:C.muted,marginLe
         tx(lbl,label);
         const cw=mk("div",{display:"flex",gap:"4px",flexWrap:"wrap",flex:"1",alignItems:"center"});
         links.forEach((l,i)=>{ if(i>0) cw.appendChild(_mkOrSep()); cw.appendChild(_mkModelLink(l.name,l.url)); });
-        const dest=mk("span",{fontSize:"9px",color:"#888",fontFamily:"monospace",whiteSpace:"nowrap",fontWeight:"600"});
+        const dest=mk("span",{fontSize:"9px",color:C.muted,fontFamily:"monospace",whiteSpace:"nowrap",fontWeight:"600"});
         tx(dest,"→ "+path);
         row.append(lbl,cw,dest);
         wrap.appendChild(row);
@@ -4241,10 +4244,10 @@ const _paintSubSeg=_mkSubModeSeg("Mode",[{v:"sketch",t:"Sketch"},{v:"outpaint",t
         position:"absolute",inset:"0",display:"flex",flexDirection:"column",
         alignItems:"center",justifyContent:"center",gap:"12px",pointerEvents:"none",
       });
-      const _skPh1=mk("div",{fontSize:"13px",fontWeight:"700",color:"rgba(255,255,255,.35)",
+      const _skPh1=mk("div",{fontSize:"13px",fontWeight:"700",color:C.muted,
         letterSpacing:".02em",textAlign:"center"});
       tx(_skPh1,"Set your canvas size above and click Apply");
-      const _skPh2=mk("div",{fontSize:"10px",color:"rgba(255,255,255,.18)",textAlign:"center"});
+      const _skPh2=mk("div",{fontSize:"10px",color:C.dim,textAlign:"center"});
       tx(_skPh2,"Enter width × height, then press Apply to create your drawing canvas");
       _sketchPlaceholder.append(_skPh1,_skPh2);
       _sketchViewport.appendChild(_sketchPlaceholder);
@@ -4644,7 +4647,7 @@ const _paintSubSeg=_mkSubModeSeg("Mode",[{v:"sketch",t:"Sketch"},{v:"outpaint",t
           // ── Grip handle — drag starts only from here ──
           const gripBtn=mk("div",{
             cursor:"grab",padding:"2px 4px 2px 2px",fontSize:"10px",
-            color:"#555",flexShrink:"0",lineHeight:"1",userSelect:"none",
+            color:C.dim,flexShrink:"0",lineHeight:"1",userSelect:"none",
           });
           tx(gripBtn,"⠿");_setT(gripBtn,"Drag to reorder");
           gripBtn.draggable=true;
@@ -4709,7 +4712,7 @@ const _paintSubSeg=_mkSubModeSeg("Mode",[{v:"sketch",t:"Sketch"},{v:"outpaint",t
           };
           const renameBtn=mk("button",{
             background:"none",border:"none",cursor:"pointer",padding:"0 2px",
-            fontSize:"9px",color:"#444",outline:"none",flexShrink:"0",transition:"color .12s",lineHeight:"1",
+            fontSize:"9px",color:C.dim,outline:"none",flexShrink:"0",transition:"color .12s",lineHeight:"1",
           });
           tx(renameBtn,"✎");_setT(renameBtn,"Rename layer");
           renameBtn.onmouseenter=()=>renameBtn.style.color="var(--fk-lime-text)";
@@ -4718,7 +4721,7 @@ const _paintSubSeg=_mkSubModeSeg("Mode",[{v:"sketch",t:"Sketch"},{v:"outpaint",t
           // Delete button
           const delBtn=mk("button",{
             background:"none",border:"none",cursor:"pointer",padding:"0",
-            fontSize:"10px",color:"#555",outline:"none",flexShrink:"0",transition:"color .12s",
+            fontSize:"10px",color:C.dim,outline:"none",flexShrink:"0",transition:"color .12s",
           });
           tx(delBtn,"✕");
           delBtn.onmouseenter=()=>delBtn.style.color="#e05555";
@@ -4735,7 +4738,7 @@ const _paintSubSeg=_mkSubModeSeg("Mode",[{v:"sketch",t:"Sketch"},{v:"outpaint",t
           // Duplicate button (always shown on hover)
           const dupRowBtn=mk("button",{
             background:"none",border:"none",cursor:"pointer",padding:"0 2px",
-            fontSize:"10px",color:"#444",outline:"none",flexShrink:"0",transition:"color .12s",lineHeight:"1",
+            fontSize:"10px",color:C.dim,outline:"none",flexShrink:"0",transition:"color .12s",lineHeight:"1",
             display:"none",
           });
           tx(dupRowBtn,"⧉");_setT(dupRowBtn,"Duplicate layer");
@@ -15963,13 +15966,13 @@ pad.append(topBar,mainRow);
       },true);
       const _creditEl=mk("div",{
         position:"absolute",bottom:"1px",left:"12px",right:"12px",
-        fontSize:"8px",color:"#555",pointerEvents:"none",
+        fontSize:"8px",color:C.dim,pointerEvents:"none",
         letterSpacing:".04em",userSelect:"none",zIndex:"1",
         display:"flex",alignItems:"center",justifyContent:"space-between",
       });
-      const _shortcutsEl=mk("span",{color:"#444",letterSpacing:".03em"});
+      const _shortcutsEl=mk("span",{color:C.dim,letterSpacing:".03em"});
       tx(_shortcutsEl,_T("D Presets  G Gallery  Space Generate  F Fullscreen"));
-      const _creditTxt=mk("div",{fontSize:"8px",color:"#555",letterSpacing:".04em",whiteSpace:"nowrap"});
+      const _creditTxt=mk("div",{fontSize:"8px",color:C.dim,letterSpacing:".04em",whiteSpace:"nowrap"});
       tx(_creditTxt,"fork by LEUNGKUNG · 原作 yanokusnir");
       _creditEl.style.justifyContent="";
       _creditEl.innerHTML="";
