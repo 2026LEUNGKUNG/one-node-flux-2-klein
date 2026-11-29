@@ -16066,14 +16066,27 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
         g.innerHTML=""; g.style.display="block";
         var box=mk("div",{width:"100%",boxSizing:"border-box",marginTop:"2px",marginBottom:"6px",padding:"8px 10px",borderRadius:"9px",background:"var(--fk-bg2)",border:"1px solid "+C.border,fontSize:"9px",lineHeight:"1.6",color:C.text});
         var head=mk("div",{fontWeight:"700",color:"var(--fk-lime-text)",marginBottom:"4px"});tx(head, kind==="offline"?_bi("本地 Ollama 未运行","Local Ollama not running"):kind==="nopull"?_bi("本地缺少视觉模型","No local vision model"):_bi("本地模型检测失败","Local model detection failed"));
-        var body=mk("div",{color:C.muted});tx(body, kind==="offline"?_bi("本机没有检测到 Ollama 服务（127.0.0.1:11434）。到 ollama.com 下载安装 Ollama 后重试，或改用云端模型。","Ollama is not running on this machine (127.0.0.1:11434). Install it from ollama.com and retry, or switch to a cloud model."):kind==="nopull"?_bi("Ollama 已运行，但还没有视觉模型。在终端运行：ollama pull qwen3-vl:8b-thinking 拉取后即可重试，或改用云端模型。","Ollama is running but has no vision model. In a terminal run: ollama pull qwen3-vl:8b-thinking, then retry, or switch to a cloud model."):_bi("检测本地模型时出错。请确认 Ollama 已启动，或改用云端模型。","Error detecting local models. Make sure Ollama is running, or switch to a cloud model."));
+        var body=mk("div",{color:C.muted});tx(body, kind==="offline"?_bi("本机没有检测到 Ollama 服务（127.0.0.1:11434）。下载并安装 Ollama 后点「重试本地」，或改用云端模型。","Ollama is not running on this machine (127.0.0.1:11434). Download and install Ollama, then tap Retry, or switch to a cloud model."):kind==="nopull"?_bi("Ollama 已运行，但还没有视觉模型。复制下面命令在终端运行，拉取完成后点「重试本地」，或改用云端模型。","Ollama is running but has no vision model. Copy the command below and run it in a terminal, then tap Retry, or switch to a cloud model."):_bi("检测本地模型时出错。确认 Ollama 已启动后点「重试本地」，或改用云端模型。","Error detecting local models. Make sure Ollama is running and tap Retry, or switch to a cloud model."));
+        box.append(head,body);
+        if(kind==="offline"||kind==="error"){
+          var dl=mk("a",{display:"inline-block",marginTop:"5px",color:"var(--fk-lime-text)",fontWeight:"700",textDecoration:"underline",cursor:"pointer",fontSize:"9px"});dl.href="https://ollama.com/download";dl.target="_blank";dl.rel="noopener";tx(dl,_bi("下载 Ollama ↗","Download Ollama ↗"));
+          box.appendChild(dl);
+        }
+        if(kind==="nopull"){
+          var cmd=mk("div",{display:"flex",alignItems:"center",gap:"6px",marginTop:"6px",padding:"6px 8px",borderRadius:"7px",background:"var(--fk-bg3)",border:"1px solid "+C.border,cursor:"pointer",boxSizing:"border-box"});
+          var code=mk("code",{flex:"1",fontSize:"9px",color:C.text,wordBreak:"break-all",fontFamily:"monospace"});code.textContent="ollama pull qwen3-vl:8b-thinking";
+          var cpy=mk("span",{flexShrink:"0",fontSize:"9px",fontWeight:"700",color:"var(--fk-lime-text)"});tx(cpy,_bi("点击复制","Copy"));
+          cmd.append(code,cpy);
+          cmd.onclick=async function(){ var ok=false; try{ await navigator.clipboard.writeText("ollama pull qwen3-vl:8b-thinking"); ok=true; }catch(e){ try{ var ta=document.createElement("textarea"); ta.value="ollama pull qwen3-vl:8b-thinking"; document.body.appendChild(ta); ta.select(); ok=document.execCommand("copy"); document.body.removeChild(ta); }catch(e2){} } if(ok){ tx(cpy,_bi("已复制","Copied")); setTimeout(function(){ tx(cpy,_bi("点击复制","Copy")); },1500); } else { _fkCopyToast(_bi("复制失败","Copy failed")); } };
+          box.appendChild(cmd);
+        }
         var row=mk("div",{display:"flex",gap:"6px",marginTop:"7px"});
         var bRetry=mk("button",{flex:"1",padding:"6px 8px",borderRadius:"7px",cursor:"pointer",fontSize:"9px",fontWeight:"700",border:"1px solid var(--fk-lime)",background:"rgba(240,255,65,.12)",color:C.text});tx(bRetry,_bi("重试本地","Retry local"));
         bRetry.onclick=function(){ _chatReady=false; _chatLocalGuide(null); _chatEnsureModel(); };
         var bCloud=mk("button",{flex:"1",padding:"6px 8px",borderRadius:"7px",cursor:"pointer",fontSize:"9px",fontWeight:"700",border:"none",background:"var(--fk-lime)",color:"#111"});tx(bCloud,_bi("改用云端","Use cloud"));
         bCloud.onclick=function(){ _chatBackend="cloud"; _chatCloudSettings(); };
         row.append(bRetry,bCloud);
-        box.append(head,body,row);
+        box.appendChild(row);
         g.appendChild(box);
       }
       chatModelSel.onchange=function(){ var v=chatModelSel.value; if(!v) return; if(v==="__cloud__"){ _chatBackend="cloud"; _chatReady=false; fetch("/flux_klein/chat_cloud",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({chat_cloud_enabled:true})}).catch(function(){}); _chatCloud.enabled=true; _chatEnsureModel(); } else { _chatBackend="local"; _chatModel=v; _chatReady=false; fetch("/flux_klein/chat_cloud",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({chat_cloud_enabled:false})}).catch(function(){}); _chatCloud.enabled=false; _chatEnsureModel(); } };
