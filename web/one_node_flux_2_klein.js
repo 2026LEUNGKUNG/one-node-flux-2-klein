@@ -14273,7 +14273,19 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
         }catch(e){ console.warn("[FK] fav import:",e); tx(galImportFavBtn,_T("Import favorites")); }
         finally{ galImportFavBtn.disabled=false; setTimeout(()=>{ if(!galImportFavBtn.disabled) tx(galImportFavBtn,_T("Import favorites")); },1200); }
       };
-      galHdrRight.append(galSelBtn,galFavBtn,galExportFavBtn,galImportFavBtn,galRefreshBtn,galDelAllBtn,galClose);
+      const galFavMenu=mk("div",{position:"fixed",zIndex:"999999",display:"none",flexDirection:"column",alignItems:"stretch",gap:"4px",background:"var(--fk-pop)",border:"1px solid "+C.borderH,borderRadius:"8px",padding:"6px",boxShadow:"0 6px 24px rgba(0,0,0,.6)"});
+      const galFavMenuBtn=mk("button",{background:"transparent",border:"1px solid "+C.border,borderRadius:"6px",padding:"4px 10px",fontSize:"11px",color:C.muted,cursor:"pointer",outline:"none",transition:"border-color .15s,color .15s"});
+      tx(galFavMenuBtn,_fkLang==="zh"?"\u5bfc\u5165/\u5bfc\u51fa \u25be":"Import/Export \u25be");
+      galFavMenuBtn.onmouseenter=()=>{galFavMenuBtn.style.borderColor=LIME;galFavMenuBtn.style.color="var(--fk-lime-text)";};
+      galFavMenuBtn.onmouseleave=()=>{if(galFavMenu.style.display==="none"){galFavMenuBtn.style.borderColor=C.border;galFavMenuBtn.style.color=C.muted;}};
+      const _galFavMenuClose=()=>{ galFavMenu.style.display="none"; document.removeEventListener("mousedown",_galFavMenuOff,true); };
+      const _galFavMenuOff=(e)=>{ if(!galFavMenu.contains(e.target)&&!galFavMenuBtn.contains(e.target)) _galFavMenuClose(); };
+      galFavMenuBtn.onclick=(e)=>{ e.stopPropagation(); if(galFavMenu.style.display==="flex"){ _galFavMenuClose(); return; } const _r=galFavMenuBtn.getBoundingClientRect(); galFavMenu.style.left=Math.max(6,_r.left)+"px"; galFavMenu.style.top=(_r.bottom+6)+"px"; galFavMenu.style.display="flex"; setTimeout(()=>document.addEventListener("mousedown",_galFavMenuOff,true),0); };
+      galFavMenu.appendChild(galExportFavBtn);
+      galFavMenu.appendChild(galImportFavBtn);
+      document.body.appendChild(galFavMenu);
+      if(typeof MutationObserver!=="undefined"){ new MutationObserver(function(){ if(galleryOverlay.style.display==="none") _galFavMenuClose(); }).observe(galleryOverlay,{attributes:true,attributeFilter:["style"]}); }
+      galHdrRight.append(galSelBtn,galFavBtn,galFavMenuBtn,galRefreshBtn,galDelAllBtn,galClose);
       galHdr.append(galTitle,galHdrRight);
       // Grid + scroll area
       const galScroll=mk("div",{flex:"1",overflowY:"auto",scrollbarWidth:"thin",
