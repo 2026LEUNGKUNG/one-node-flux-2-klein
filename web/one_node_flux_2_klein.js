@@ -4438,7 +4438,7 @@ const _paintSubSeg=_mkSubModeSeg("Mode",[{v:"sketch",t:"Sketch"},{v:"outpaint",t
       const _skRemoveBgBtn=mk("div"); // dummy — kept for _sketchRebuildLayerUI ref
       const _skRemoveBgRun=async()=>{
         const model=S.bgRemovalModel;
-        if(!model){ alert("Select a BiRefNet model in Settings first."); return; }
+        if(!model){ await fkAlert("Select a BiRefNet model in Settings first."); return; }
         const layer=_sketchLayers[_sketchActiveLayer];
         if(!layer||layer._layerType!=="image"){ return; }
         // Show loading state on header button
@@ -4519,7 +4519,7 @@ const _paintSubSeg=_mkSubModeSeg("Mode",[{v:"sketch",t:"Sketch"},{v:"outpaint",t
           _sketchDrawChecker(_sketchCanvasW,_sketchCanvasH);
         }catch(err){
           console.warn("[FluxKlein] remove bg:",err);
-          alert("Remove BG failed: "+fmtErr(err));
+          await fkAlert("Remove BG failed: "+fmtErr(err));
         }finally{
           _skRmbgHdrBtn.disabled=false;
           tx(_skRmbgHdrBtn,"Remove BG");
@@ -10902,7 +10902,7 @@ width:"34px",background:C.bg2,border:`1px solid ${C.border}`,borderRadius:"4px",
         newB.onmouseleave=()=>newB.style.background="transparent";
         newB.onclick=async()=>{
           menu.remove();
-          const nm=prompt(_fkLang==="zh"?"新分类名称：":"New category name:");
+          const nm=await fkPrompt(_fkLang==="zh"?"新分类名称：":"New category name:");
           if(!nm||!nm.trim()) return;
           const nc={cat:nm.trim(),items:[]};
           def.categories.push(nc);
