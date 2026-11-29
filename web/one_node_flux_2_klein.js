@@ -205,7 +205,7 @@ const _ZH = {
   "Required!":"必填！","Optional — guides the fill":"可选 — 引导填充","Paint mask over image":"在图上涂遮罩","✏ Sketch":"✏ 草图","Sketch":"草图","Outpaint":"扩图","Draw on a blank canvas":"在空白画布上绘制草图","◈ Inpaint / Outpaint":"◈ 局部重绘 / 扩图","◈ Inpaint":"◈ 局部重绘","◈ Full Inpaint":"◈ 整图重绘","Repaint the whole image":"整图重绘（点击后自动铺满遮罩，无需绘制）","⤢ Outpaint":"⤢ 扩图","Expand image beyond edges":"向四周扩展画面","Image slot is empty — add an image first":"图片槽为空，需添加图片","Clear all layers":"一键清除全部层（可撤销）","Draw":"绘制","Tools":"工具","Brush":"画笔","Eraser":"橡皮","Circle":"圆形","Rect":"矩形","Transform":"变换","Color":"颜色","Shapes":"形状","Stroke":"描边","Fill":"填充","Hardness":"硬度","Rotate":"旋转","Undo":"撤销","↩ Undo":"↩ 撤销","Clear":"清除","Reset Mask":"重置遮罩","Clear Mask":"清除遮罩", "Invert Mask":"反相蒙版","Inpaint":"局部重绘","Outpaint":"扩图","Top":"上","Right":"右","Bottom":"下","Left":"左","Auto":"自动",
   "Using size from Image.":"使用图片的尺寸。","Using size from Input image.":"使用输入图的尺寸。","Using size from Target image.":"使用目标图的尺寸。",
   "Scale by longer side":"按长边缩放","Downscale reference images to":"参考图降采样到","Pre-resize source":"预缩源图",
-  "Keep":"保留","Snap":"吸附","Seam feather":"接缝羽化","Mask grow":"蒙版扩展","Color match":"颜色回正","Keep subject":"\u4fdd\u7559\u4e3b\u4f53","New background":"\u65b0\u80cc\u666f\u8272","Repaint sharpen":"重绘锐化","USM-sharpen the repainted area to remove flux softness. Works at any strength. 0 = off. Drag or type (0.01 steps).":"对重绘区域做 USM 锐化，消除 flux 留下的软边；任意强度都生效，0=关闭。可拖动或直接输入（精确到 0.01）。","Change strength":"改动强度","Hard":"硬度","Strength":"重绘强度","Select":"多选","Cut":"剪切","Paste":"粘贴","Import: reset":"恢复默认提示词","Selected":"已选","Select all":"全选","Deselect all":"取消全选","Copy prompt":"复制提示词","Prompt copied":"提示词已复制","Delete selected":"删除所选","Delete all":"全删","Deleting…":"删除中…","Download selected":"下载所选","Exit select":"退出多选","Edit nav":"编辑导航","Edit toolbar":"编辑工具栏","Exit toolbar edit":"退出工具栏编辑","Exit nav edit":"退出导航编辑","Restore hidden":"恢复隐藏","Restore":"恢复","All":"全部","Double-click: rename / drag: reorder / right-click: hide":"双击重命名 / 拖动排序 / 右键隐藏",
+  "Keep":"保留","Snap":"吸附","Seam feather":"接缝羽化","Mask grow":"蒙版扩展","Color match":"颜色回正","Keep subject":"\u4fdd\u7559\u4e3b\u4f53","New background":"\u65b0\u80cc\u666f\u8272","Repaint sharpen":"重绘锐化","USM-sharpen the repainted area to remove flux softness. Works at any strength. 0 = off. Drag or type (0.01 steps).":"对重绘区域做 USM 锐化，消除 flux 留下的软边；任意强度都生效，0=关闭。可拖动或直接输入（精确到 0.01）。","Change strength":"改动强度","Hard":"硬度","Strength":"重绘强度","Select":"多选","Cut":"剪切","Paste":"粘贴","Import: reset":"恢复默认提示词","Selected":"已选","Select all":"全选","Deselect all":"取消全选","Copy prompt":"复制提示词","Prompt copied":"提示词已复制","Delete selected":"删除所选","Favorite selected":"收藏所选","Favoriting…":"收藏中…","✓ Favorited":"✓ 已收藏","Delete all":"全删","Deleting…":"删除中…","Download selected":"下载所选","Exit select":"退出多选","Edit nav":"编辑导航","Edit toolbar":"编辑工具栏","Exit toolbar edit":"退出工具栏编辑","Exit nav edit":"退出导航编辑","Restore hidden":"恢复隐藏","Restore":"恢复","All":"全部","Double-click: rename / drag: reorder / right-click: hide":"双击重命名 / 拖动排序 / 右键隐藏",
   // 画廊 / 灯箱
   "Favorites":"收藏","Export favorites":"导出收藏","Import favorites":"导入收藏","Exporting…":"导出中…","Importing…":"导入中…","✓ Exported":"✓ 已导出","✓ Imported":"✓ 已导入","No favorites to export":"没有可导出的收藏","Import favorites (replace)?":"导入收藏会替换当前收藏列表(图片会合并写入)，确定继续？","Set as output":"设为输出","Use as input":"作为输入","Use as…":"用作…","Save":"保存","Saved ✓":"已保存 ✓",
   "No images found.":"未找到图片。","Generated image will appear here":"生成的图片将显示在此处","Copy":"复制","✓ Copied":"✓ 已复制",
@@ -14152,15 +14152,19 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
       tx(_galSelDlBtn,"Download selected");
       const _galSelDelBtn=mk("button",{background:"rgba(160,25,25,.75)",border:"1px solid rgba(255,80,80,.3)",borderRadius:"5px",padding:"3px 10px",fontSize:"10px",fontWeight:"700",color:"rgba(255,200,200,.95)",cursor:"pointer",outline:"none",whiteSpace:"nowrap"});
       tx(_galSelDelBtn,"Delete selected");
+      const _galSelFavBtn=mk("button",{background:"rgba(200,60,120,.75)",border:"1px solid rgba(255,120,170,.35)",borderRadius:"5px",padding:"3px 10px",fontSize:"10px",fontWeight:"700",color:"rgba(255,220,235,.95)",cursor:"pointer",outline:"none",whiteSpace:"nowrap"});
+      tx(_galSelFavBtn,"Favorite selected");
       const _galSelExitBtn=mk("button",{background:"transparent",border:"1px solid "+C.border,borderRadius:"5px",padding:"3px 9px",fontSize:"10px",color:C.muted,cursor:"pointer",outline:"none",whiteSpace:"nowrap",marginLeft:"auto"});
       tx(_galSelExitBtn,"Exit select");
-      _galSelBar.append(_galSelCount,_galSelAllBtn,_galSelDlBtn,_galSelDelBtn,_galSelExitBtn);
+      _galSelBar.append(_galSelCount,_galSelAllBtn,_galSelDlBtn,_galSelDelBtn,_galSelFavBtn,_galSelExitBtn);
       const _galSelRefreshCount=()=>{
         tx(_galSelCount,_T("Selected")+": "+_galSel.size);
         _galSelDlBtn.style.opacity=_galSel.size?"1":".4";
         _galSelDelBtn.style.opacity=_galSel.size?"1":".4";
         _galSelDlBtn.style.pointerEvents=_galSel.size?"auto":"none";
         _galSelDelBtn.style.pointerEvents=_galSel.size?"auto":"none";
+        _galSelFavBtn.style.opacity=_galSel.size?"1":".4";
+        _galSelFavBtn.style.pointerEvents=_galSel.size?"auto":"none";
         const _cells=galGrid.querySelectorAll("[data-filename]");
         const _allOn=_cells.length>0 && [..._cells].every(c=>_galSel.has(c.dataset.filename));
         tx(_galSelAllBtn,_allOn?_T("Deselect all"):_T("Select all"));
@@ -14211,6 +14215,18 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
             _galSelRefreshCount();
           })
           .finally(()=>{ _galSelDelBtn.disabled=false; tx(_galSelDelBtn,_T("Delete selected")); });
+      };
+      _galSelFavBtn.onclick=async()=>{
+        const items=_galImages.filter(v=>_galSel.has(v.filename));
+        if(!items.length) return;
+        _galSelFavBtn.disabled=true; tx(_galSelFavBtn,_T("Favoriting…"));
+        try{
+          await Promise.all(items.map(v=>api.fetchApi("/flux_klein/update_meta",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({filename:v.filename,subfolder:v.subfolder||"",patch:{favorite:true}})}).then(r=>r.json()).catch(()=>({ok:false}))));
+          items.forEach(v=>{ const c=_galMetas[v.filename]||{}; c.favorite=true; _galMetas[v.filename]=c; });
+          galGrid.querySelectorAll("[data-filename]").forEach(cell=>{ if(_galSel.has(cell.dataset.filename)){ const ico=cell.querySelector("._favico"); if(ico) ico.style.opacity="1"; } });
+          tx(_galSelFavBtn,_T("✓ Favorited"));
+        }catch(e){ console.warn("[FK] fav selected:",e); tx(_galSelFavBtn,_T("Favorite selected")); }
+        finally{ _galSelFavBtn.disabled=false; setTimeout(()=>{ if(!_galSelFavBtn.disabled) tx(_galSelFavBtn,_T("Favorite selected")); },1200); }
       };
       galDelAllBtn.onclick=async()=>{
         if(galDelAllBtn.disabled) return;
@@ -14274,18 +14290,14 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
         finally{ galImportFavBtn.disabled=false; setTimeout(()=>{ if(!galImportFavBtn.disabled) tx(galImportFavBtn,_T("Import favorites")); },1200); }
       };
       const galFavMenu=mk("div",{position:"fixed",zIndex:"999999",display:"none",flexDirection:"column",alignItems:"stretch",gap:"4px",background:"var(--fk-pop)",border:"1px solid "+C.borderH,borderRadius:"8px",padding:"6px",boxShadow:"0 6px 24px rgba(0,0,0,.6)"});
-      const galFavMenuBtn=mk("button",{background:"transparent",border:"1px solid "+C.border,borderRadius:"6px",padding:"4px 10px",fontSize:"11px",color:C.muted,cursor:"pointer",outline:"none",transition:"border-color .15s,color .15s"});
-      tx(galFavMenuBtn,_fkLang==="zh"?"\u5bfc\u5165/\u5bfc\u51fa \u25be":"Import/Export \u25be");
-      galFavMenuBtn.onmouseenter=()=>{galFavMenuBtn.style.borderColor=LIME;galFavMenuBtn.style.color="var(--fk-lime-text)";};
-      galFavMenuBtn.onmouseleave=()=>{if(galFavMenu.style.display==="none"){galFavMenuBtn.style.borderColor=C.border;galFavMenuBtn.style.color=C.muted;}};
       const _galFavMenuClose=()=>{ galFavMenu.style.display="none"; document.removeEventListener("mousedown",_galFavMenuOff,true); };
-      const _galFavMenuOff=(e)=>{ if(!galFavMenu.contains(e.target)&&!galFavMenuBtn.contains(e.target)) _galFavMenuClose(); };
-      galFavMenuBtn.onclick=(e)=>{ e.stopPropagation(); if(galFavMenu.style.display==="flex"){ _galFavMenuClose(); return; } const _r=galFavMenuBtn.getBoundingClientRect(); galFavMenu.style.left=Math.max(6,_r.left)+"px"; galFavMenu.style.top=(_r.bottom+6)+"px"; galFavMenu.style.display="flex"; setTimeout(()=>document.addEventListener("mousedown",_galFavMenuOff,true),0); };
+      const _galFavMenuOff=(e)=>{ if(!galFavMenu.contains(e.target)&&!galFavBtn.contains(e.target)) _galFavMenuClose(); };
+      galFavBtn.oncontextmenu=(e)=>{ e.preventDefault(); e.stopPropagation(); if(galFavMenu.style.display==="flex"){ _galFavMenuClose(); return; } const _r=galFavBtn.getBoundingClientRect(); galFavMenu.style.left=Math.max(6,_r.left)+"px"; galFavMenu.style.top=(_r.bottom+6)+"px"; galFavMenu.style.display="flex"; setTimeout(()=>document.addEventListener("mousedown",_galFavMenuOff,true),0); };
       galFavMenu.appendChild(galExportFavBtn);
       galFavMenu.appendChild(galImportFavBtn);
       document.body.appendChild(galFavMenu);
       if(typeof MutationObserver!=="undefined"){ new MutationObserver(function(){ if(galleryOverlay.style.display==="none") _galFavMenuClose(); }).observe(galleryOverlay,{attributes:true,attributeFilter:["style"]}); }
-      galHdrRight.append(galSelBtn,galFavBtn,galFavMenuBtn,galRefreshBtn,galDelAllBtn,galClose);
+      galHdrRight.append(galSelBtn,galFavBtn,galRefreshBtn,galDelAllBtn,galClose);
       galHdr.append(galTitle,galHdrRight);
       // Grid + scroll area
       const galScroll=mk("div",{flex:"1",overflowY:"auto",scrollbarWidth:"thin",
