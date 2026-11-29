@@ -2,7 +2,7 @@ import { app } from "../../scripts/app.js";
 import { api } from "../../scripts/api.js";
 // Build banner — check F12 console to confirm which version the browser loaded.
 const FK_NAME = "FluxKlein";
-const FK_VERSION = "1.3.0";
+const FK_VERSION = "1.4.0";
 const FK_BUILD = FK_NAME + " v" + FK_VERSION;
 try{console.log("[FK build] "+FK_BUILD);}catch(e){}
 console.log('[FK] '+FK_BUILD);
@@ -10074,6 +10074,7 @@ width:"34px",background:C.bg2,border:`1px solid ${C.border}`,borderRadius:"4px",
         const out=[];
         let _mig=false;
         _order.forEach(id=>{ if(_groups[id] && !_hid.has(id)){ if(["faceswap","scene","style","pose"].indexOf(id)>=0&&!_mig){ _mig=true; out.push(()=>_sec("迁移")); } _groups[id]().forEach(f=>out.push(f)); } });
+        ["cutout"].forEach(id=>{ if(_order.indexOf(id)<0 && _groups[id] && !_hid.has(id)){ _groups[id]().forEach(f=>out.push(f)); } });
         return out;
       };
       const _puRebuild=()=>{ previewUseDrop.innerHTML=""; const arr=_PU_FULL(); arr.forEach((f,i)=>{ previewUseDrop.appendChild(f()); if(i===0) previewUseDrop.appendChild(_mkPUDivider()); }); };
@@ -14206,43 +14207,36 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
         tx(h,_fkSecName(label));return h;
       };
       const _mkGalCtxDiv=()=>mk("div",{height:"1px",background:C.border,margin:"2px 0"});
-      _galCtxMenu.append(
-        _mkGalCtxSec("Multi-Edit"),
-        _mkGalCtxItem("Image 1","①",()=>{ if(_galCtxImg)_loadIntoSlot(_galCtxImg,1); }),
-        _mkGalCtxItem("Image 2","②",()=>{ if(_galCtxImg)_loadIntoSlot(_galCtxImg,2); }),
-        _mkGalCtxItem("Reference","⊕",()=>{ if(_galCtxImg)_loadIntoSlot(_galCtxImg,3); }),
-        _mkGalCtxDiv(),
-        _mkGalCtxSec("Single-Edit"),
-        _mkGalCtxItem("Paint slot","✏",()=>{ if(_galCtxImg)_loadIntoPaintSlot(_galCtxImg); }),
-        _mkGalCtxDiv(),
-        _mkGalCtxSec("Retouch"),
-        _mkGalCtxItem("Product slot","◆",()=>{ if(_galCtxImg)_loadIntoProductSlot(_galCtxImg); }),
-        _mkGalCtxSec("Transfer"),
-        _mkGalCtxSec("Faceswap"),
-        _mkGalCtxItem("Target","◎",()=>{ if(_galCtxImg)_loadIntoFsSlot(_galCtxImg,"target"); }),
-        _mkGalCtxItem("Source","◈",()=>{ if(_galCtxImg)_loadIntoFsSlot(_galCtxImg,"source"); }),
-        _mkGalCtxDiv(),
-        _mkGalCtxSec("Scene"),
-        _mkGalCtxItem("Scene","◇",()=>{ if(_galCtxImg)_loadIntoSceneSlot(_galCtxImg,"scene"); }),
-        _mkGalCtxItem("Person","○",()=>{ if(_galCtxImg)_loadIntoSceneSlot(_galCtxImg,"person"); }),
-        _mkGalCtxDiv(),
-        _mkGalCtxSec("Style"),
-        _mkGalCtxItem("Content","◇",()=>{ if(_galCtxImg)_loadIntoStyleSlot(_galCtxImg,"content"); }),
-        _mkGalCtxItem("Style","○",()=>{ if(_galCtxImg)_loadIntoStyleSlot(_galCtxImg,"style"); }),
-        _mkGalCtxDiv(),
-        _mkGalCtxSec("Pose"),
-        _mkGalCtxItem("Pose","◇",()=>{ if(_galCtxImg)_loadIntoPoseSlot(_galCtxImg,"pose"); }),
-        _mkGalCtxItem("Reference","◈",()=>{ if(_galCtxImg)_loadIntoPoseSlot(_galCtxImg,"ref"); }),
-        _mkGalCtxDiv(),
-        _mkGalCtxSec("Tone"),
-        _mkGalCtxItem("Original","◆",()=>{ if(_galCtxImg)_loadIntoToneSlot(_galCtxImg); }),
-        _mkGalCtxDiv(),
-        _mkGalCtxSec("Upscale"),
-        _mkGalCtxItem("Upscale slot","↑",()=>{ if(_galCtxImg)_loadIntoUpscaleSlot(_galCtxImg); }),
-        _mkGalCtxDiv(),
-        _mkGalCtxSec("Cutout"),
-        _mkGalCtxItem("Cutout slot","◆",()=>{ if(_galCtxImg)_loadIntoCutoutSlot(_galCtxImg); }),
-      );
+      const _galCtxRebuild=()=>{
+        _galCtxMenu.innerHTML="";
+        const _hid=(typeof _navHiddenSet==="function")?_navHiddenSet():new Set();
+        const _order=(typeof _navOrderValid==="function")?_navOrderValid():["edit","inpaint","faceswap","scene","style","pose","product","upscale","tone"];
+        const _sec=(l)=>_mkGalCtxSec(l);
+        const _div=()=>_mkGalCtxDiv();
+        const _it=(l,fn)=>_mkGalCtxItem(l,"",fn);
+        const _groups={
+          edit:()=>[_sec("Multi-Edit"),_it("Image 1",()=>{ if(_galCtxImg)_loadIntoSlot(_galCtxImg,1); }),_it("Image 2",()=>{ if(_galCtxImg)_loadIntoSlot(_galCtxImg,2); }),_it("Reference",()=>{ if(_galCtxImg)_loadIntoSlot(_galCtxImg,3); }),_div()],
+          inpaint:()=>[_sec("Single-Edit"),_it("Paint slot",()=>{ if(_galCtxImg)_loadIntoPaintSlot(_galCtxImg); }),_div()],
+          product:()=>[_sec("Retouch"),_it("Product slot",()=>{ if(_galCtxImg)_loadIntoProductSlot(_galCtxImg); }),_div()],
+          faceswap:()=>[_sec("Faceswap"),_it("Target",()=>{ if(_galCtxImg)_loadIntoFsSlot(_galCtxImg,"target"); }),_it("Source",()=>{ if(_galCtxImg)_loadIntoFsSlot(_galCtxImg,"source"); }),_div()],
+          scene:()=>[_sec("Scene"),_it("Scene",()=>{ if(_galCtxImg)_loadIntoSceneSlot(_galCtxImg,"scene"); }),_it("Person",()=>{ if(_galCtxImg)_loadIntoSceneSlot(_galCtxImg,"person"); }),_div()],
+          style:()=>[_sec("Style"),_it("Content",()=>{ if(_galCtxImg)_loadIntoStyleSlot(_galCtxImg,"content"); }),_it("Style",()=>{ if(_galCtxImg)_loadIntoStyleSlot(_galCtxImg,"style"); }),_div()],
+          pose:()=>[_sec("Pose"),_it("Pose",()=>{ if(_galCtxImg)_loadIntoPoseSlot(_galCtxImg,"pose"); }),_it("Reference",()=>{ if(_galCtxImg)_loadIntoPoseSlot(_galCtxImg,"ref"); }),_div()],
+          tone:()=>[_sec("Tone"),_it("Original",()=>{ if(_galCtxImg)_loadIntoToneSlot(_galCtxImg); }),_div()],
+          upscale:()=>[_sec("Upscale"),_it("Upscale slot",()=>{ if(_galCtxImg)_loadIntoUpscaleSlot(_galCtxImg); }),_div()],
+          cutout:()=>[_sec("Cutout"),_it("Cutout slot",()=>{ if(_galCtxImg)_loadIntoCutoutSlot(_galCtxImg); }),_div()],
+        };
+        const _mig=["faceswap","scene","style","pose"];
+        let _migHdr=false;
+        const _push=(id)=>{
+          if(!_groups[id] || _hid.has(id)) return;
+          if(_mig.indexOf(id)>=0 && !_migHdr){ _migHdr=true; _galCtxMenu.appendChild(_sec("Transfer")); }
+          _groups[id]().forEach(el=>_galCtxMenu.appendChild(el));
+        };
+        _order.forEach(_push);
+        ["cutout"].forEach(id=>{ if(_order.indexOf(id)<0) _push(id); });
+      };
+      _galCtxRebuild();
       document.body.appendChild(_galCtxMenu);
       document.addEventListener("click",()=>{ _galCtxMenu.style.display="none"; });
       document.addEventListener("keydown",(e)=>{ if(e.key==="Escape") _galCtxMenu.style.display="none"; });
@@ -14854,6 +14848,7 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
         const _order=(typeof _navOrderValid==="function")?_navOrderValid():Object.keys(_g);
         let _migHdr=false;
         _order.forEach(id=>{ if(_g[id] && !_hid.has(id)){ if(["faceswap","scene","style","pose"].indexOf(id)>=0&&!_migHdr){ _migHdr=true; _lbUseDrop.appendChild(_mkDropSection("Transfer")); } _g[id].forEach(f=>_lbUseDrop.appendChild(f())); _lbUseDrop.appendChild(_mkDropDivider()); } });
+        ["cutout"].forEach(id=>{ if(_order.indexOf(id)<0 && _g[id] && !_hid.has(id)){ _g[id].forEach(f=>_lbUseDrop.appendChild(f())); _lbUseDrop.appendChild(_mkDropDivider()); } });
       };
       _lbUseRebuild();
       let _lbDropOpen=false;
@@ -15445,7 +15440,7 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
           };
           cell.addEventListener("contextmenu",(e)=>{
             e.preventDefault();
-            _galCtxImg=v;
+            _galCtxImg=v; try{ _galCtxRebuild(); }catch(_e){}
             _galCtxMenu.style.display="flex";
             _galCtxMenu.style.left=e.clientX+"px";
             _galCtxMenu.style.top=e.clientY+"px";
