@@ -631,7 +631,7 @@ const optId=i=>uid+'_'+i;
         color:isSel?"var(--fk-lime-text)":C.text,background:isSel?SELBG:"transparent",
         whiteSpace:"nowrap",overflow:"hidden",transition:"background .1s"});
       const _oi=items.indexOf(item);r.setAttribute('role','option');r.id=optId(_oi);r.setAttribute('aria-selected',isSel?'true':'false');r.dataset.sel=isSel?'1':'0';
-      const _bd=mk("span",{minWidth:"16px",height:"16px",padding:"0 3px",boxSizing:"border-box",borderRadius:"50%",border:"1px solid "+(isSel?"var(--fk-lime-text)":C.muted),color:isSel?"var(--fk-lime-text)":C.muted,display:"inline-flex",alignItems:"center",justifyContent:"center",fontSize:"10px",lineHeight:"1",flexShrink:"0"});
+      const _bd=mk("span",{minWidth:"16px",height:"16px",padding:"0 3px",boxSizing:"border-box",borderRadius:"50%",border:"none",color:isSel?"var(--fk-lime-text)":C.muted,display:"inline-flex",alignItems:"center",justifyContent:"center",fontSize:"10px",lineHeight:"1",flexShrink:"0"});
       _bd.textContent=String(_oi+1);
       const _lb=mk("span",{flex:"1",minWidth:"0",overflow:"hidden",textOverflow:"ellipsis"});
       tx(_lb,item);
@@ -709,7 +709,7 @@ function DDK(sel,style,opts){
     Array.prototype.forEach.call(sel.options,(o,idx)=>{
       const isSel=(idx===sel.selectedIndex);
       const r=mk("div",{padding:"7px 12px",fontSize:"11px",cursor:"pointer",display:"flex",alignItems:"center",gap:"8px",color:isSel?"var(--fk-lime-text)":C.text,background:isSel?SELBG:"transparent",whiteSpace:"nowrap",overflow:"hidden",transition:"background .1s"},{role:"option","aria-selected":isSel?"true":"false"});
-      const bd=mk("span",{minWidth:"16px",height:"16px",padding:"0 3px",boxSizing:"border-box",borderRadius:"50%",border:"1px solid "+(isSel?"var(--fk-lime-text)":C.muted),color:isSel?"var(--fk-lime-text)":C.muted,display:"inline-flex",alignItems:"center",justifyContent:"center",fontSize:"10px",lineHeight:"1",flexShrink:"0"});
+      const bd=mk("span",{minWidth:"16px",height:"16px",padding:"0 3px",boxSizing:"border-box",borderRadius:"50%",border:"none",color:isSel?"var(--fk-lime-text)":C.muted,display:"inline-flex",alignItems:"center",justifyContent:"center",fontSize:"10px",lineHeight:"1",flexShrink:"0"});
       bd.textContent=String(idx+1);
       const lb=mk("span",{flex:"1",minWidth:"0",overflow:"hidden",textOverflow:"ellipsis"});
       tx(lb,o.textContent);
@@ -1842,7 +1842,7 @@ app.registerExtension({
         styleEl.id="fk-styles";
         styleEl.textContent=`.fk-nummenu{counter-reset:fkmi;}
 .fk-nummenu>button{display:flex;align-items:center;gap:8px;}
-.fk-nummenu>button::before{counter-increment:fkmi;content:counter(fkmi);min-width:16px;height:16px;padding:0 3px;box-sizing:border-box;border-radius:50%;border:1px solid var(--fk-muted);color:var(--fk-muted);display:inline-flex;align-items:center;justify-content:center;font-size:10px;line-height:1;flex-shrink:0;}
+.fk-nummenu>button::before{counter-increment:fkmi;content:counter(fkmi);min-width:16px;height:16px;padding:0 3px;box-sizing:border-box;border-radius:50%;border:none;color:var(--fk-muted);display:inline-flex;align-items:center;justify-content:center;font-size:10px;line-height:1;flex-shrink:0;}
           .fk-root :focus-visible:not(textarea):not(input):not(select) { outline: 1.5px solid rgba(240,255,65,.55) !important; outline-offset: 2px; }
           .fk-root textarea:focus-visible, .fk-root input:focus-visible, .fk-root select:focus-visible { outline: none !important; }
           :root.fk-light .fk-root :focus-visible:not(textarea):not(input):not(select) { outline-color: rgba(110,125,10,.6) !important; }
@@ -4699,7 +4699,7 @@ const _paintSubSeg=_mkSubModeSeg("Mode",[{v:"sketch",t:"Sketch"},{v:"outpaint",t
         const item=mk("div",{display:"flex",alignItems:"center",gap:"7px",
           padding:"8px 12px",fontSize:"10px",fontWeight:"500",color:C.text,
           cursor:"pointer",transition:"background .1s,color .1s",userSelect:"none"});
-        const ico=mk("span",{minWidth:"16px",height:"16px",padding:"0 3px",boxSizing:"border-box",borderRadius:"50%",border:"1px solid "+C.muted,color:C.muted,display:"inline-flex",alignItems:"center",justifyContent:"center",fontSize:"10px",lineHeight:"1",flexShrink:"0"});
+        const ico=mk("span",{minWidth:"16px",height:"16px",padding:"0 3px",boxSizing:"border-box",borderRadius:"50%",border:"none",color:C.muted,display:"inline-flex",alignItems:"center",justifyContent:"center",fontSize:"10px",lineHeight:"1",flexShrink:"0"});
         S._fkCtxNum=(S._fkCtxNum||0)+1;ico.textContent=String(S._fkCtxNum);const lbl=mk("span");tx(lbl,label);
         item.append(ico,lbl);
         item.onmouseenter=()=>{item.style.background="rgba(240,255,65,.10)";item.style.color="var(--fk-lime-text)";ico.style.color="var(--fk-lime-text)";};
@@ -9995,7 +9995,7 @@ width:"34px",background:C.bg2,border:`1px solid ${C.border}`,borderRadius:"4px",
       // its nav id; when the user renamed that pill we show the custom name, else the default.
       const _PU_SEC_NAV={"Multi-Edit":"edit","Single-Edit":"inpaint","Depth":"inpaint","Faceswap":"faceswap","Scene":"scene","Style":"style","Pose":"pose","Upscale":"upscale","Retouch":"product","Cutout":"cutout","Style":"style","Tone":"tone"};
       let _puNum=0; const _mkPUSection=(label)=>{ _puNum=0; const h=mk("div",{padding:"2px 12px 1px",fontSize:"8px",fontWeight:"700",letterSpacing:".08em",textTransform:"uppercase",color:C.muted,userSelect:"none",lineHeight:"1.3"}); const _nid=_PU_SEC_NAV[label]; const _cn=(_nid&&S.navNames&&S.navNames[_nid])?String(S.navNames[_nid]).trim():""; tx(h,_cn||label); return h; };
-      const _mkPUItem=(label,icon,fn)=>{ const row=mk("div",{padding:"3px 12px",fontSize:"10px",fontWeight:"500",color:C.text,cursor:"pointer",display:"flex",alignItems:"center",gap:"7px",transition:"background .1s,color .1s",userSelect:"none",lineHeight:"1.4"});const ico=mk("span",{minWidth:"16px",height:"16px",padding:"0 3px",boxSizing:"border-box",borderRadius:"50%",border:"1px solid "+C.muted,color:C.muted,display:"inline-flex",alignItems:"center",justifyContent:"center",fontSize:"10px",lineHeight:"1",flexShrink:"0"});_puNum++;ico.textContent=String(_puNum);const lbl=mk("span");tx(lbl,label);row.append(ico,lbl);row.onmouseenter=()=>{row.style.background="rgba(240,255,65,.10)";row.style.color="var(--fk-lime-text)";ico.style.color="var(--fk-lime-text)";};row.onmouseleave=()=>{row.style.background="";row.style.color=C.text;ico.style.color=C.muted;};row.onclick=()=>{previewUseDrop.style.display="none";_puDropOpen=false;fn();};return row; };
+      const _mkPUItem=(label,icon,fn)=>{ const row=mk("div",{padding:"3px 12px",fontSize:"10px",fontWeight:"500",color:C.text,cursor:"pointer",display:"flex",alignItems:"center",gap:"7px",transition:"background .1s,color .1s",userSelect:"none",lineHeight:"1.4"});const ico=mk("span",{minWidth:"16px",height:"16px",padding:"0 3px",boxSizing:"border-box",borderRadius:"50%",border:"none",color:C.muted,display:"inline-flex",alignItems:"center",justifyContent:"center",fontSize:"10px",lineHeight:"1",flexShrink:"0"});_puNum++;ico.textContent=String(_puNum);const lbl=mk("span");tx(lbl,label);row.append(ico,lbl);row.onmouseenter=()=>{row.style.background="rgba(240,255,65,.10)";row.style.color="var(--fk-lime-text)";ico.style.color="var(--fk-lime-text)";};row.onmouseleave=()=>{row.style.background="";row.style.color=C.text;ico.style.color=C.muted;};row.onclick=()=>{previewUseDrop.style.display="none";_puDropOpen=false;fn();};return row; };
       const _mkPUDivider=()=>mk("div",{height:"1px",background:C.border,margin:"0"});
       const _getLastSrc=()=>_lastGenObj||(_galImages&&_galImages[0]);
       const _puUpload=async(fn)=>{ const v=_getLastSrc();if(!v)return;try{const n=await _uploadOutputToInput(v);fn(n);}catch(e){console.warn("[FluxKlein] use-as:",e);} };
@@ -14151,7 +14151,7 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
           cursor:"pointer",display:"flex",alignItems:"center",gap:"7px",
           transition:"background .1s,color .1s",userSelect:"none",
         });
-        const ico=mk("span",{minWidth:"16px",height:"16px",padding:"0 3px",boxSizing:"border-box",borderRadius:"50%",border:"1px solid "+C.muted,color:C.muted,display:"inline-flex",alignItems:"center",justifyContent:"center",fontSize:"10px",lineHeight:"1",flexShrink:"0"});
+        const ico=mk("span",{minWidth:"16px",height:"16px",padding:"0 3px",boxSizing:"border-box",borderRadius:"50%",border:"none",color:C.muted,display:"inline-flex",alignItems:"center",justifyContent:"center",fontSize:"10px",lineHeight:"1",flexShrink:"0"});
         S._fkCtxNum=(S._fkCtxNum||0)+1;ico.textContent=String(S._fkCtxNum);
         const lbl=mk("span",{}); tx(lbl,label);
         row.append(ico,lbl);
@@ -14781,7 +14781,7 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
           cursor:"pointer",display:"flex",alignItems:"center",gap:"7px",
           transition:"background .1s,color .1s",userSelect:"none",lineHeight:"1.4",
         });
-        const ico=mk("span",{minWidth:"16px",height:"16px",padding:"0 3px",boxSizing:"border-box",borderRadius:"50%",border:"1px solid "+C.muted,color:C.muted,display:"inline-flex",alignItems:"center",justifyContent:"center",fontSize:"10px",lineHeight:"1",flexShrink:"0"});
+        const ico=mk("span",{minWidth:"16px",height:"16px",padding:"0 3px",boxSizing:"border-box",borderRadius:"50%",border:"none",color:C.muted,display:"inline-flex",alignItems:"center",justifyContent:"center",fontSize:"10px",lineHeight:"1",flexShrink:"0"});
         S._fkCtxNum=(S._fkCtxNum||0)+1;ico.textContent=String(S._fkCtxNum);
         const lbl=mk("span",{}); tx(lbl,label);
         row.append(ico,lbl);
