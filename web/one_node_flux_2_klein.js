@@ -2,7 +2,7 @@ import { app } from "../../scripts/app.js";
 import { api } from "../../scripts/api.js";
 // Build banner — check F12 console to confirm which version the browser loaded.
 const FK_NAME = "FluxKlein";
-const FK_VERSION = "1.8.0";
+const FK_VERSION = "1.9.0";
 const FK_BUILD = FK_NAME + " v" + FK_VERSION;
 try{console.log("[FK build] "+FK_BUILD);}catch(e){}
 console.log('[FK] '+FK_BUILD);
@@ -143,7 +143,7 @@ const tx  = (e,t) => { if(typeof t==="string") e._fkSrc=t; e.textContent=_T(t); 
 // 名、节点类型、文件路径、内部节点标题等）原样返回，因此不会影响任何逻辑。
 const _ZH = {
   "Check update":"检查更新",
-  "For UPSCALE mode — pick the variant that fits your VRAM":"用于放大模式 — 选择适合你显存的版本",
+  "For UPSCALE mode — pick the variant that fits your VRAM":"用于放大模式 — 选择适合你显存的版本","For the VOSR2 upscale engine — it auto-downloads on first run; for offline setup, place the CSWRY/VOSR bundle under this folder":"用于 VOSR2 放大引擎 — 首次运行会自动下载；离线部署时把 CSWRY/VOSR 模型包放到该目录",
   "Move/Scale":"移动/缩放",
   "Pan":"平移",
   "Zoom":"缩放",
@@ -253,7 +253,7 @@ const _ZH = {
   "Brush size — [ smaller · ] larger  (Shift = larger steps)":"笔刷大小 — [ 变小 · ] 变大（Shift = 大步长）",
   "Rectangle marquee — drag to mask a rectangular area [R]":"矩形框选 — 拖动以框选矩形遮罩 [R]",
   "Model":"模型","Diffusion Model":"扩散模型","Text Encoder":"文本编码器","Text Encoder (9b)":"文本编码器 (9b)","Text Encoder (4b)":"文本编码器 (4b)","VAE":"VAE",
-  "Faceswap LoRA":"换脸 LoRA","Pose LoRA":"姿势 LoRA","Upscale Model":"放大模型","Upscale Model (SeedVR2)":"放大模型 (SeedVR2)","Upscale VAE":"放大 VAE","BG Removal":"背景移除","Remove BG Model":"去背景模型",
+  "Faceswap LoRA":"换脸 LoRA","Pose LoRA":"姿势 LoRA","Upscale Model":"放大模型","Upscale Model (SeedVR2)":"放大模型 (SeedVR2)","Upscale Model (VOSR2)":"放大模型 (VOSR2)","Upscale VAE":"放大 VAE","BG Removal":"背景移除","Remove BG Model":"去背景模型",
   "Advanced control (steps, CFG, sampler…)":"高级控制（步数、CFG、采样器…）","Notification sound on complete":"完成时播放提示音","External model/clip/vae inputs (for GGUF etc.)":"外部 model/clip/vae 输入（用于 GGUF 等）",
   "For flux-2 klein 9b models":"用于 flux-2 klein 9b 模型","For flux-2 klein 4b model":"用于 flux-2 klein 4b 模型","Unknown error.":"未知错误。","Outpaint ready ✓":"扩图就绪 ✓","Mask ready ✓":"遮罩已就绪 ✓","PAINT / Inpaint: open Inpaint, draw a mask and confirm it first.":"局部重绘：请先涂上蒙版遮罩再生成（或用整图重绘）。","favorites":"收藏","loading…":"加载中…","error":"出错","Presets":"预设库","Fullscreen preview":"全屏预览","Exit prompt":"退出提示词","Zoom image":"缩放图片","Pan image":"平移图片","Wheel":"滚轮","Middle-drag":"中键拖","Double-click":"双击","Reset":"复位","Add reference image":"添加参考图","Export":"导出","Import":"导入","Export all prompt presets in one click":"一键导出所有提示词预设","Import all prompt presets in one click":"一键导入所有提示词预设","✓ Exported":"✓ 已导出","✓ Imported":"✓ 已导入","Export failed":"导出失败","Invalid format":"格式错误","Translate":"翻译","Translation engine: Baidu":"翻译接口:百度翻译","Secret key:":"密钥:","Leave blank or keep the mask to not change":"留空或保持掩码则不修改","Apply for a free key":"免费申请网址","Processing…":"处理中…","Operation failed: ":"操作失败:","Nothing to translate":"无可翻译","Empty":"空","Failed":"失败","Advanced":"高级","Use as…":"用作…","Removing…":"移除中…","D Presets  G Gallery  Space Generate  F Fullscreen":"D 预设  G 画廊  空格 生成  F 全屏","Switch to dark":"切换到深色","Switch to light":"切换到浅色","seedvr2 (pick a variant)":"seedvr2（选一个版本）",  "Language":"语言",  "Faceswap":"换脸","Paint":"绘画",  "+ Add":"＋ 添加","+ Add slot":"+ 加槽位","− Remove last slot":"− 移除末尾槽位","✕  Close":"✕  关闭","Remove BG":"去背景","Pose":"姿势",
   "Shrinks the input image before it enters the model - in EDIT and Sketch modes. Lower MP = faster generation and lower VRAM, but finer details may be lost and the result can shift slightly, since the image gets resized to fit the model. Recommended if you have limited VRAM or hit out-of-memory errors on large images. Turn it off for maximum fidelity when your GPU can handle the full resolution.":"在 编辑/草图 模式下，图进入模型前先缩小。MP 越低生成越快、越省显存，但细节可能丢失、结果会略有偏移（图会被缩放到适配模型）。显存有限或大图爆显存时建议开启；显卡能跑满分辨率时可关闭以获得最高画质。",
@@ -2399,6 +2399,9 @@ const helpVer=mk("span",{fontSize:"10px",fontWeight:"600",color:C.muted,marginLe
         _mkModelRow("Upscale Model","models/diffusion_models/",[
           {name:"seedvr2 (pick a variant)",url:"https://hf-mirror.com/Comfy-Org/SeedVR2/tree/main/diffusion_models"},
         ],"For UPSCALE mode — pick the variant that fits your VRAM"),
+        _mkModelRow("Upscale Model (VOSR2)","models/vosr2/",[
+          {name:"VOSR2 (CSWRY/VOSR)",url:"https://hf-mirror.com/CSWRY/VOSR/tree/main"},
+        ],"For the VOSR2 upscale engine — it auto-downloads on first run; for offline setup, place the CSWRY/VOSR bundle under this folder"),
         _mkModelRow("Upscale VAE","models/vae/",[
           {name:"ema_vae_fp16",url:"https://hf-mirror.com/Comfy-Org/SeedVR2/resolve/main/vae/ema_vae_fp16.safetensors"},
         ]),
