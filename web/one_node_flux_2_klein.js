@@ -2595,6 +2595,12 @@ const helpVer=mk("span",{fontSize:"10px",fontWeight:"600",color:C.muted,marginLe
       let _navRestoreOpen=false;
       let _navMoreMulti=false;
       const _navRestoreSel=new Set();
+      const _fkMigIds=["faceswap","scene","style","pose"];
+      let _fkMigLast="faceswap";
+      let _fkMigPillEl=null;
+      const _fkMigPaint=()=>{ if(!_fkMigPillEl) return; const on=_fkMigIds.indexOf(activePill)>=0; _fkMigPillEl.style.background=on?LIME:C.bg2; _fkMigPillEl.style.color=on?"#111":C.text; _fkMigPillEl.style.borderColor=on?LIME:C.border; _fkMigPillEl.style.fontWeight=on?"700":"400"; };
+      const _fkMigPill=()=>{ if(_fkMigPillEl) return _fkMigPillEl; _fkMigPillEl=Pill("Transfer",_fkMigIds.indexOf(activePill)>=0,(ev)=>{ if(ev&&(ev.ctrlKey||ev.metaKey)){ _fkQuickLoad(_fkMigLast); } else setPill(_fkMigLast); }); _fkMigPillEl.title=_T("Ctrl+点击：把当前预览图放入该模块并跳转"); return _fkMigPillEl; };
+      const _fkMigSeg=(cur)=>_mkSubModeSeg("",[{v:"faceswap",t:"FACESWAP"},{v:"scene",t:"SCENE"},{v:"style",t:"STYLE"},{v:"pose",t:"POSE"}],cur,(v)=>{ setPill(v); });
       const _navPaintActive=()=>{
         NAV_DEF.forEach(d=>{
           const b=NAV_EL[d.id]; const isActive=activePill===d.id;
@@ -2603,6 +2609,7 @@ const helpVer=mk("span",{fontSize:"10px",fontWeight:"600",color:C.muted,marginLe
           b.style.borderColor=isActive?LIME:C.border;
           b.style.fontWeight=isActive?"700":"400";
         });
+        _fkMigPaint();
       };
       const _navRender=()=>{
         S.navOrder=_navOrderValid();
@@ -2619,12 +2626,7 @@ const helpVer=mk("span",{fontSize:"10px",fontWeight:"600",color:C.muted,marginLe
           if(_tg.indexOf(id)>=0){
             if(!_tgAdded){
               _tgAdded=true;
-              const grp=mk("div",{display:"flex",alignItems:"center",gap:"3px",padding:"2px 3px 2px 6px",borderRadius:"20px",border:"1px solid "+C.borderH,background:C.bg2,flexShrink:"0"});
-              const gh=mk("span",{fontSize:"9px",fontWeight:"700",color:C.muted,paddingRight:"2px",flexShrink:"0",userSelect:"none"});
-              tx(gh,"迁移");
-              grp.appendChild(gh);
-              _tg.forEach(tid=>{ const pe=NAV_EL[tid]; if(pe){ if(pe.parentNode)pe.parentNode.removeChild(pe); grp.appendChild(pe); } });
-              topBarLeft.appendChild(grp);
+              topBarLeft.appendChild(_fkMigPill());
             }
             return;
           }
@@ -2740,7 +2742,7 @@ const helpVer=mk("span",{fontSize:"10px",fontWeight:"600",color:C.muted,marginLe
         if(_promptTARef&&activePill){
           S[_fkPromptKey()]=_promptTARef.value;
         }
-        activePill=p;S.pill=p;
+        activePill=p;S.pill=p; if(_fkMigIds.indexOf(p)>=0)_fkMigLast=p;
         try{ if(typeof clearError==="function") clearError(); }catch(_e){}
         // Restore prompt for new pill
         const newPrompt=S[_fkPromptKey()];
@@ -8818,6 +8820,7 @@ width:"34px",background:C.bg2,border:`1px solid ${C.border}`,borderRadius:"4px",
       // ── LEFT PANEL ASSEMBLY ──────────────────────────────────────────────
       // ── FACESWAP PANEL ────────────────────────────────────────────────────
       const faceswapPanel=mk("div",{display:"flex",flexDirection:"column",gap:"6px"});
+      faceswapPanel.appendChild(_fkMigSeg("faceswap"));
       // Dims labels for faceswap slots (same pattern as EDIT)
       const _mkFsDimsLbl=()=>{
         const el=mk("div",{
@@ -8982,6 +8985,7 @@ width:"34px",background:C.bg2,border:`1px solid ${C.border}`,borderRadius:"4px",
       // Two image slots: Scene (image1 — background/pose/light kept) and Person (image2 — inserted).
       // Runs a PainterFluxImageEdit chain; output size follows the Scene image (same UX as FACESWAP).
       const scenePanel=mk("div",{display:"flex",flexDirection:"column",gap:"6px"});
+      scenePanel.appendChild(_fkMigSeg("scene"));
       const _scSceneDims=_mkFsDimsLbl();
       const _scPersonDims=_mkFsDimsLbl();
       _scPersonDims.style.background="transparent";
@@ -9078,6 +9082,7 @@ width:"34px",background:C.bg2,border:`1px solid ${C.border}`,borderRadius:"4px",
       if(S.scScene) _scSceneSlot._restorePreview(S.scScene);
       if(S.scPerson) _scPersonSlot._restorePreview(S.scPerson);
       const stylePanel=mk("div",{display:"flex",flexDirection:"column",gap:"6px"});
+      stylePanel.appendChild(_fkMigSeg("style"));
       const _stSceneDims=_mkFsDimsLbl();
       const _stPersonDims=_mkFsDimsLbl();
       _stPersonDims.style.background="transparent";
@@ -9178,6 +9183,7 @@ width:"34px",background:C.bg2,border:`1px solid ${C.border}`,borderRadius:"4px",
       // refcontrol poses LoRA → result. Output size from the active badge (default
       // Pose) + optional "Scale by longer side" override — same UX as FACESWAP/EDIT.
       const posePanel=mk("div",{display:"none",flexDirection:"column",gap:"6px"});
+      posePanel.appendChild(_fkMigSeg("pose"));
       const _poseImgDims=_mkFsDimsLbl();
       const _poseRefDims=_mkFsDimsLbl();
       // Which slot drives the output size: always "pose" or "ref" (default ref).
