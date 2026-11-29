@@ -2,7 +2,7 @@ import { app } from "../../scripts/app.js";
 import { api } from "../../scripts/api.js";
 // Build banner — check F12 console to confirm which version the browser loaded.
 const FK_NAME = "FluxKlein";
-const FK_VERSION = "1.5.0";
+const FK_VERSION = "1.6.0";
 const FK_BUILD = FK_NAME + " v" + FK_VERSION;
 try{console.log("[FK build] "+FK_BUILD);}catch(e){}
 console.log('[FK] '+FK_BUILD);
@@ -2609,10 +2609,10 @@ const helpVer=mk("span",{fontSize:"10px",fontWeight:"600",color:C.muted,marginLe
       const _fkMigPaint=()=>{ if(!_fkMigPillEl) return; const on=_fkMigIds.indexOf(activePill)>=0; _fkMigPillEl.style.background=on?LIME:C.bg2; _fkMigPillEl.style.color=on?"#111":C.text; _fkMigPillEl.style.borderColor=on?LIME:C.border; _fkMigPillEl.style.fontWeight=on?"700":"400"; };
       const _fkMigPill=()=>{ if(_fkMigPillEl) return _fkMigPillEl; _fkMigPillEl=Pill("Transfer",_fkMigIds.indexOf(activePill)>=0,(ev)=>{ if(ev&&(ev.ctrlKey||ev.metaKey)){ _fkQuickLoad(_fkMigLast); } else setPill(_fkMigLast); }); _fkMigPillEl.title=_T("Ctrl+点击：把当前预览图放入该模块并跳转"); return _fkMigPillEl; };
       const _fkMigAll=[{v:"scene",t:"SCENE"},{v:"style",t:"STYLE"},{v:"pose",t:"POSE"},{v:"faceswap",t:"FACESWAP"}];
-      const _fkMigSegReg=[];
-      const _fkMigBuild=(cur)=>{ const hid=(typeof _navHiddenSet==="function")?_navHiddenSet():new Set(); const opts=_fkMigAll.filter(o=>!hid.has(o.v)); return _mkSubModeSeg("",opts,cur,(v)=>{ setPill(v); }); };
-      const _fkMigSeg=(panel,cur)=>{ const row=_fkMigBuild(cur); _fkMigSegReg.push({panel:panel,row:row}); return row; };
-      const _fkMigSegRebuild=()=>{ _fkMigSegReg.forEach(e=>{ if(e.row&&e.row.parentNode) e.row.parentNode.removeChild(e.row); const nr=_fkMigBuild(activePill); e.row=nr; e.panel.insertBefore(nr,e.panel.firstChild); }); };
+      let _fkMigRow=null;
+      const _fkMigRowRebuild=()=>{ if(_fkMigRow&&_fkMigRow.parentNode) _fkMigRow.parentNode.removeChild(_fkMigRow); const hid=(typeof _navHiddenSet==="function")?_navHiddenSet():new Set(); const opts=_fkMigAll.filter(o=>!hid.has(o.v)); _fkMigRow=_mkSubModeSeg("",opts,activePill,(v)=>{ setPill(v); }); };
+      const _fkMigRowPlace=()=>{ if(!_fkMigRow) return; let pn=null; if(activePill==="faceswap") pn=faceswapPanel; else if(activePill==="scene") pn=scenePanel; else if(activePill==="style") pn=stylePanel; else if(activePill==="pose") pn=posePanel; if(!pn) return; if(pn.firstChild!==_fkMigRow) pn.insertBefore(_fkMigRow,pn.firstChild); if(typeof _fkMigRow._set==="function") _fkMigRow._set(activePill); };
+      const _fkMigSegRebuild=()=>{ _fkMigRowRebuild(); _fkMigRowPlace(); };
       const _navPaintActive=()=>{
         NAV_DEF.forEach(d=>{
           const b=NAV_EL[d.id]; const isActive=activePill===d.id;
@@ -2658,7 +2658,7 @@ const helpVer=mk("span",{fontSize:"10px",fontWeight:"600",color:C.muted,marginLe
             menu.addEventListener("click",e=>e.stopPropagation());
             let _tgHdr=false;
               S.navOrder.forEach(id=>{
-              if(["faceswap","scene","style","pose"].indexOf(id)>=0&&!_tgHdr){ _tgHdr=true; const _th=mk("div",{fontSize:"8px",fontWeight:"700",color:C.muted,padding:"6px 6px 2px",userSelect:"none"}); tx(_th,"迁移"); menu.appendChild(_th); }
+              if(["faceswap","scene","style","pose"].indexOf(id)>=0){ if(!_tgHdr){ _tgHdr=true; const _mids=["faceswap","scene","style","pose"]; const _allHid=_mids.every(x=>hid.has(x)); const _mAct=_mids.indexOf(activePill)>=0; const _migIt=mk("button",{borderRadius:"8px",padding:"5px 10px",fontSize:"9px",fontWeight:"600",cursor:"pointer",outline:"none",whiteSpace:"nowrap",textAlign:"left",transition:"all .12s",background:C.bg2,color:_allHid?C.muted:C.text,border:"1px solid "+(_mAct?LIME:C.border),display:"flex",alignItems:"center",gap:"6px"}); const _mck=mk("span",{fontSize:"10px",width:"12px",textAlign:"center",flexShrink:"0",color:_mAct?"var(--fk-lime-text)":C.dim}); _mck.textContent=_navMoreMulti?(_allHid?"□":"✓"):(_mAct?"●":"·"); const _mnm=mk("span",{}); tx(_mnm,"迁移"); _migIt.append(_mck,_mnm); _migIt.onclick=()=>{ if(_navMoreMulti){ const _h=(Array.isArray(S.navHidden)?S.navHidden.slice():[]); if(_allHid){ _mids.forEach(x=>{ const _i=_h.indexOf(x); if(_i>=0)_h.splice(_i,1); }); } else { if(_mAct) return; _mids.forEach(x=>{ if(_h.indexOf(x)<0)_h.push(x); }); } S.navHidden=_h; persist(); _navRender(); } else { _navRestoreOpen=false; setPill(_fkMigLast); _navRender(); } }; menu.appendChild(_migIt); } return; }
               const _isHid=hid.has(id);
               const _isAct=activePill===id;
               const it=mk("button",{borderRadius:"8px",padding:"5px 10px",fontSize:"9px",fontWeight:"600",cursor:"pointer",outline:"none",whiteSpace:"nowrap",textAlign:"left",transition:"all .12s",background:C.bg2,color:_isHid?C.muted:C.text,border:"1px solid "+(_isAct?LIME:C.border),display:"flex",alignItems:"center",gap:"6px"});
@@ -8833,7 +8833,6 @@ width:"34px",background:C.bg2,border:`1px solid ${C.border}`,borderRadius:"4px",
       // ── LEFT PANEL ASSEMBLY ──────────────────────────────────────────────
       // ── FACESWAP PANEL ────────────────────────────────────────────────────
       const faceswapPanel=mk("div",{display:"flex",flexDirection:"column",gap:"6px"});
-      faceswapPanel.appendChild(_fkMigSeg(faceswapPanel,"faceswap"));
       // Dims labels for faceswap slots (same pattern as EDIT)
       const _mkFsDimsLbl=()=>{
         const el=mk("div",{
@@ -8998,7 +8997,6 @@ width:"34px",background:C.bg2,border:`1px solid ${C.border}`,borderRadius:"4px",
       // Two image slots: Scene (image1 — background/pose/light kept) and Person (image2 — inserted).
       // Runs a PainterFluxImageEdit chain; output size follows the Scene image (same UX as FACESWAP).
       const scenePanel=mk("div",{display:"flex",flexDirection:"column",gap:"6px"});
-      scenePanel.appendChild(_fkMigSeg(scenePanel,"scene"));
       const _scSceneDims=_mkFsDimsLbl();
       const _scPersonDims=_mkFsDimsLbl();
       _scPersonDims.style.background="transparent";
@@ -9095,7 +9093,6 @@ width:"34px",background:C.bg2,border:`1px solid ${C.border}`,borderRadius:"4px",
       if(S.scScene) _scSceneSlot._restorePreview(S.scScene);
       if(S.scPerson) _scPersonSlot._restorePreview(S.scPerson);
       const stylePanel=mk("div",{display:"flex",flexDirection:"column",gap:"6px"});
-      stylePanel.appendChild(_fkMigSeg(stylePanel,"style"));
       const _stSceneDims=_mkFsDimsLbl();
       const _stPersonDims=_mkFsDimsLbl();
       _stPersonDims.style.background="transparent";
@@ -9196,7 +9193,6 @@ width:"34px",background:C.bg2,border:`1px solid ${C.border}`,borderRadius:"4px",
       // refcontrol poses LoRA → result. Output size from the active badge (default
       // Pose) + optional "Scale by longer side" override — same UX as FACESWAP/EDIT.
       const posePanel=mk("div",{display:"none",flexDirection:"column",gap:"6px"});
-      posePanel.appendChild(_fkMigSeg(posePanel,"pose"));
       const _poseImgDims=_mkFsDimsLbl();
       const _poseRefDims=_mkFsDimsLbl();
       // Which slot drives the output size: always "pose" or "ref" (default ref).
@@ -9754,6 +9750,7 @@ width:"34px",background:C.bg2,border:`1px solid ${C.border}`,borderRadius:"4px",
       _skDenMainSlider.addEventListener("wheel",(e)=>{ e.preventDefault();e.stopPropagation(); });
       _skDenMainRow.append(_skDenMainLbl,_skDenMainSlider,_skDenMainVal);
       leftPanel.append(editPanel,inpaintPanel,faceswapPanel,scenePanel,stylePanel,posePanel,upscalePanel,cutoutPanel,productPanel,tonePanel,resSect,advPanel,seedRow,_seedLockedWarn,_skDenMainRow,genRow);
+      try{ _fkMigSegRebuild(); }catch(_e){}
       // ── RIGHT PANEL — Preview area fills available height ──
       const rightPanel=mk("div",{flex:"1",minWidth:"0",display:"flex",flexDirection:"column",overflow:"hidden"});
       const previewBox=mk("div",{
@@ -14135,6 +14132,7 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
         scenePanel.style.display=activePill==="scene"?"flex":"none";
         stylePanel.style.display=activePill==="style"?"flex":"none";
         posePanel.style.display=activePill==="pose"?"flex":"none";
+        try{ _fkMigRowPlace(); }catch(_e){}
         upscalePanel.style.display=isUpscale?"flex":"none";
         cutoutPanel.style.display=isCutout?"flex":"none";
         productPanel.style.display=activePill==="product"?"flex":"none";
