@@ -2606,12 +2606,26 @@ const helpVer=mk("span",{fontSize:"10px",fontWeight:"600",color:C.muted,marginLe
         S.navOrder=_navOrderValid();
         const hid=_navHiddenSet();
         topBarLeft.innerHTML="";
+        const _tg=["faceswap","scene","style","pose"];
+        let _tgAdded=false;
         S.navOrder.forEach(id=>{
           const el=NAV_EL[id];
           _navApplyLabel(id);
           el.style.display=hid.has(id)?"none":"";
           el.draggable=_navEditOn;
           el.style.cursor=_navEditOn?"grab":"";
+          if(_tg.indexOf(id)>=0){
+            if(!_tgAdded){
+              _tgAdded=true;
+              const grp=mk("div",{display:"flex",alignItems:"center",gap:"3px",padding:"2px 3px 2px 6px",borderRadius:"20px",border:"1px solid "+C.borderH,background:C.bg2,flexShrink:"0"});
+              const gh=mk("span",{fontSize:"9px",fontWeight:"700",color:C.muted,paddingRight:"2px",flexShrink:"0",userSelect:"none"});
+              tx(gh,"迁移");
+              grp.appendChild(gh);
+              _tg.forEach(tid=>{ const pe=NAV_EL[tid]; if(pe){ if(pe.parentNode)pe.parentNode.removeChild(pe); grp.appendChild(pe); } });
+              topBarLeft.appendChild(grp);
+            }
+            return;
+          }
           topBarLeft.appendChild(el);
         });
         if(true){
@@ -2625,7 +2639,9 @@ const helpVer=mk("span",{fontSize:"10px",fontWeight:"600",color:C.muted,marginLe
           if(_navRestoreOpen){
             const menu=mk("div",{position:"absolute",top:"calc(100% + 6px)",left:"0",zIndex:"400",background:C.bg1,border:"1px solid "+C.borderH,borderRadius:"10px",padding:"6px",boxShadow:"0 8px 24px rgba(0,0,0,.55)",display:"flex",flexDirection:"column",gap:"4px",minWidth:"120px"});
             menu.addEventListener("click",e=>e.stopPropagation());
-            S.navOrder.forEach(id=>{
+            let _tgHdr=false;
+              S.navOrder.forEach(id=>{
+              if(["faceswap","scene","style","pose"].indexOf(id)>=0&&!_tgHdr){ _tgHdr=true; const _th=mk("div",{fontSize:"8px",fontWeight:"700",color:C.muted,padding:"6px 6px 2px",userSelect:"none"}); tx(_th,"迁移"); menu.appendChild(_th); }
               const _isHid=hid.has(id);
               const _isAct=activePill===id;
               const it=mk("button",{borderRadius:"8px",padding:"5px 10px",fontSize:"9px",fontWeight:"600",cursor:"pointer",outline:"none",whiteSpace:"nowrap",textAlign:"left",transition:"all .12s",background:C.bg2,color:_isHid?C.muted:C.text,border:"1px solid "+(_isAct?LIME:C.border),display:"flex",alignItems:"center",gap:"6px"});
