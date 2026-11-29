@@ -2,7 +2,7 @@ import { app } from "../../scripts/app.js";
 import { api } from "../../scripts/api.js";
 // Build banner — check F12 console to confirm which version the browser loaded.
 const FK_NAME = "FluxKlein";
-const FK_VERSION = "1.2.0";
+const FK_VERSION = "1.3.0";
 const FK_BUILD = FK_NAME + " v" + FK_VERSION;
 try{console.log("[FK build] "+FK_BUILD);}catch(e){}
 console.log('[FK] '+FK_BUILD);
@@ -142,6 +142,7 @@ const tx  = (e,t) => { if(typeof t==="string") e._fkSrc=t; e.textContent=_T(t); 
 // 只翻译下面字典里精确列出的"界面显示文字"。未收录的字符串（模型名、采样器
 // 名、节点类型、文件路径、内部节点标题等）原样返回，因此不会影响任何逻辑。
 const _ZH = {
+  "Check update":"检查更新",
   "Move/Scale":"移动/缩放",
   "Pan":"平移",
   "Zoom":"缩放",
@@ -2323,7 +2324,12 @@ const helpVer=mk("span",{fontSize:"10px",fontWeight:"600",color:C.muted,marginLe
       helpClose.onmouseenter=()=>helpClose.style.opacity=".7";
       helpClose.onmouseleave=()=>helpClose.style.opacity="1";
       helpClose.onclick=()=>closeOverlayFade(helpOverlay);
-      helpHdr.append(helpTitle,helpClose);
+      const helpUpd=mk("button",{background:"transparent",border:"1px solid "+C.border,borderRadius:"6px",padding:"4px 12px",fontSize:"11px",color:C.text,cursor:"pointer",marginRight:"6px",outline:"none",transition:"opacity .15s"});
+      tx(helpUpd,"Check update");
+      helpUpd.onmouseenter=()=>helpUpd.style.opacity=".7";
+      helpUpd.onmouseleave=()=>helpUpd.style.opacity="1";
+      helpUpd.onclick=async()=>{ try{ helpUpd.disabled=true; helpUpd.style.opacity=".5"; tx(helpUpd,"…"); const _r=await api.fetchApi("/flux_klein/check_update"); const _d=await _r.json(); if(!_d.ok){ fkAlert("检查更新失败："+(_d.error||"unknown")); } else if(_d.has_update){ fkAlert("发现新版本 v"+_d.remote+"（当前 v"+_d.local+"）。请到 GitHub 下载更新包后运行 update_tool\apply_update.bat。"); } else { fkAlert("已是最新版本 v"+_d.local+"。"); } }catch(_e){ fkAlert("检查更新出错："+_e.message); } finally{ helpUpd.disabled=false; helpUpd.style.opacity="1"; tx(helpUpd,"Check update"); } };
+      helpHdr.append(helpTitle,helpUpd,helpClose);
       // ── Where to Get Models ───────────────────────────────────────────────
       const _mkHelpSectionTitle=(text)=>{
         const t=mk("div",{fontSize:"11px",fontWeight:"700",color:C.text,marginBottom:"10px",paddingTop:"12px",borderTop:`1px solid ${C.border}`,letterSpacing:".02em"});

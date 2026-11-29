@@ -549,6 +549,57 @@ async def get_bgremoval_models(request):
     return web.json_response({"models": found})
 
 
+FK_REPO_RAW = "https://raw.githubusercontent.com/2026LEUNGKUNG/one-node-flux-2-klein/main/web/one_node_flux_2_klein.js"
+FK_REPO_URL = "https://github.com/2026LEUNGKUNG/one-node-flux-2-klein"
+
+
+def _fk_local_version():
+    import re as _re
+    try:
+        _jp = os.path.join(NODE_DIR, "web", "one_node_flux_2_klein.js")
+        with open(_jp, "r", encoding="utf-8", errors="ignore") as _f:
+            _head = _f.read(4096)
+        _m = _re.search(r'const FK_VERSION = "([^"]+)"', _head)
+        return _m.group(1) if _m else ""
+    except Exception:
+        return ""
+
+
+def _fk_ver_key(v):
+    parts = str(v).strip().split(".")
+    key = []
+    for x in parts[:4]:
+        num = ""
+        for ch in x:
+            if ch.isdigit():
+                num += ch
+            else:
+                break
+        key.append(int(num) if num else 0)
+    while len(key) < 4:
+        key.append(0)
+    return key
+
+
+@PromptServer.instance.routes.get("/flux_klein/check_update")
+async def check_update_route(request):
+    import aiohttp
+    import re as _re
+    local = _fk_local_version()
+    try:
+        async with aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=12)) as sess:
+            async with sess.get(FK_REPO_RAW) as resp:
+                if resp.status != 200:
+                    return web.json_response({"ok": False, "error": "HTTP %s" % resp.status})
+                _text = await resp.text()
+        _m = _re.search(r'const FK_VERSION = "([^"]+)"', _text)
+        remote = _m.group(1) if _m else ""
+        has = bool(remote) and _fk_ver_key(remote) > _fk_ver_key(local)
+        return web.json_response({"ok": True, "local": local, "remote": remote, "has_update": has, "repo": FK_REPO_URL})
+    except Exception as e:
+        print("[FluxKlein] check_update error: %s" % e)
+        return web.json_response({"ok": False, "error": str(e)})
+
 @PromptServer.instance.routes.get("/flux_klein/config")
 async def get_config(request):
     cfg = _load_config()
