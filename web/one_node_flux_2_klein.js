@@ -592,6 +592,10 @@ function Toggle(labelTxt,checked,onChange,activeColor){
 // preferDown: open the panel below the trigger when there's room. The default prefers ABOVE
 // (most dropdowns here sit low in the panel); pass true where opening upward looks wrong.
 function DD(items,selected,onChange,preferDown){
+DD._c=(DD._c||0)+1;const uid='fkdd'+DD._c;
+let active=-1;
+const optId=i=>uid+'_'+i;
+
   let val=selected;
   const wrap=mk("div",{position:"relative",width:"100%",minWidth:"0",overflow:"hidden"});
   const trig=mk("div",{background:C.bg3,border:`1px solid ${C.border}`,borderRadius:"7px",
@@ -611,8 +615,12 @@ function DD(items,selected,onChange,preferDown){
   const srch=mk("input",{background:C.bg2,border:"none",borderBottom:`1px solid ${C.border}`,
       padding:"7px 10px",color:C.text,fontSize:"11px",outline:"none",
       width:"100%",boxSizing:"border-box"},{type:"text",placeholder:"Type to filter…"});
-  const list=mk("div",{overflowY:"auto",maxHeight:"420px"});
+  const list=mk("div",{overflowY:"auto",maxHeight:"420px"},{role:"listbox","aria-label":"options"});
+  const paintActive=i=>{const rows=Array.from(list.children);if(i<-2)active=rows.findIndex(x=>x.dataset.sel==='1');else active=i;if(active<0&&rows.length)active=0;if(active>=rows.length)active=rows.length-1;rows.forEach((x,k)=>{x.style.background=k===active?C.bg3:(x.dataset.sel==='1'?C.bg2:'transparent');if(k===active)x.scrollIntoView({block:'nearest'});});const aid=active>=0&&rows[active]?rows[active].id:'';if(aid)srch.setAttribute('aria-activedescendant',aid);else srch.removeAttribute('aria-activedescendant');};
+  const move=d=>{if(panel.style.display!=='flex')return;paintActive(active+d);};
+  const pickActive=()=>{const rows=Array.from(list.children);if(active>=0&&active<rows.length)rows[active].click();else if(rows.length)rows[0].click();trig.focus();};
   const render=q=>{
+
     const _norm=(s)=>(s||"").replace(/\\/g,"/").toLowerCase();
     list.innerHTML="";
     items.filter(i=>!q||i.toLowerCase().includes(q.toLowerCase())).forEach(item=>{
@@ -620,9 +628,11 @@ function DD(items,selected,onChange,preferDown){
       const r=mk("div",{padding:"7px 12px",fontSize:"11px",cursor:"pointer",
         color:isSel?"var(--fk-lime-text)":C.text,background:isSel?C.bg2:"transparent",
         whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis",transition:"background .1s"});
+      const _oi=items.indexOf(item);r.setAttribute('role','option');r.id=optId(_oi);r.setAttribute('aria-selected',isSel?'true':'false');r.dataset.sel=isSel?'1':'0';
       tx(r,item);
+
       r.onmouseenter=()=>r.style.background=C.bg3;
-      r.onmouseleave=()=>r.style.background=_norm(item)===_norm(val)?C.bg2:"transparent";
+      r.onmouseleave=()=>r.style.background=r.dataset.sel==='1'?C.bg2:'transparent';
       r.onclick=()=>{val=item;tx(trigTxt,item);trigTxt.style.color=item?"var(--fk-lime-text)":C.muted;close();onChange(item);};
       list.appendChild(r);
     });
@@ -644,14 +654,18 @@ function DD(items,selected,onChange,preferDown){
     document.body.appendChild(panel);panel.style.display="flex";
     reposition();arr.style.transform="rotate(180deg)";
     trig.style.borderColor=LIME;showDimmer();
-    srch.value="";srch.focus();render("");
+    srch.value="";srch.focus();render("");paintActive(-99);trig.setAttribute('aria-expanded','true');
   };
   const close=()=>{
     panel.style.display="none";
     if(panel.parentNode)panel.parentNode.removeChild(panel);
-    arr.style.transform="";trig.style.borderColor=C.border;hideDimmer();
+    arr.style.transform="";trig.style.borderColor=C.border;hideDimmer();trig.setAttribute('aria-expanded','false');srch.removeAttribute('aria-activedescendant');active=-1;
   };
+  trig.setAttribute('role','combobox');trig.setAttribute('aria-haspopup','listbox');trig.setAttribute('aria-expanded','false');trig.tabIndex=0;
+  trig.onkeydown=e=>{if(e.key==='Enter'||e.key===' '||e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();if(panel.style.display!=='flex')open();else if(e.key==='Escape')close();}};
   srch.oninput=()=>render(srch.value);
+  srch.onkeydown=e=>{if(e.key==='ArrowDown'){e.preventDefault();move(1);}else if(e.key==='ArrowUp'){e.preventDefault();move(-1);}else if(e.key==='Enter'){e.preventDefault();pickActive();}else if(e.key==='Escape'){e.preventDefault();close();trig.focus();}else if(e.key==='Tab'){close();}};
+
   trig.onclick=e=>{e.stopPropagation();panel.style.display==="flex"?close():open();};
   document.addEventListener("click",e=>{if(!wrap.contains(e.target)&&!panel.contains(e.target))close();});
   trig.onmouseenter=()=>{if(panel.style.display!=="flex")trig.style.background=C.bg2;};
