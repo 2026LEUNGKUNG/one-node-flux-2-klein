@@ -1595,8 +1595,10 @@ async def _chat_route_cloud(request, body):
                 if not stream:
                     data = await resp.json()
                     ch = data.get("choices") or [{}]
-                    reply = (ch[0].get("message") or {}).get("content", "") or ""
-                    return web.json_response({"reply": reply, "done": True})
+                    _msg = ch[0].get("message") or {}
+                    reply = _msg.get("content", "") or ""
+                    _rc = _msg.get("reasoning_content") or _msg.get("reasoning") or ""
+                    return web.json_response({"reply": reply, "thinking": _rc, "done": True})
                 web_resp = web.StreamResponse(
                     status=200,
                     headers={"Content-Type": "application/x-ndjson",
@@ -1622,6 +1624,9 @@ async def _chat_route_cloud(request, body):
                         d0 = (j.get("choices") or [{}])[0]
                         delta = d0.get("delta") or {}
                         c = delta.get("content")
+                        rc = delta.get("reasoning_content") or delta.get("reasoning")
+                        if rc:
+                            await web_resp.write((json.dumps({"message": {"thinking": rc}}) + chr(10)).encode("utf-8"))
                         if c:
                             await web_resp.write((json.dumps({"message": {"content": c}}) + chr(10)).encode("utf-8"))
                 await web_resp.write_eof()

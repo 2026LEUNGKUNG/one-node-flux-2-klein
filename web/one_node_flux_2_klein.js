@@ -15797,13 +15797,13 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
       function _chatAttachThinkingFold(bubble, text, sec){
         try{
           var d=document.createElement("details");
-          d.style.cssText="margin:0 0 4px;font-size:8px;color:"+C.dim+";max-width:92%;";
+          d.style.cssText="margin:0 0 4px;font-size:11px;color:"+C.dim+";max-width:92%;";
           var sm=document.createElement("summary");
           sm.style.cssText="cursor:pointer;user-select:none;padding:2px 0;list-style:none;";
           var base=_bi("已思考 ","Thought for ")+String(sec||0)+_bi(" 秒","s");
           sm.textContent=base+" ›";
           var bd=document.createElement("div");
-          bd.style.cssText="margin-top:4px;padding:6px 8px;background:var(--fk-bg2);border:1px solid "+C.border+";border-radius:6px;color:"+C.muted+";font-size:8px;line-height:1.5;white-space:pre-wrap;word-break:break-word;max-height:170px;overflow:auto;";
+          bd.style.cssText="margin-top:4px;padding:6px 8px;background:var(--fk-bg2);border:1px solid "+C.border+";border-radius:6px;color:"+C.muted+";font-size:11px;line-height:1.5;white-space:pre-wrap;word-break:break-word;max-height:170px;overflow:auto;";
           bd.className="fk-think-body";
           bd.textContent=text;
           d.appendChild(sm); d.appendChild(bd);
@@ -15906,7 +15906,7 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
             var msg=o.message||{};
             var c=msg.content||"";
             if(c){ full+=c; }
-            else if(msg.thinking){ _thinkFull+=msg.thinking; }
+            if(msg.thinking){ _thinkFull+=msg.thinking; }
             if(onDelta) onDelta(full,_thinkFull);
           }
         }
@@ -15936,7 +15936,7 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
         var _tick=setInterval(function(){ if(_hasOut) return; thinking.textContent=_T("思考中…")+" "+Math.floor((Date.now()-_t0)/1000)+"s"; },1000);
         try{
           var _thinkTxt="";
-          var _onD=function(content,think){ _hasOut=true; _partial=content||""; _thinkTxt=think||_thinkTxt; thinking.textContent=(content&&content.trim())?content:(_T("思考中…")+" "+Math.floor((Date.now()-_t0)/1000)+"s"); if(_chatStickBottom) chatBody.scrollTop=chatBody.scrollHeight; };
+          var _onD=function(content,think){ _hasOut=true; _partial=content||""; _thinkTxt=think||_thinkTxt; thinking.textContent=(content&&content.trim())?content:((_thinkTxt&&_thinkTxt.trim())?(String.fromCharCode(55357,56493)+" "+_thinkTxt):(_T("思考中…")+" "+Math.floor((Date.now()-_t0)/1000)+"s")); if(_chatStickBottom) chatBody.scrollTop=chatBody.scrollHeight; };
           var _res=await _chatCall(msgs, _onD, _chatCtrl?_chatCtrl.signal:undefined);
           var _think=(_res&&_res.thinking)||"";
           var reply=_chatCleanReply(((_res&&_res.content)||"").trim());
