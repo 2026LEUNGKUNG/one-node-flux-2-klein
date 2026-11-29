@@ -15855,7 +15855,7 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
           if(!d.online){ _chatLocalModels=[]; _chatSyncSel(); _chatModelTag(_bi("Ollama 未运行(127.0.0.1:11434)","Ollama not running (127.0.0.1:11434)")); return false; }
           var names=d.models||[]; var vl=names.filter(function(n){return n.indexOf("vl")>=0;}); var list=vl.length?vl:names;
           _chatLocalModels=list; _chatSyncSel();
-          var pick=""; var _pref=["qwen3-vl:8b-instruct"]; for(var pi=0;pi<_pref.length && !pick;pi++){ for(var i=0;i<list.length;i++){ if(list[i].indexOf(_pref[pi])===0){pick=list[i];break;} } } if(!pick){ pick=list[0]||""; }
+          var pick=""; var _pref=["qwen3-vl:8b-thinking"]; for(var pi=0;pi<_pref.length && !pick;pi++){ for(var i=0;i<list.length;i++){ if(list[i].indexOf(_pref[pi])===0){pick=list[i];break;} } } if(!pick){ pick=list[0]||""; }
           if(pick){ _chatModel=pick; _chatSyncSel(); _chatReady=true; _chatModelTag(_bi("已就绪:","Ready: ")+pick); return true; }
           _chatModelTag(_bi("未找到视觉模型,请先 ollama pull","No vision model found; run ollama pull first")); return false;
         }catch(e){ _chatLocalModels=[]; _chatSyncSel(); _chatModelTag(_bi("检测失败:","Detection failed: ")+e); return false; }
@@ -15889,7 +15889,7 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
           if(i===last && m.images && m.images.length) o.images=m.images;
           return o;
         });
-        var _langRule=(_fkLang==="en")?(String.fromCharCode(10,10)+"[Language] Always reply, explain, and write the image prompt in English unless the user explicitly asks for another language."):(String.fromCharCode(10,10)+"【语言】始终用简体中文回复、解释并输出提示词；提示词正文也用中文描述画面，除非用户明确要求其他语言。"); clean=[{role:"system",content:_chatSys+_langRule}].concat(clean); var _o=opts||{}; var _temp=(_o.temperature!==undefined)?_o.temperature:(S.chatTemp!==undefined?S.chatTemp:0.7); var _rp=(_o.repeat_penalty!==undefined)?_o.repeat_penalty:1.1; var _np=(_o.num_predict!==undefined)?_o.num_predict:4096; var _bk=_chatBackend; var _mdl=(_bk==="cloud")?(_chatCloud.model||""):_chatModel; var payload={model:_mdl,backend:_bk,messages:clean,stream:!!onDelta,temperature:_temp,num_predict:_np,repeat_penalty:_rp};
+        var _langRule=(_fkLang==="en")?(String.fromCharCode(10,10)+"[Language] Always reply, explain, and write the image prompt in English unless the user explicitly asks for another language."):(String.fromCharCode(10,10)+"【语言】始终用简体中文回复、解释并输出提示词；提示词正文也用中文描述画面，除非用户明确要求其他语言。"); clean=[{role:"system",content:_chatSys+_langRule}].concat(clean); var _o=opts||{}; var _temp=(_o.temperature!==undefined)?_o.temperature:(S.chatTemp!==undefined?S.chatTemp:0.7); var _rp=(_o.repeat_penalty!==undefined)?_o.repeat_penalty:1.1; var _np=(_o.num_predict!==undefined)?_o.num_predict:4096; var _bk=_chatBackend; var _mdl=(_bk==="cloud")?(_chatCloud.model||""):_chatModel; var _thinkOn=(_bk==="local")&&/thinking/i.test(_mdl||""); var payload={model:_mdl,backend:_bk,messages:clean,stream:!!onDelta,temperature:_temp,num_predict:_np,repeat_penalty:_rp,think:_thinkOn};
         var r=await fetch("/flux_klein/chat",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload),signal:signal||undefined});
         if(!r.ok){ var ej=await r.json().catch(function(){return {};}); throw new Error(ej.error||("HTTP "+r.status)); }
         if(!onDelta){ var data=await r.json(); if(data.error) throw new Error(data.error); return {content:(data.reply||""), thinking:""}; }
