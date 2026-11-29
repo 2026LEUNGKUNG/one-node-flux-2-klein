@@ -1,9 +1,11 @@
 import { app } from "../../scripts/app.js";
 import { api } from "../../scripts/api.js";
 // Build banner — check F12 console to confirm which version the browser loaded.
-const FK_VERSION = "1.1.0";
-try{console.log("[FK build] 2026-11-29-1745 badges-all-menus v"+FK_VERSION);}catch(e){}
-console.log('[FK] one-node-flux-2-klein v'+FK_VERSION);
+const FK_NAME = "FluxKlein";
+const FK_VERSION = "1.2.0";
+const FK_BUILD = FK_NAME + " v" + FK_VERSION;
+try{console.log("[FK build] "+FK_BUILD);}catch(e){}
+console.log('[FK] '+FK_BUILD);
 const LIME = "var(--fk-lime)";
 // Semantic z-index tokens (values preserved exactly from prior magic numbers; layering unchanged)
 const FK_Z={NODE_FS:"9999",NODE_FS_OVERLAY:"99990",POPUP:"99999",MODAL:"100000",MODAL_TOP:"100001",DIMMER:"999990",DEPTH:"999998",DROPDOWN:"999999",TOP_PANEL:"2147483000",TOP_OVERLAY:"2147483647"};
@@ -2315,7 +2317,7 @@ app.registerExtension({
       const helpHdr=mk("div",{display:"flex",alignItems:"center",justifyContent:"space-between",marginBottom:"16px",flexShrink:"0"});
       const helpTitle=mk("div",{fontSize:"13px",fontWeight:"700",letterSpacing:".06em",textTransform:"uppercase",color:C.text});
       tx(helpTitle,"✦ Help");
-const helpVer=mk("span",{fontSize:"10px",fontWeight:"600",color:C.muted,marginLeft:"8px"});helpVer.textContent="v"+FK_VERSION;helpTitle.appendChild(helpVer);
+const helpVer=mk("span",{fontSize:"10px",fontWeight:"600",color:C.muted,marginLeft:"8px"});helpVer.textContent=FK_BUILD;helpTitle.appendChild(helpVer);
       const helpClose=mk("button",{background:"transparent",border:`1px solid #e05555`,borderRadius:"6px",padding:"4px 14px",fontSize:"11px",color:"#e05555",cursor:"pointer",transition:"opacity .15s",outline:"none"});
       tx(helpClose,"✕  Close");
       helpClose.onmouseenter=()=>helpClose.style.opacity=".7";
@@ -10037,15 +10039,19 @@ width:"34px",background:C.bg2,border:`1px solid ${C.border}`,borderRadius:"4px",
           inpaint:()=>[()=>_sec("Single-Edit"),
             ()=>_mkPUItem("Paint slot","◆",()=>_puUpload(n=>{_paintSlot._restorePreview(n);["paintImgSketch","paintImgOutpaint","paintImgInpaint","paintImgWash","paintImgDepth","paintImgLine"].forEach(k=>S[k]=n);_maskName=null;_fkMaskFull=false;_opMaskName=null;_opCropSnapshot="";_opActive=false;_maskSavedData=null;_maskSavedW=0;_maskSavedH=0;if(typeof _fkRefreshMaskUI==="function")_fkRefreshMaskUI();persist();}))],
           faceswap:()=>[
+            ()=>_sec("Faceswap"),
             ()=>_pu("Target","◆",n=>{S.fsTarget=n;_fsTargetSlot._restorePreview(n);persist();}),
             ()=>_pu("Source","◇",n=>{S.fsSource=n;_fsSourceSlot._restorePreview(n);persist();})],
           scene:()=>[
+            ()=>_sec("Scene"),
             ()=>_pu("Scene","◆",n=>{S.scScene=n;_scSceneSlot._restorePreview(n);persist();}),
             ()=>_pu("Person","◇",n=>{S.scPerson=n;_scPersonSlot._restorePreview(n);persist();})],
           style:()=>[
+            ()=>_sec("Style"),
             ()=>_pu("Content","◆",n=>{S.stContent=n;_stSceneSlot._restorePreview(n);persist();}),
             ()=>_pu("Style","◇",n=>{S.stStyle=n;_stPersonSlot._restorePreview(n);persist();})],
           pose:()=>[
+            ()=>_sec("Pose"),
             ()=>_pu("Pose","◆",n=>{S.poseImage=n;_poseImgSlot._restorePreview(n);persist();}),
             ()=>_pu("Reference","◇",n=>{S.poseRef=n;_poseRefSlot._restorePreview(n);persist();}),
             ()=>_pu("Product","◇",n=>{S.poseProduct=n;_poseProductSlot._restorePreview(n);persist();})],
@@ -14830,10 +14836,10 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
           edit:[()=>_mkDropSection("Multi-Edit"), ()=>_mkDropItem("Image 1","①",()=>{ const v=_lbActiveImg;if(v)_loadIntoSlot(v,1); }), ()=>_mkDropItem("Image 2","②",()=>{ const v=_lbActiveImg;if(v)_loadIntoSlot(v,2); }), ()=>_mkDropItem("Reference","⊕",()=>{ const v=_lbActiveImg;if(v)_loadIntoSlot(v,3); })],
           inpaint:[()=>_mkDropSection("Single-Edit"), ()=>_mkDropItem("Paint slot","✏",()=>{ const v=_lbActiveImg;if(v)_loadIntoPaintSlot(v); })],
           product:[()=>_mkDropSection("Retouch"), ()=>_mkDropItem("Product slot","◆",()=>{ const v=_lbActiveImg;if(v)_loadIntoProductSlot(v); })],
-          faceswap:[()=>_mkDropItem("Target","◎",()=>{ const v=_lbActiveImg;if(v)_loadIntoFsSlot(v,"target"); }), ()=>_mkDropItem("Source","◈",()=>{ const v=_lbActiveImg;if(v)_loadIntoFsSlot(v,"source"); })],
-          scene:[()=>_mkDropItem("Scene","◇",()=>{ const v=_lbActiveImg;if(v)_loadIntoSceneSlot(v,"scene"); }), ()=>_mkDropItem("Person","○",()=>{ const v=_lbActiveImg;if(v)_loadIntoSceneSlot(v,"person"); })],
-          style:[()=>_mkDropItem("Content","◇",()=>{ const v=_lbActiveImg;if(v)_loadIntoStyleSlot(v,"content"); }), ()=>_mkDropItem("Style","○",()=>{ const v=_lbActiveImg;if(v)_loadIntoStyleSlot(v,"style"); })],
-          pose:[()=>_mkDropItem("Pose","◇",()=>{ const v=_lbActiveImg;if(v)_loadIntoPoseSlot(v,"pose"); }), ()=>_mkDropItem("Reference","◈",()=>{ const v=_lbActiveImg;if(v)_loadIntoPoseSlot(v,"ref"); }), ()=>_mkDropItem("Product","◆",()=>{ const v=_lbActiveImg;if(v)_loadIntoPoseSlot(v,"product"); })],
+          faceswap:[()=>_mkDropSection("Faceswap"), ()=>_mkDropItem("Target","◎",()=>{ const v=_lbActiveImg;if(v)_loadIntoFsSlot(v,"target"); }), ()=>_mkDropItem("Source","◈",()=>{ const v=_lbActiveImg;if(v)_loadIntoFsSlot(v,"source"); })],
+          scene:[()=>_mkDropSection("Scene"), ()=>_mkDropItem("Scene","◇",()=>{ const v=_lbActiveImg;if(v)_loadIntoSceneSlot(v,"scene"); }), ()=>_mkDropItem("Person","○",()=>{ const v=_lbActiveImg;if(v)_loadIntoSceneSlot(v,"person"); })],
+          style:[()=>_mkDropSection("Style"), ()=>_mkDropItem("Content","◇",()=>{ const v=_lbActiveImg;if(v)_loadIntoStyleSlot(v,"content"); }), ()=>_mkDropItem("Style","○",()=>{ const v=_lbActiveImg;if(v)_loadIntoStyleSlot(v,"style"); })],
+          pose:[()=>_mkDropSection("Pose"), ()=>_mkDropItem("Pose","◇",()=>{ const v=_lbActiveImg;if(v)_loadIntoPoseSlot(v,"pose"); }), ()=>_mkDropItem("Reference","◈",()=>{ const v=_lbActiveImg;if(v)_loadIntoPoseSlot(v,"ref"); }), ()=>_mkDropItem("Product","◆",()=>{ const v=_lbActiveImg;if(v)_loadIntoPoseSlot(v,"product"); })],
           tone:[()=>_mkDropSection("Tone"), ()=>_mkDropItem("Original","◆",()=>{ const v=_lbActiveImg;if(v)_loadIntoToneSlot(v); })],
           upscale:[()=>_mkDropSection("Upscale"), ()=>_mkDropItem("Upscale slot","↑",()=>{ const v=_lbActiveImg;if(v)_loadIntoUpscaleSlot(v); })],
           cutout:[()=>_mkDropSection("Cutout"), ()=>_mkDropItem("Cutout slot","◆",()=>{ const v=_lbActiveImg;if(v)_loadIntoCutoutSlot(v); })],
