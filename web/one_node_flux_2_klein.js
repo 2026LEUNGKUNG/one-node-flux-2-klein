@@ -2,7 +2,7 @@ import { app } from "../../scripts/app.js";
 import { api } from "../../scripts/api.js";
 // Build banner — check F12 console to confirm which version the browser loaded.
 const FK_NAME = "FluxKlein";
-const FK_VERSION = "1.18.1";
+const FK_VERSION = "1.18.2";
 const FK_BUILD = FK_NAME + " v" + FK_VERSION;
 try{console.log("[FK build] "+FK_BUILD);}catch(e){}
 console.log('[FK] '+FK_BUILD);
@@ -1635,7 +1635,8 @@ app.registerExtension({
           upscaleModel: saved.upscaleModel||"seedvr2_3b_fp8_e4m3fn.safetensors",    // seedvr2 diffusion model
           upscaleVae:   saved.upscaleVae||"ema_vae_fp16.safetensors",      // seedvr2 ema vae
           upscaleFactor: saved.upscaleFactor||2,   // 2 | 4 | 6 | 8 (UPSCALE pill)
-          upEngine:      saved.upEngine==="vosr2"?"vosr2":(saved.upEngine==="ksr"?"ksr":"seedvr2"), // upscale engine: seedvr2 | vosr2 | ksr
+          upEngine:      (saved._upKsrDefault ? ((saved.upEngine==="seedvr2"||saved.upEngine==="vosr2"||saved.upEngine==="ksr")?saved.upEngine:"ksr") : ((saved.upEngine==="vosr2"||saved.upEngine==="ksr")?saved.upEngine:"ksr")), // upscale engine: seedvr2 | vosr2 | ksr (default Kandinsky)
+          _upKsrDefault: true, // marks this build defaults to Kandinsky; after the user picks an engine once, their choice is kept
           upCreativity: (saved.upCreativity===undefined||saved.upCreativity===null)?4:Math.max(0,Math.min(8,+saved.upCreativity||0)), // Kandinsky SR creativity 0-8
           upscaleTile:   saved.upscaleTile||512,   // VAE tile size: 512 | 256 | 128 (lower = less VRAM)
           // Optional shrink BEFORE upscaling (0 = off). SeedVR2 adds far more detail when it
@@ -1739,7 +1740,7 @@ app.registerExtension({
           poseImage:S.poseImage, poseRef:S.poseRef, poseLora:S.poseLora, editMode:S.editMode, paintSubMode:S.paintSubMode, paintBtnMode:S.paintBtnMode, productImage:S.productImage, poseMode:S.poseMode, poseProduct:S.poseProduct, editResizeLonger:S.editResizeLonger, depthRes:S.depthRes, depthDenoise:S.depthDenoise, depthReverse:S.depthReverse, depthPreset:S.depthPreset, depthTemp:S.depthTemp, depthMaxTokens:S.depthMaxTokens, depthMaxSize:S.depthMaxSize, depthThinking:S.depthThinking, depthOnlyRev:S.depthOnlyRev, _depthRevMigrated:S._depthRevMigrated, linePre:S.linePre, lineAutoUp:S.lineAutoUp,
           poseUseSizeSource:S.poseUseSizeSource, poseResizeLonger:S.poseResizeLonger, poseSizeSource:S.poseSizeSource,
           upscaleImage:S.upscaleImage, upscaleModel:S.upscaleModel, upscaleVae:S.upscaleVae,
-          upscaleFactor:S.upscaleFactor, upEngine:S.upEngine, upCreativity:S.upCreativity, upscalePreLonger:S.upscalePreLonger, upscaleTile:S.upscaleTile,
+          upscaleFactor:S.upscaleFactor, upEngine:S.upEngine, upCreativity:S.upCreativity, _upKsrDefault:S._upKsrDefault, upscalePreLonger:S.upscalePreLonger, upscaleTile:S.upscaleTile,
           quickUpscaleFactor:S.quickUpscaleFactor,
           cutoutImage:S.cutoutImage, cutoutInvert:S.cutoutInvert, cutoutEdge:S.cutoutEdge, cutoutRefine:S.cutoutRefine, cutoutAdv:S.cutoutAdv, cutoutBgMode:S.cutoutBgMode, cutoutBgColor:S.cutoutBgColor, cutoutEdgeShrink:S.cutoutEdgeShrink, cutoutEdgeFeather:S.cutoutEdgeFeather, cutoutPaintMask:S.cutoutPaintMask,
           toneOriginal:S.toneOriginal, promptTone:S.promptTone, toneBlend:S.toneBlend, washRefs:S.washRefs, washRefsByMode:S.washRefsByMode,
