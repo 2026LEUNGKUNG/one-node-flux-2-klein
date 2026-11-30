@@ -2,7 +2,7 @@ import { app } from "../../scripts/app.js";
 import { api } from "../../scripts/api.js";
 // Build banner — check F12 console to confirm which version the browser loaded.
 const FK_NAME = "FluxKlein";
-const FK_VERSION = "1.16.0";
+const FK_VERSION = "1.17.0";
 const FK_BUILD = FK_NAME + " v" + FK_VERSION;
 try{console.log("[FK build] "+FK_BUILD);}catch(e){}
 console.log('[FK] '+FK_BUILD);
@@ -10893,7 +10893,7 @@ width:"34px",background:C.bg2,border:`1px solid ${C.border}`,borderRadius:"4px",
             window.__fkCustomTriggers=(_mode==="append")?Object.assign({},window.__fkCustomTriggers||{},data.lora_triggers_custom):Object.assign({},data.lora_triggers_custom);
             try{ await api.fetchApi("/flux_klein/config",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({lora_triggers_custom:window.__fkCustomTriggers})}); }catch(e2){ console.warn("[FluxKlein] save imported triggers:",e2); }
           }
-          persist(); _ulRebuildRows(); _ulUpdateBtn();
+          persist(); _ulRebuildRows(); _ulSyncSlotsToModels(); _ulUpdateBtn();
           _flashBtn(_ulBtn,"✓ Imported");
         }catch(e){ console.warn("[FluxKlein] import loras:",e); _flashBtn(_ulBtn,"Invalid format",false); }
       };
