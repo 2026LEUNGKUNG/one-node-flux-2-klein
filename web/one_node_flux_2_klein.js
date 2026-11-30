@@ -2,7 +2,7 @@ import { app } from "../../scripts/app.js";
 import { api } from "../../scripts/api.js";
 // Build banner — check F12 console to confirm which version the browser loaded.
 const FK_NAME = "FluxKlein";
-const FK_VERSION = "1.18.3";
+const FK_VERSION = "1.18.4";
 const FK_BUILD = FK_NAME + " v" + FK_VERSION;
 try{console.log("[FK build] "+FK_BUILD);}catch(e){}
 console.log('[FK] '+FK_BUILD);
@@ -2282,7 +2282,7 @@ app.registerExtension({
       _dsTop.append(_dsLblWrap,_dsTrack);
       _dsRow.append(_dsTop,_dsHint);
       _dsApplyEnabled();
-      settingsOverlay.append(settHdr,modGrid,_kvNote,_baseNote,_loraBox,_upBox,prefTitle,_langRow,soundToggle.el,advUIToggle.el,extLoadersToggle.el,_dsRow);
+      settingsOverlay.append(settHdr,modGrid,_kvNote,_baseNote,prefTitle,_langRow,soundToggle.el,advUIToggle.el,extLoadersToggle.el,_dsRow);
       // ── Overlay helpers ───────────────────────────────────────────────────
       const openOverlay=(el)=>{
         el.style.display="flex";
