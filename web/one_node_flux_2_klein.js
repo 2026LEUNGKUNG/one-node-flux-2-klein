@@ -2,7 +2,7 @@ import { app } from "../../scripts/app.js";
 import { api } from "../../scripts/api.js";
 // Build banner — check F12 console to confirm which version the browser loaded.
 const FK_NAME = "FluxKlein";
-const FK_VERSION = "1.9.0";
+const FK_VERSION = "1.10.0";
 const FK_BUILD = FK_NAME + " v" + FK_VERSION;
 try{console.log("[FK build] "+FK_BUILD);}catch(e){}
 console.log('[FK] '+FK_BUILD);
@@ -10847,6 +10847,43 @@ width:"34px",background:C.bg2,border:`1px solid ${C.border}`,borderRadius:"4px",
       _ulBtn.onmouseenter=()=>{ _ulBtn.style.background="linear-gradient(135deg,rgba(240,255,65,.18),rgba(240,255,65,.08))";_ulBtn.style.borderColor=LIME;_ulBtn.style.boxShadow="0 0 8px rgba(240,255,65,.12)"; };
       _ulBtn.onmouseleave=()=>{ _ulBtn.style.background="linear-gradient(135deg,rgba(240,255,65,.10),rgba(240,255,65,.04))";_ulBtn.style.borderColor="rgba(240,255,65,.35)";_ulBtn.style.boxShadow="0 0 0 0 rgba(240,255,65,0)"; };
       _ulBtn.onclick=()=>{ _ulOverlay.style.display="flex"; };
+      // 批次T: +LoRA 右键 → 导入/导出 LoRA 配置（与提示词预设一致）
+      const _ulImportInp=mk("input",{display:"none"}); _ulImportInp.type="file"; _ulImportInp.accept="application/json,.json"; document.body.appendChild(_ulImportInp);
+      const _ulDoExport=()=>{
+        try{
+          const bundle={app:"one-node-flux-2-klein",type:"lora_config",exportedAt:new Date().toISOString(),userLoras:S.userLoras};
+          const blob=new Blob([JSON.stringify(bundle,null,2)],{type:"application/json"});
+          const url=URL.createObjectURL(blob); const a=document.createElement("a"); a.href=url;
+          a.download="flux-klein-loras-"+new Date().toISOString().slice(0,10)+".json";
+          document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(url),1000);
+          _flashBtn(_ulBtn,"✓ Exported");
+        }catch(e){ console.warn("[FluxKlein] export loras:",e); }
+      };
+      _ulImportInp.onchange=async()=>{
+        const f=_ulImportInp.files&&_ulImportInp.files[0]; _ulImportInp.value=""; if(!f) return;
+        try{
+          const data=JSON.parse(await f.text());
+          if(!data||!Array.isArray(data.userLoras)) throw new Error("no lora config");
+          if(!await fkConfirm(_fkLang==="zh"?("导入会覆盖当前全部 LoRA 配置，确定继续？"):"Import will overwrite the current LoRA config. Continue?")) return;
+          S.userLoras=data.userLoras.map(l=>({name:(l&&l.name)||"",strength:(l&&isFinite(+l.strength))?+l.strength:1.0,enabled:!(l&&l.enabled===false)}));
+          persist(); _ulRebuildRows(); _ulUpdateBtn();
+          _flashBtn(_ulBtn,"✓ Imported");
+        }catch(e){ console.warn("[FluxKlein] import loras:",e); _flashBtn(_ulBtn,"Invalid format",false); }
+      };
+      const _openLoraIOMenu=(anchor)=>{
+        const old=document.querySelector(".fk-loraio-menu"); if(old) old.remove();
+        const menu=mk("div",{position:"fixed",zIndex:FK_Z.DROPDOWN,background:C.bg1,border:"1px solid "+C.borderH,borderRadius:"8px",boxShadow:"0 8px 28px rgba(0,0,0,.9)",display:"flex",flexDirection:"column",overflow:"hidden",minWidth:"150px"});
+        menu.classList.add("fk-loraio-menu");
+        const r=anchor.getBoundingClientRect();
+        menu.style.left=Math.max(4,Math.min(r.left,window.innerWidth-170))+"px";
+        menu.style.top=(r.bottom+4)+"px";
+        const mkIt=(label,fn)=>{ const b=mk("div",{padding:"8px 12px",fontSize:"11px",cursor:"pointer",color:C.text,whiteSpace:"nowrap"}); tx(b,_bi(label[0],label[1])); b.onmouseenter=()=>b.style.background=C.bg2; b.onmouseleave=()=>b.style.background="transparent"; b.onclick=()=>{ menu.remove(); fn(); }; return b; };
+        menu.append(mkIt(["导出 LoRA 配置","Export LoRA config"],_ulDoExport), mkIt(["导入 LoRA 配置","Import LoRA config"],()=>_ulImportInp.click()));
+        document.body.appendChild(menu);
+        const off=(e)=>{ if(!menu.contains(e.target)){ menu.remove(); document.removeEventListener("mousedown",off,true); } };
+        setTimeout(()=>document.addEventListener("mousedown",off,true),0);
+      };
+      _ulBtn.oncontextmenu=(e)=>{ e.preventDefault(); e.stopPropagation(); _openLoraIOMenu(_ulBtn); };
       const _ulUpdateBtn=()=>{
         const n=S.userLoras.filter(l=>l.name&&l.name!=="none"&&l.enabled!==false).length;
         tx(_ulBtnBadge,String(n));
@@ -11947,6 +11984,21 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
       const _importPresetBtn=_mkPresetBtn("Import","Import all prompt presets in one click");
       // 追加 toggle — when lit, preset picks insert at the caret instead of replacing
       _importPresetBtn.onclick=()=>_openImportMenu(_importPresetBtn);
+      // 批次T: 预设库按钮右键 → 导入/导出预设菜单
+      const _openPresetIOMenu=(anchor)=>{
+        const old=document.querySelector(".fk-presetio-menu"); if(old) old.remove();
+        const menu=mk("div",{position:"fixed",zIndex:FK_Z.DROPDOWN,background:C.bg1,border:"1px solid "+C.borderH,borderRadius:"8px",boxShadow:"0 8px 28px rgba(0,0,0,.9)",display:"flex",flexDirection:"column",overflow:"hidden",minWidth:"130px"});
+        menu.classList.add("fk-presetio-menu");
+        const r=anchor.getBoundingClientRect();
+        menu.style.left=Math.max(4,Math.min(r.left,window.innerWidth-150))+"px";
+        menu.style.top=(r.bottom+4)+"px";
+        const mkIt=(label,fn)=>{ const b=mk("div",{padding:"8px 12px",fontSize:"11px",cursor:"pointer",color:C.text,whiteSpace:"nowrap"}); tx(b,_bi(label[0],label[1])); b.onmouseenter=()=>b.style.background=C.bg2; b.onmouseleave=()=>b.style.background="transparent"; b.onclick=()=>{ menu.remove(); fn(); }; return b; };
+        menu.append(mkIt(["导出预设","Export presets"],()=>_exportPresetBtn.click()), mkIt(["导入预设","Import presets"],()=>_openImportMenu(anchor)));
+        document.body.appendChild(menu);
+        const off=(e)=>{ if(!menu.contains(e.target)){ menu.remove(); document.removeEventListener("mousedown",off,true); } };
+        setTimeout(()=>document.addEventListener("mousedown",off,true),0);
+      };
+      _inspireBtn.oncontextmenu=(e)=>{ e.preventDefault(); e.stopPropagation(); _openPresetIOMenu(_inspireBtn); };
       // ── Prompt translation (auto zh⇄en, one click) ────────────────────────
       const _mkTrBtn=(getTA,route,iconOnly)=>{
         const b=mk("button",{background:"none",border:`1px solid ${C.border}`,cursor:"pointer",padding:"2px 7px",color:C.muted,outline:"none",display:"flex",alignItems:"center",gap:"4px",borderRadius:"5px",transition:"color .15s,border-color .15s",flexShrink:"0"});
@@ -12021,7 +12073,7 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
         });
         const _vis=S.toolOrder.filter(id=>id!=="import"&&id!=="export");
         if(_vis.length){ const _lastId=_vis[_vis.length-1]; TOOL_EL[_lastId].style.marginLeft=(_lastId==="lora")?"0":"auto"; }
-        promptHdr.appendChild(_toolMoreBtn);
+        // 批次T: ⋯ 按钮移除，导入/导出改到「预设库」右键
         promptHdr.appendChild(errMinChip);
         if(_fkCornerEl && TOOL_EL.lora && TOOL_EL.lora.parentNode===promptHdr){ promptHdr.insertBefore(_fkCornerEl, TOOL_EL.lora); }
       };
@@ -14357,7 +14409,7 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
       _galSelDelBtn.onclick=async()=>{
         const items=_galImages.filter(v=>_galSel.has(v.filename));
         if(!items.length) return;
-        const okc=await fkConfirm("Delete "+items.length+" image(s)? This cannot be undone.");
+        const okc=await fkConfirm(_fkLang==="zh"?("确定删除 "+items.length+" 张图片？此操作不可撤销。"):("Delete "+items.length+" image(s)? This cannot be undone."));
         if(!okc) return;
         _galSelDelBtn.disabled=true; tx(_galSelDelBtn,"Deleting…");
         Promise.all(items.map(v=>api.fetchApi("/flux_klein/delete",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({filename:v.filename,subfolder:v.subfolder||""})}).then(r=>r.json()).catch(()=>({ok:false}))))
