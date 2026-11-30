@@ -2,7 +2,7 @@ import { app } from "../../scripts/app.js";
 import { api } from "../../scripts/api.js";
 // Build banner — check F12 console to confirm which version the browser loaded.
 const FK_NAME = "FluxKlein";
-const FK_VERSION = "1.17.0";
+const FK_VERSION = "1.18.0";
 const FK_BUILD = FK_NAME + " v" + FK_VERSION;
 try{console.log("[FK build] "+FK_BUILD);}catch(e){}
 console.log('[FK] '+FK_BUILD);
@@ -242,7 +242,7 @@ const _ZH = {
   "Click to use the pose image's native size (locks Scale)":"点击使用姿势图原始尺寸（锁定倍率）",
   "Output uses the pose image's native size — click to unlock Scale by longer side":"输出使用姿势图原始尺寸 — 点击解锁“按长边缩放”",
   "Upscaling the image at its own size — click to shrink it first":"按图片自身尺寸放大 — 点击可先缩小",
-  "Swap Target ↔ Source":"交换 目标 ↔ 源图","Swap Pose ↔ Reference":"交换 姿势 ↔ 参考图","VAE tile":"VAE 分块",
+  "Swap Target ↔ Source":"交换 目标 ↔ 源图","Swap Pose ↔ Reference":"交换 姿势 ↔ 参考图","Creativity":"创意度","Kandinsky":"Kandinsky","VAE tile":"VAE 分块",
   // 提示气泡（title）
   "How much of the masked area is regenerated. 100% fully repaints it (default); lower keeps more of the original content under the mask.":"遮罩区域被重绘的程度。100% 完全重绘（默认）；调低则保留遮罩下更多原图内容。",
   "How far the generated fill blends into the original at the mask edge. Higher = softer, fewer visible seams. 0 = Auto.":"生成填充在遮罩边缘与原图融合的距离。越高越柔和、接缝越不明显。0 = 自动。",
@@ -1635,7 +1635,8 @@ app.registerExtension({
           upscaleModel: saved.upscaleModel||"seedvr2_3b_fp8_e4m3fn.safetensors",    // seedvr2 diffusion model
           upscaleVae:   saved.upscaleVae||"ema_vae_fp16.safetensors",      // seedvr2 ema vae
           upscaleFactor: saved.upscaleFactor||2,   // 2 | 4 | 6 | 8 (UPSCALE pill)
-          upEngine:      saved.upEngine==="vosr2"?"vosr2":"seedvr2", // upscale engine: seedvr2 | vosr2
+          upEngine:      saved.upEngine==="vosr2"?"vosr2":(saved.upEngine==="ksr"?"ksr":"seedvr2"), // upscale engine: seedvr2 | vosr2 | ksr
+          upCreativity: (saved.upCreativity===undefined||saved.upCreativity===null)?4:Math.max(0,Math.min(8,+saved.upCreativity||0)), // Kandinsky SR creativity 0-8
           upscaleTile:   saved.upscaleTile||512,   // VAE tile size: 512 | 256 | 128 (lower = less VRAM)
           // Optional shrink BEFORE upscaling (0 = off). SeedVR2 adds far more detail when it
           // starts from a small source, so downsizing first often beats upscaling as-is.
@@ -1738,7 +1739,7 @@ app.registerExtension({
           poseImage:S.poseImage, poseRef:S.poseRef, poseLora:S.poseLora, editMode:S.editMode, paintSubMode:S.paintSubMode, paintBtnMode:S.paintBtnMode, productImage:S.productImage, poseMode:S.poseMode, poseProduct:S.poseProduct, editResizeLonger:S.editResizeLonger, depthRes:S.depthRes, depthDenoise:S.depthDenoise, depthReverse:S.depthReverse, depthPreset:S.depthPreset, depthTemp:S.depthTemp, depthMaxTokens:S.depthMaxTokens, depthMaxSize:S.depthMaxSize, depthThinking:S.depthThinking, depthOnlyRev:S.depthOnlyRev, _depthRevMigrated:S._depthRevMigrated, linePre:S.linePre, lineAutoUp:S.lineAutoUp,
           poseUseSizeSource:S.poseUseSizeSource, poseResizeLonger:S.poseResizeLonger, poseSizeSource:S.poseSizeSource,
           upscaleImage:S.upscaleImage, upscaleModel:S.upscaleModel, upscaleVae:S.upscaleVae,
-          upscaleFactor:S.upscaleFactor, upEngine:S.upEngine, upscalePreLonger:S.upscalePreLonger, upscaleTile:S.upscaleTile,
+          upscaleFactor:S.upscaleFactor, upEngine:S.upEngine, upCreativity:S.upCreativity, upscalePreLonger:S.upscalePreLonger, upscaleTile:S.upscaleTile,
           quickUpscaleFactor:S.quickUpscaleFactor,
           cutoutImage:S.cutoutImage, cutoutInvert:S.cutoutInvert, cutoutEdge:S.cutoutEdge, cutoutRefine:S.cutoutRefine, cutoutAdv:S.cutoutAdv, cutoutBgMode:S.cutoutBgMode, cutoutBgColor:S.cutoutBgColor, cutoutEdgeShrink:S.cutoutEdgeShrink, cutoutEdgeFeather:S.cutoutEdgeFeather, cutoutPaintMask:S.cutoutPaintMask,
           toneOriginal:S.toneOriginal, promptTone:S.promptTone, toneBlend:S.toneBlend, washRefs:S.washRefs, washRefsByMode:S.washRefsByMode,
@@ -2410,6 +2411,9 @@ const helpVer=mk("span",{fontSize:"10px",fontWeight:"600",color:C.muted,marginLe
         _mkModelRow("Upscale Model","models/diffusion_models/",[
           {name:"seedvr2 (pick a variant)",url:"https://hf-mirror.com/Comfy-Org/SeedVR2/tree/main/diffusion_models"},
         ],"For UPSCALE mode — pick the variant that fits your VRAM"),
+        _mkModelRow("Upscale Model (Kandinsky)","models/diffusion_models/",[
+          {name:"kandinsky_imagesr_2.0",url:"https://hf-mirror.com/hmdlsk/Kandinsky-ImageSR-2.0-ComfyUI/resolve/main/kandinsky_imagesr_2.0.safetensors"},
+        ],"For the Kandinsky upscale engine - single-pass super-resolution; also needs the FLUX.1 ae.safetensors VAE in models/vae/"),
         _mkModelRow("Upscale Model (VOSR2)","models/vosr2/",[
           {name:"VOSR2 (CSWRY/VOSR)",url:"https://hf-mirror.com/CSWRY/VOSR/tree/main"},
         ],"For the VOSR2 upscale engine — it auto-downloads on first run; for offline setup, place the CSWRY/VOSR bundle under this folder"),
@@ -9584,8 +9588,8 @@ width:"34px",background:C.bg2,border:`1px solid ${C.border}`,borderRadius:"4px",
       const _upEngineRow=mk("div",{display:"flex",alignItems:"center",gap:"6px"});
       const _upEngineLbl=mk("span",{fontSize:"9px",fontWeight:"600",color:C.muted,whiteSpace:"nowrap",width:_UP_LBL_W,flexShrink:"0"});
       tx(_upEngineLbl,"Engine");
-      const _upEngineDD=DD(["SeedVR2","VOSR2"],(S.upEngine==="vosr2"?"VOSR2":"SeedVR2"),v=>{
-        S.upEngine=(v==="VOSR2")?"vosr2":"seedvr2"; persist(); _upEngineApply(); _upRefreshPreview();
+      const _upEngineDD=DD(["SeedVR2","VOSR2","Kandinsky"],(S.upEngine==="vosr2"?"VOSR2":(S.upEngine==="ksr"?"Kandinsky":"SeedVR2")),v=>{
+        S.upEngine=(v==="VOSR2")?"vosr2":(v==="Kandinsky"?"ksr":"seedvr2"); persist(); _upEngineApply(); _upRefreshPreview();
       },true);
       _upEngineDD.el.style.width="70px";
       _upEngineRow.append(_upEngineLbl,_upEngineDD.el,mkInfoBtn(
@@ -9595,8 +9599,10 @@ width:"34px",background:C.bg2,border:`1px solid ${C.border}`,borderRadius:"4px",
       // SeedVR2-only controls (Steps) get dimmed when VOSR2 is selected.
       const _upEngineApply=()=>{
         const vosr=(S.upEngine==="vosr2");
+        const ksr=(S.upEngine==="ksr");
         const dim=(el,on)=>{ if(!el) return; el.style.opacity=on?"0.35":""; el.style.pointerEvents=on?"none":""; };
-        dim(_upStepsRow,vosr);
+        dim(_upStepsRow,vosr||ksr); dim(_upCCRow,ksr);
+        if(_upCreativityRow) _upCreativityRow.style.display=ksr?"":"none";
       };
       const _upFactorRow=mk("div",{display:"flex",alignItems:"center",gap:"6px"});
       // Fixed label width keeps this row and the VAE tile row below it left-aligned,
@@ -9640,7 +9646,14 @@ width:"34px",background:C.bg2,border:`1px solid ${C.border}`,borderRadius:"4px",
       const _upCCDD=DD(["lab","wavelet","adain","none"],S.upCC||"wavelet",v=>{S.upCC=v;persist();},true);
       _upCCDD.el.style.width="70px";
       _upCCRow.append(_upCCLbl,_upCCDD.el);
-      _upCtrls.append(_upEngineRow,_upFactorRow,_upTileRow,_upStepsRow,_upCCRow);
+      const _upCreativityRow=mk("div",{display:"none",alignItems:"center",gap:"6px"});
+      const _upCreativityLbl=mk("span",{fontSize:"9px",fontWeight:"600",color:C.muted,whiteSpace:"nowrap",width:_UP_LBL_W,flexShrink:"0"});
+      tx(_upCreativityLbl,"Creativity");
+      const _upCreativityNI=NI("",Math.max(0,Math.min(8,S.upCreativity===undefined?4:(+S.upCreativity||0))),0,8,1,(v)=>{
+        S.upCreativity=Math.max(0,Math.min(8,Math.round(v)||0)); persist();
+      },"60px");
+      _upCreativityRow.append(_upCreativityLbl,_upCreativityNI,mkInfoBtn("Kandinsky SR: 0 = faithful to the source, 8 = the model invents more detail. 4 is the balanced default."));
+      _upCtrls.append(_upEngineRow,_upFactorRow,_upTileRow,_upStepsRow,_upCCRow,_upCreativityRow);
       _upEngineApply();
       _upSlotRow.append(_upSlotCard,_upCtrls);
       // ── Pre-resize (optional) — mirrors the I2I "size badge + scale by longer side" flow.
@@ -10314,8 +10327,8 @@ width:"34px",background:C.bg2,border:`1px solid ${C.border}`,borderRadius:"4px",
       });
       // 放大模式（引擎）选择：SeedVR2 / VOSR2，直接放在预览底部放大栏里，
       // 切换时同步放大面板的引擎下拉、应用引擎差异并刷新预览。
-      const quickUpEngineDD=DD(["SeedVR2","VOSR2"],(S.upEngine==="vosr2"?"VOSR2":"SeedVR2"),v=>{
-        S.upEngine=(v==="VOSR2")?"vosr2":"seedvr2"; persist();
+      const quickUpEngineDD=DD(["SeedVR2","VOSR2","Kandinsky"],(S.upEngine==="vosr2"?"VOSR2":(S.upEngine==="ksr"?"Kandinsky":"SeedVR2")),v=>{
+        S.upEngine=(v==="VOSR2")?"vosr2":(v==="Kandinsky"?"ksr":"seedvr2"); persist();
         try{ if(typeof _upEngineDD!=="undefined") _upEngineDD.set(v); }catch(_e){}
         try{ if(typeof _upEngineApply==="function") _upEngineApply(); }catch(_e){}
         try{ if(typeof _upRefreshPreview==="function") _upRefreshPreview(); }catch(_e){}
@@ -12559,8 +12572,8 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
         if(S.generating) return;
         const src=_lastGenObj;
         if(!src||!src.filename){ showError("Nothing to upscale yet — generate an image first."); return; }
-        if(!S.upscaleModel){ showError("UPSCALE: select an Upscale Model in Settings."); return; }
-        if(!S.upscaleVae){ showError("UPSCALE: select an Upscale VAE in Settings."); return; }
+        if(S.upEngine!=="vosr2"&&S.upEngine!=="ksr"&&!S.upscaleModel){ showError("UPSCALE: select an Upscale Model in Settings."); return; }
+        if(S.upEngine!=="vosr2"&&S.upEngine!=="ksr"&&!S.upscaleVae){ showError("UPSCALE: select an Upscale VAE in Settings."); return; }
         // The upscale workflow's LoadImage reads from the INPUT folder, but our result lives
         // in output/temp — copy it over first and use the returned input-folder name.
         let inputName;
@@ -12575,28 +12588,48 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
         }catch(e){ showError("Upscale: could not stage the image ("+fmtErr(e)+")"); return; }
         let wfData;
         try{
-          const r=await api.fetchApi("/flux_klein/workflow_upscale");
+          const r=await api.fetchApi(S.upEngine==="vosr2"?"/flux_klein/workflow_upscale_vosr2":(S.upEngine==="ksr"?"/flux_klein/workflow_upscale_ksr":"/flux_klein/workflow_upscale"));
           if(!r.ok) throw new Error("HTTP "+r.status);
           wfData=await r.json();
         }catch(e){ showError("Could not load upscale workflow (HTTP 404 = restart ComfyUI): "+fmtErr(e)); return; }
-        const p=JSON.parse(JSON.stringify(wfData));
-        const f=Math.max(1,Math.min(8,+S.quickUpscaleFactor||2));
-        p["FKU:img"].inputs.image=inputName;
-        p["FKU:unet"].inputs.unet_name=S.upscaleModel;
-        p["FKU:vae"].inputs.vae_name=S.upscaleVae;
-        p["FKU:resize"].inputs["resize_type.multiplier"]=f;
-        // Same VAE tile size as UPSCALE mode — one VRAM setting for both paths.
-        const _qt=_upTileSize();
-        p["FKU:enc"].inputs.tile_size=_qt; p["FKU:enc"].inputs.overlap=_qt/4;
-        p["FKU:dec"].inputs.tile_size=_qt; p["FKU:dec"].inputs.overlap=_qt/4;
-        p["FKU:sampler"].inputs.seed=Math.floor(Math.random()*999999999999);
-        p["FKU:save"].inputs.filename_prefix="one-node-flux-2-klein/FK";
-        // Auto-save handling (the generate path's _applyAutoSave lives in another scope and
-        // works on its own `prompt`, so mirror its behaviour here on `p`).
-        _activeSaveNode="FKU:save";
+                const p=JSON.parse(JSON.stringify(wfData));
+        let f=Math.max(1,Math.min(8,+S.quickUpscaleFactor||2));
+        let _qSave="FKU:save";
+        if(S.upEngine==="ksr"){
+          f=(+S.quickUpscaleFactor>=3)?4:2;
+          p["FKK:img"].inputs.image=inputName;
+          p["FKK:up"].inputs.upscale_factor=String(f);
+          p["FKK:up"].inputs.creativity=Math.max(0,Math.min(8,+S.upCreativity||4));
+          p["FKK:up"].inputs.overlap=0.25;
+          p["FKK:up"].inputs.tile_batch_size=1;
+          p["FKK:loader"].inputs.weight_dtype="fp8_e4m3fn";
+          p["FKK:save"].inputs.filename_prefix="one-node-flux-2-klein/FK";
+          _qSave="FKK:save";
+        } else if(S.upEngine==="vosr2"){
+          const _vcc=(S.upCC==="adain"||S.upCC==="none")?S.upCC:"wavelet";
+          p["VVU:img"].inputs.image=inputName;
+          p["VVU:up"].inputs.upscale=f;
+          p["VVU:up"].inputs.seed=Math.floor(Math.random()*999999999999);
+          p["VVU:up"].inputs.color_alignment=_vcc;
+          p["VVU:up"].inputs.tile_size=512; p["VVU:up"].inputs.tile_overlap=64;
+          { const _t=Math.max(512,_upTileSize()); p["VVU:up"].inputs.vae_tile_size=_t; p["VVU:up"].inputs.vae_tile_overlap=Math.max(32,Math.round(_t/4)); }
+          p["VVU:save"].inputs.filename_prefix="one-node-flux-2-klein/FK";
+          _qSave="VVU:save";
+        } else {
+          p["FKU:img"].inputs.image=inputName;
+          p["FKU:unet"].inputs.unet_name=S.upscaleModel;
+          p["FKU:vae"].inputs.vae_name=S.upscaleVae;
+          p["FKU:resize"].inputs["resize_type.multiplier"]=f;
+          const _qt=_upTileSize();
+          p["FKU:enc"].inputs.tile_size=_qt; p["FKU:enc"].inputs.overlap=_qt/4;
+          p["FKU:dec"].inputs.tile_size=_qt; p["FKU:dec"].inputs.overlap=_qt/4;
+          p["FKU:sampler"].inputs.seed=Math.floor(Math.random()*999999999999);
+          p["FKU:save"].inputs.filename_prefix="one-node-flux-2-klein/FK";
+        }
+        _activeSaveNode=_qSave;
         if(S.autoSave===false){
-          const imgsRef=p["FKU:save"].inputs.images;
-          p["FKU:save"]={ class_type:"PreviewImage", inputs:{images:imgsRef}, _meta:{title:"Preview (unsaved)"} };
+          const imgsRef=p[_qSave].inputs.images;
+          p[_qSave]={ class_type:"PreviewImage", inputs:{images:imgsRef}, _meta:{title:"Preview (unsaved)"} };
         }
         // Route completion through the normal single-image path.
         _activeS=S; _activeShowFinal=showFinal; _activeShowFinalBatch=showFinalBatch;
@@ -12869,7 +12902,7 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
         if(activePill==="upscale"){
           if(!_upSlot.hasFile()){_slotErr(_upSlot,_upSlotLbl);return;}
           // VOSR2 uses its own bundled model — no separate upscale model/VAE picks required.
-          if(S.upEngine!=="vosr2"){
+          if(S.upEngine!=="vosr2"&&S.upEngine!=="ksr"){
           if(!S.upscaleModel){showError("放大：请先在设置里选择「放大模型 (SeedVR2)」。");openOverlay(settingsOverlay);return;}
           if(!S.upscaleVae){showError("放大：请先在设置里选择「放大 VAE」。");openOverlay(settingsOverlay);return;}
           }
@@ -13027,7 +13060,7 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
         else if(isSceneMode) wfUrl="/flux_klein/workflow_scene_transfer";
         else if(isStyleMode) wfUrl="/flux_klein/workflow_style_transfer";
         else if(isPoseMode) wfUrl="/flux_klein/workflow_pose";
-        else if(isUpscaleMode) wfUrl=(S.upEngine==="vosr2")?"/flux_klein/workflow_upscale_vosr2":"/flux_klein/workflow_upscale";
+        else if(isUpscaleMode) wfUrl=(S.upEngine==="vosr2")?"/flux_klein/workflow_upscale_vosr2":(S.upEngine==="ksr")?"/flux_klein/workflow_upscale_ksr":"/flux_klein/workflow_upscale";
         else if(isCutoutMode) wfUrl="/flux_klein/workflow_white_cutout";
         else wfUrl="/flux_klein/workflow_t2i";
         let wfData;
@@ -13417,6 +13450,18 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
             { const _t=Math.max(512,_upTileSize()); set("VVU:up","vae_tile_size",_t); set("VVU:up","vae_tile_overlap",Math.max(32,Math.round(_t/4))); }
             set("VVU:save","filename_prefix","one-node-flux-2-klein/FK");
             _applyAutoSave("VVU:save");
+          } else if(S.upEngine==="ksr"){
+            // Kandinsky ImageSR 2.0: single-pass super-resolution. Fixed transformer + FLUX.1 ae VAE,
+            // no separate model/VAE picks. upscale_factor only supports 2 or 4; creativity 0-8 is the knob.
+            const _kf=(+S.upscaleFactor>=3)?4:2;
+            set("FKK:img","image",_upSlot.name||"example.png");
+            set("FKK:up","upscale_factor",String(_kf));
+            set("FKK:up","creativity",Math.max(0,Math.min(8,+S.upCreativity||4)));
+            set("FKK:up","overlap",0.25);
+            set("FKK:up","tile_batch_size",1);
+            set("FKK:loader","weight_dtype","fp8_e4m3fn");
+            set("FKK:save","filename_prefix","one-node-flux-2-klein/FK");
+            _applyAutoSave("FKK:save");
           } else {
           set("FKU:img","image",_upSlot.name||"example.png");
           set("FKU:unet","unet_name",S.upscaleModel);

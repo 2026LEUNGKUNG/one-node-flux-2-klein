@@ -510,6 +510,7 @@ PromptServer.instance.routes.get("/flux_klein/workflow_faceswap")(_serve_json("w
 PromptServer.instance.routes.get("/flux_klein/workflow_pose")(_serve_json("workflows/pose_workflow.json"))
 PromptServer.instance.routes.get("/flux_klein/workflow_upscale")(_serve_json("workflows/upscale_workflow.json"))
 PromptServer.instance.routes.get("/flux_klein/workflow_upscale_vosr2")(_serve_json("workflows/upscale_vosr2_workflow.json"))
+PromptServer.instance.routes.get("/flux_klein/workflow_upscale_ksr")(_serve_json("workflows/upscale_ksr_workflow.json"))
 PromptServer.instance.routes.get("/flux_klein/workflow_remove_bg")(_serve_json("workflows/remove_bg_workflow.json"))
 PromptServer.instance.routes.get("/flux_klein/workflow_depth")(_serve_json("workflows/depth_workflow.json"))
 PromptServer.instance.routes.get("/flux_klein/workflow_product")(_serve_json("workflows/product_workflow.json"))

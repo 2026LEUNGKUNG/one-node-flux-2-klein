@@ -1,0 +1,68 @@
+{
+  "FKK:img": {
+    "class_type": "LoadImage",
+    "inputs": {
+      "image": "example.png",
+      "upload": "image"
+    },
+    "_meta": {
+      "title": "Load Image"
+    }
+  },
+  "FKK:loader": {
+    "class_type": "KandinskySRModelLoader",
+    "inputs": {
+      "model_name": "kandinsky_imagesr_2.0.safetensors",
+      "weight_dtype": "default"
+    },
+    "_meta": {
+      "title": "Kandinsky SR Loader"
+    }
+  },
+  "FKK:vae": {
+    "class_type": "VAELoader",
+    "inputs": {
+      "vae_name": "ae.safetensors"
+    },
+    "_meta": {
+      "title": "FLUX.1 VAE"
+    }
+  },
+  "FKK:up": {
+    "class_type": "KandinskySRUpscale",
+    "inputs": {
+      "sr_model": [
+        "FKK:loader",
+        0
+      ],
+      "vae": [
+        "FKK:vae",
+        0
+      ],
+      "image": [
+        "FKK:img",
+        0
+      ],
+      "upscale_factor": "4",
+      "creativity": 4,
+      "overlap": 0.25,
+      "tile_batch_size": 1
+    },
+    "_meta": {
+      "title": "Kandinsky SR Upscale"
+    }
+  },
+  "FKK:save": {
+    "class_type": "SaveImage",
+    "inputs": {
+      "images": [
+        "FKK:up",
+        0
+      ],
+      "filename_prefix": "one-node-flux-2-klein/FK"
+    },
+    "_meta": {
+      "title": "Save Image"
+    }
+  }
+}
