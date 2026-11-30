@@ -2,7 +2,7 @@ import { app } from "../../scripts/app.js";
 import { api } from "../../scripts/api.js";
 // Build banner — check F12 console to confirm which version the browser loaded.
 const FK_NAME = "FluxKlein";
-const FK_VERSION = "1.11.0";
+const FK_VERSION = "1.12.0";
 const FK_BUILD = FK_NAME + " v" + FK_VERSION;
 try{console.log("[FK build] "+FK_BUILD);}catch(e){}
 console.log('[FK] '+FK_BUILD);
@@ -12014,7 +12014,7 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
         menu.style.left=Math.max(4,Math.min(r.left,window.innerWidth-150))+"px";
         menu.style.top=(r.bottom+4)+"px";
         const mkIt=(label,fn)=>{ const b=mk("div",{padding:"8px 12px",fontSize:"11px",cursor:"pointer",color:C.text,whiteSpace:"nowrap"}); tx(b,_bi(label[0],label[1])); b.onmouseenter=()=>b.style.background=C.bg2; b.onmouseleave=()=>b.style.background="transparent"; b.onclick=()=>{ menu.remove(); fn(); }; return b; };
-        menu.append(mkIt(["导出预设","Export presets"],()=>_exportPresetBtn.click()), mkIt(["导入预设","Import presets"],()=>_openImportMenu(anchor)));
+        menu.append(mkIt(["导出预设","Export presets"],()=>_exportPresetBtn.click()), mkIt(["导入：替换","Import: replace"],()=>{ _importMode="replace"; _importPresetInp.click(); }), mkIt(["导入：追加","Import: append"],()=>{ _importMode="append"; _importPresetInp.click(); }), mkIt(["恢复默认提示词","Reset presets"],()=>_resetPresetDefaults()));
         document.body.appendChild(menu);
         const off=(e)=>{ if(!menu.contains(e.target)){ menu.remove(); document.removeEventListener("mousedown",off,true); } };
         setTimeout(()=>document.addEventListener("mousedown",off,true),0);
