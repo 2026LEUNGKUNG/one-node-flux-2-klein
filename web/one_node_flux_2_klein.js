@@ -2,7 +2,7 @@ import { app } from "../../scripts/app.js";
 import { api } from "../../scripts/api.js";
 // Build banner — check F12 console to confirm which version the browser loaded.
 const FK_NAME = "FluxKlein";
-const FK_VERSION = "1.15.0";
+const FK_VERSION = "1.16.0";
 const FK_BUILD = FK_NAME + " v" + FK_VERSION;
 try{console.log("[FK build] "+FK_BUILD);}catch(e){}
 console.log('[FK] '+FK_BUILD);
@@ -10867,9 +10867,10 @@ width:"34px",background:C.bg2,border:`1px solid ${C.border}`,borderRadius:"4px",
         S.userLoras=_UL_DEFAULT_SLOTS(); persist(); _ulRebuildRows(); _ulUpdateBtn();
         _flashBtn(_ulBtn,_fkLang==="zh"?"✓ 已恢复默认":"✓ Reset");
       };
-      const _ulDoExport=()=>{
+      const _ulDoExport=async()=>{
         try{
-          const bundle={app:"one-node-flux-2-klein",type:"lora_config",exportedAt:new Date().toISOString(),userLoras:S.userLoras};
+          await _loadCustomTriggers();
+          const bundle={app:"one-node-flux-2-klein",type:"lora_config",exportedAt:new Date().toISOString(),userLoras:S.userLoras,lora_triggers_custom:window.__fkCustomTriggers||{}};
           const blob=new Blob([JSON.stringify(bundle,null,2)],{type:"application/json"});
           const url=URL.createObjectURL(blob); const a=document.createElement("a"); a.href=url;
           a.download="flux-klein-loras-"+new Date().toISOString().slice(0,10)+".json";
@@ -10883,10 +10884,15 @@ width:"34px",background:C.bg2,border:`1px solid ${C.border}`,borderRadius:"4px",
           const data=JSON.parse(await f.text());
           if(!data||!Array.isArray(data.userLoras)) throw new Error("no lora config");
           const _mode=_ulImportMode||"replace";
-          if(_mode==="replace"&&!await fkConfirm(_fkLang==="zh"?"导入替换会清空当前所有 LoRA 配置，确定继续？":"Import (replace) clears the current LoRA config. Continue?")) return;
+          if(_mode==="replace"&&!await fkConfirm(_fkLang==="zh"?"导入替换会清空当前所有 LoRA 配置及自定义触发词，确定继续？":"Import (replace) clears the current LoRA config and custom trigger words. Continue?")) return;
           const norm=data.userLoras.map(l=>({name:(l&&l.name)||"",strength:(l&&isFinite(+l.strength))?+l.strength:1.0,enabled:!(l&&l.enabled===false)}));
           if(_mode==="append"){ const cur=(S.userLoras||[]).slice(); S.userLoras=cur.concat(norm).slice(0,_UL_MAX); }
           else { S.userLoras=norm; }
+          if(data.lora_triggers_custom&&typeof data.lora_triggers_custom==="object"){
+            await _loadCustomTriggers();
+            window.__fkCustomTriggers=(_mode==="append")?Object.assign({},window.__fkCustomTriggers||{},data.lora_triggers_custom):Object.assign({},data.lora_triggers_custom);
+            try{ await api.fetchApi("/flux_klein/config",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({lora_triggers_custom:window.__fkCustomTriggers})}); }catch(e2){ console.warn("[FluxKlein] save imported triggers:",e2); }
+          }
           persist(); _ulRebuildRows(); _ulUpdateBtn();
           _flashBtn(_ulBtn,"✓ Imported");
         }catch(e){ console.warn("[FluxKlein] import loras:",e); _flashBtn(_ulBtn,"Invalid format",false); }
