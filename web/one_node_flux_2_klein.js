@@ -2,7 +2,7 @@ import { app } from "../../scripts/app.js";
 import { api } from "../../scripts/api.js";
 // Build banner — check F12 console to confirm which version the browser loaded.
 const FK_NAME = "FluxKlein";
-const FK_VERSION = "1.14.0";
+const FK_VERSION = "1.15.0";
 const FK_BUILD = FK_NAME + " v" + FK_VERSION;
 try{console.log("[FK build] "+FK_BUILD);}catch(e){}
 console.log('[FK] '+FK_BUILD);
@@ -454,8 +454,8 @@ function fkModal(opts){
     if(opts.checkbox){
       var _cwrap=document.createElement("label");
       _cwrap.style.cssText="display:flex;align-items:center;gap:8px;margin-top:12px;font-size:12px;color:var(--fk-text);cursor:pointer;user-select:none";
-      var _cb=document.createElement("input"); _cb.type="checkbox"; _cb.checked=!!opts.checkbox.checked;
-      _cb.style.cssText="width:15px;height:15px;accent-color:var(--fk-lime);cursor:pointer";
+      var _cb=document.createElement("input"); _cb.type="checkbox"; _cb.checked=!!opts.checkbox.checked; _cb.className="fk-modal-check";
+      _cb.style.cssText="width:15px;height:15px;cursor:pointer";
       var _clbl=document.createElement("span"); _clbl.textContent=opts.checkbox.label;
       _cwrap.appendChild(_cb); _cwrap.appendChild(_clbl);
       if(opts.checkbox.ref) opts.checkbox.ref.checked=_cb.checked;
@@ -1859,7 +1859,7 @@ app.registerExtension({
       if(!document.getElementById("fk-styles")){
         const styleEl=document.createElement("style");
         styleEl.id="fk-styles";
-        styleEl.textContent=`.fk-nummenu{counter-reset:fkmi;}
+        styleEl.textContent=`.fk-modal-check{appearance:none;-webkit-appearance:none;box-sizing:border-box;width:15px;height:15px;border:1.5px solid var(--fk-borderH);border-radius:4px;background:transparent;cursor:pointer;position:relative;flex-shrink:0}.fk-modal-check:checked{background:var(--fk-lime);border-color:var(--fk-lime)}.fk-modal-check:checked::after{content:"";position:absolute;left:4px;top:1px;width:4px;height:8px;border:solid #111;border-width:0 2px 2px 0;transform:rotate(45deg)}:root.fk-light .fk-modal-check{border-color:#8a94a6}.fk-nummenu{counter-reset:fkmi;}
 .fk-nummenu>button{display:flex;align-items:center;gap:8px;width:100%;box-sizing:border-box;border:none!important;background:transparent!important;border-radius:0!important;text-align:left!important;justify-content:flex-start!important;color:var(--fk-text)!important;padding:7px 12px!important;font-size:11px!important;font-weight:400!important;margin:0!important;}
 .fk-nummenu>button:hover{background:var(--fk-bg3)!important;}
 .fk-nummenu>button::before{counter-increment:fkmi;content:counter(fkmi);min-width:16px;height:16px;padding:0 3px;box-sizing:border-box;border-radius:50%;border:none;color:var(--fk-muted);display:inline-flex;align-items:center;justify-content:center;font-size:10px;line-height:1;flex-shrink:0;}
