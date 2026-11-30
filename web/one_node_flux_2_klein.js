@@ -2,7 +2,7 @@ import { app } from "../../scripts/app.js";
 import { api } from "../../scripts/api.js";
 // Build banner — check F12 console to confirm which version the browser loaded.
 const FK_NAME = "FluxKlein";
-const FK_VERSION = "1.18.6";
+const FK_VERSION = "1.18.7";
 const FK_BUILD = FK_NAME + " v" + FK_VERSION;
 try{console.log("[FK build] "+FK_BUILD);}catch(e){}
 console.log('[FK] '+FK_BUILD);
@@ -9602,9 +9602,11 @@ width:"34px",background:C.bg2,border:`1px solid ${C.border}`,borderRadius:"4px",
         const ksr=(S.upEngine==="ksr");
         const dim=(el,on)=>{ if(!el) return; el.style.opacity=on?"0.35":""; el.style.pointerEvents=on?"none":""; };
         dim(_upStepsRow,vosr||ksr); dim(_upCCRow,ksr);
-        if(_upCreativityRow) _upCreativityRow.style.display=ksr?"":"none";
-        if(_upPrecRow) _upPrecRow.style.display=ksr?"":"none";
-        if(_upOverlapRow) _upOverlapRow.style.display=ksr?"":"none";
+        if(_upCreativityRow) _upCreativityRow.style.display=ksr?"flex":"none";
+        if(_upPrecRow) _upPrecRow.style.display=ksr?"flex":"none";
+        if(_upOverlapRow) _upOverlapRow.style.display=ksr?"flex":"none";
+        if(_upFactorNI) _upFactorNI.style.display=ksr?"none":"";
+        if(_upFactorDD) _upFactorDD.el.style.display=ksr?"":"none";
       };
       const _upFactorRow=mk("div",{display:"flex",alignItems:"center",gap:"6px"});
       // Fixed label width keeps this row and the VAE tile row below it left-aligned,
@@ -9616,7 +9618,11 @@ width:"34px",background:C.bg2,border:`1px solid ${C.border}`,borderRadius:"4px",
       const _upFactorNI=NI("",Math.max(1,Math.min(8,+S.upscaleFactor||2)),1,8,1,(v)=>{
         S.upscaleFactor=Math.max(1,Math.min(8,Math.round(v)||2)); _upRefreshPreview(); persist();
       },"60px");
-      _upFactorRow.append(_upFactorLbl,_upFactorNI);
+      const _upFactorDD=DD(["2","4"],String((+S.upscaleFactor>=3)?4:2),v=>{
+        S.upscaleFactor=parseInt(v)||2; _upRefreshPreview(); persist();
+      },true);
+      _upFactorDD.el.style.width="70px";
+      _upFactorRow.append(_upFactorLbl,_upFactorNI,_upFactorDD.el);
       // VAE tile size — trades speed for VRAM. Smaller tiles decode in smaller chunks,
       // which is what avoids OOM on low-VRAM cards during the tiled VAE decode.
       // ComfyUI clamps overlap to tile_size/4 when tile < overlap*4, so 512/256/128 map
