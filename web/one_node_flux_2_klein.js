@@ -2,7 +2,7 @@ import { app } from "../../scripts/app.js";
 import { api } from "../../scripts/api.js";
 // Build banner — check F12 console to confirm which version the browser loaded.
 const FK_NAME = "FluxKlein";
-const FK_VERSION = "1.10.0";
+const FK_VERSION = "1.11.0";
 const FK_BUILD = FK_NAME + " v" + FK_VERSION;
 try{console.log("[FK build] "+FK_BUILD);}catch(e){}
 console.log('[FK] '+FK_BUILD);
@@ -451,6 +451,17 @@ function fkModal(opts){
     title.style.cssText = "font-size:13px;font-weight:700;color:var(--fk-text);line-height:1.55;white-space:pre-wrap;word-break:break-word";
     title.textContent = opts.message || "";
     box.appendChild(title);
+    if(opts.checkbox){
+      var _cwrap=document.createElement("label");
+      _cwrap.style.cssText="display:flex;align-items:center;gap:8px;margin-top:12px;font-size:12px;color:var(--fk-text);cursor:pointer;user-select:none";
+      var _cb=document.createElement("input"); _cb.type="checkbox"; _cb.checked=!!opts.checkbox.checked;
+      _cb.style.cssText="width:15px;height:15px;accent-color:var(--fk-lime);cursor:pointer";
+      var _clbl=document.createElement("span"); _clbl.textContent=opts.checkbox.label;
+      _cwrap.appendChild(_cb); _cwrap.appendChild(_clbl);
+      if(opts.checkbox.ref) opts.checkbox.ref.checked=_cb.checked;
+      _cb.addEventListener("change",function(){ if(opts.checkbox.ref) opts.checkbox.ref.checked=_cb.checked; });
+      box.appendChild(_cwrap);
+    }
     var input = null;
     if(opts.type === "prompt"){
       input = document.createElement("input");
@@ -10849,6 +10860,13 @@ width:"34px",background:C.bg2,border:`1px solid ${C.border}`,borderRadius:"4px",
       _ulBtn.onclick=()=>{ _ulOverlay.style.display="flex"; };
       // 批次T: +LoRA 右键 → 导入/导出 LoRA 配置（与提示词预设一致）
       const _ulImportInp=mk("input",{display:"none"}); _ulImportInp.type="file"; _ulImportInp.accept="application/json,.json"; document.body.appendChild(_ulImportInp);
+      let _ulImportMode="replace";
+      const _UL_DEFAULT_SLOTS=()=>[{name:"",strength:1.0},{name:"",strength:1.0},{name:"",strength:1.0}];
+      const _ulResetDefaults=async()=>{
+        if(!await fkConfirm(_fkLang==="zh"?"恢复默认会清空当前所有 LoRA 配置，确定继续？":"Reset clears the current LoRA config and restores the default empty slots. Continue?")) return;
+        S.userLoras=_UL_DEFAULT_SLOTS(); persist(); _ulRebuildRows(); _ulUpdateBtn();
+        _flashBtn(_ulBtn,_fkLang==="zh"?"✓ 已恢复默认":"✓ Reset");
+      };
       const _ulDoExport=()=>{
         try{
           const bundle={app:"one-node-flux-2-klein",type:"lora_config",exportedAt:new Date().toISOString(),userLoras:S.userLoras};
@@ -10864,8 +10882,11 @@ width:"34px",background:C.bg2,border:`1px solid ${C.border}`,borderRadius:"4px",
         try{
           const data=JSON.parse(await f.text());
           if(!data||!Array.isArray(data.userLoras)) throw new Error("no lora config");
-          if(!await fkConfirm(_fkLang==="zh"?("导入会覆盖当前全部 LoRA 配置，确定继续？"):"Import will overwrite the current LoRA config. Continue?")) return;
-          S.userLoras=data.userLoras.map(l=>({name:(l&&l.name)||"",strength:(l&&isFinite(+l.strength))?+l.strength:1.0,enabled:!(l&&l.enabled===false)}));
+          const _mode=_ulImportMode||"replace";
+          if(_mode==="replace"&&!await fkConfirm(_fkLang==="zh"?"导入替换会清空当前所有 LoRA 配置，确定继续？":"Import (replace) clears the current LoRA config. Continue?")) return;
+          const norm=data.userLoras.map(l=>({name:(l&&l.name)||"",strength:(l&&isFinite(+l.strength))?+l.strength:1.0,enabled:!(l&&l.enabled===false)}));
+          if(_mode==="append"){ const cur=(S.userLoras||[]).slice(); S.userLoras=cur.concat(norm).slice(0,_UL_MAX); }
+          else { S.userLoras=norm; }
           persist(); _ulRebuildRows(); _ulUpdateBtn();
           _flashBtn(_ulBtn,"✓ Imported");
         }catch(e){ console.warn("[FluxKlein] import loras:",e); _flashBtn(_ulBtn,"Invalid format",false); }
@@ -10878,7 +10899,7 @@ width:"34px",background:C.bg2,border:`1px solid ${C.border}`,borderRadius:"4px",
         menu.style.left=Math.max(4,Math.min(r.left,window.innerWidth-170))+"px";
         menu.style.top=(r.bottom+4)+"px";
         const mkIt=(label,fn)=>{ const b=mk("div",{padding:"8px 12px",fontSize:"11px",cursor:"pointer",color:C.text,whiteSpace:"nowrap"}); tx(b,_bi(label[0],label[1])); b.onmouseenter=()=>b.style.background=C.bg2; b.onmouseleave=()=>b.style.background="transparent"; b.onclick=()=>{ menu.remove(); fn(); }; return b; };
-        menu.append(mkIt(["导出 LoRA 配置","Export LoRA config"],_ulDoExport), mkIt(["导入 LoRA 配置","Import LoRA config"],()=>_ulImportInp.click()));
+        menu.append(mkIt(["导出 LoRA 配置","Export LoRA config"],_ulDoExport), mkIt(["导入：替换","Import: replace"],()=>{ _ulImportMode="replace"; _ulImportInp.click(); }), mkIt(["导入：追加","Import: append"],()=>{ _ulImportMode="append"; _ulImportInp.click(); }), mkIt(["恢复默认 LoRA","Reset LoRA"],()=>_ulResetDefaults()));
         document.body.appendChild(menu);
         const off=(e)=>{ if(!menu.contains(e.target)){ menu.remove(); document.removeEventListener("mousedown",off,true); } };
         setTimeout(()=>document.addEventListener("mousedown",off,true),0);
@@ -14409,13 +14430,23 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
       _galSelDelBtn.onclick=async()=>{
         const items=_galImages.filter(v=>_galSel.has(v.filename));
         if(!items.length) return;
-        const okc=await fkConfirm(_fkLang==="zh"?("确定删除 "+items.length+" 张图片？此操作不可撤销。"):("Delete "+items.length+" image(s)? This cannot be undone."));
+        const _isFav=v=>{ const m=_galMetas[v.filename]||{}; return !!m.favorite; };
+        const favCount=items.filter(_isFav).length;
+        const _ck={checked:false};
+        let _msg;
+        if(_fkLang==="zh"){ _msg="确定删除 "+items.length+" 张图片？此操作不可撤销。"+(favCount?("（其中 "+favCount+" 张为收藏图片）"):""); }
+        else { _msg="Delete "+items.length+" image(s)? This cannot be undone."+(favCount?(" ("+favCount+" favorited)"):""); }
+        const _opt = favCount?{checkbox:{label:(_fkLang==="zh"?"连同收藏图片一起删除":"Also delete favorited images"),checked:false,ref:_ck}}:{};
+        const okc=await fkConfirm(_msg,_opt);
         if(!okc) return;
+        const alsoFav = favCount? _ck.checked : false;
+        const delItems = alsoFav? items : items.filter(v=>!_isFav(v));
+        if(!delItems.length){ tx(_galSelDelBtn,_bi("✓ 收藏已保留","✓ Favorites kept")); setTimeout(()=>{ if(!_galSelDelBtn.disabled) tx(_galSelDelBtn,_T("Delete selected")); },1400); return; }
         _galSelDelBtn.disabled=true; tx(_galSelDelBtn,"Deleting…");
-        Promise.all(items.map(v=>api.fetchApi("/flux_klein/delete",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({filename:v.filename,subfolder:v.subfolder||""})}).then(r=>r.json()).catch(()=>({ok:false}))))
+        Promise.all(delItems.map(v=>api.fetchApi("/flux_klein/delete",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({filename:v.filename,subfolder:v.subfolder||""})}).then(r=>r.json()).catch(()=>({ok:false}))))
           .then(res=>{
-            res.forEach((d,i)=>{ if(d&&d.ok){ const fn=items[i].filename; delete _galMetas[fn]; const gi=_galImages.findIndex(x=>x.filename===fn); if(gi!==-1)_galImages.splice(gi,1); } });
-            _galTotal=Math.max(0,_galTotal-items.length);
+            res.forEach((d,i)=>{ if(d&&d.ok){ const fn=delItems[i].filename; delete _galMetas[fn]; const gi=_galImages.findIndex(x=>x.filename===fn); if(gi!==-1)_galImages.splice(gi,1); } });
+            _galTotal=Math.max(0,_galTotal-delItems.length);
             _galSel.clear(); _galNeedsRefresh=true;
             galGrid.innerHTML=""; _galAppend(_galImages,0);
             tx(galTitle,_T("Gallery")+"  ("+_galTotal+")");
