@@ -2,7 +2,7 @@ import { app } from "../../scripts/app.js";
 import { api } from "../../scripts/api.js";
 // Build banner — check F12 console to confirm which version the browser loaded.
 const FK_NAME = "FluxKlein";
-const FK_VERSION = "1.18.2";
+const FK_VERSION = "1.18.3";
 const FK_BUILD = FK_NAME + " v" + FK_VERSION;
 try{console.log("[FK build] "+FK_BUILD);}catch(e){}
 console.log('[FK] '+FK_BUILD);
@@ -177,7 +177,7 @@ const _ZH = {
   "Gallery":"画廊","Help":"帮助","Settings":"设置","Generate":"生成","Upscale":"放大","Auto-save":"自动保存",
   "CUTOUT":"\u62a0\u56fe", "Cutout":"\u62a0\u56fe", "Cutout slot":"\u62a0\u56fe\u56fe\u69fd", "Detect model":"\u8bc6\u522b\u6a21\u578b", "Keep background":"\u4fdd\u7559\u80cc\u666f", "Auto-cut note":"\u9ad8\u7cbe\u5ea6\u6263\u56fe\uff0c\u8f93\u51fa\u900f\u660ePNG\u3002\u8fb9\u7f18\u7cbe\u4fee\u8ba9\u53d1\u4e1d\u7b49\u8fb9\u7f18\u66f4\u5e72\u51c0\u3002\u5f00\u542f\u4fdd\u7559\u80cc\u666f\u5219\u53ea\u4fdd\u7559\u80cc\u666f\u3002", "Cutting…":"\u62a0\u56fe\u4e2d", "birefnet-general-lite":"\u9ad8\u7cbe\u5ea6 \u00b7 \u5feb (birefnet-lite)", "birefnet-general":"\u9ad8\u7cbe\u5ea6\u901a\u7528 \u00b7 \u4e2d (birefnet)", "birefnet-portrait":"\u9ad8\u7cbe\u5ea6\u4eba\u50cf \u00b7 \u4e2d (birefnet-portrait)", "birefnet-massive":"\u6700\u9ad8\u7cbe\u5ea6 \u00b7 \u5f88\u6162 (birefnet-massive)", "isnet-general-use":"\u901a\u7528 \u00b7 \u6700\u5feb (isnet)", "u2net_human_seg":"\u4eba\u50cf \u00b7 \u6700\u5feb (u2net_human_seg)", "isnet-anime":"\u52a8\u6f2b (isnet-anime)", "u2net":"\u901a\u7528 (u2net)", "sam":"SAM \u901a\u7528 (sam)", "Edge refine":"\u8fb9\u7f18\u7cbe\u4fee", "Refine mask":"\u66f4\u7cbe\u7ec6\u6263\u56fe", "Edge shrink":"\u8fb9\u7f18\u6536\u7f29", "Edge feather":"\u8fb9\u7f18\u7fbd\u5316", "Work side":"\u5de5\u4f5c\u5206\u8fa8\u7387", "Advanced settings":"\u9ad8\u7ea7\u8bbe\u7f6e", "Engine":"\u5f15\u64ce", "Lock prompt":"\u9501\u5b9a\u63d0\u793a\u8bcd", "BiRefNet cutout":"BiRefNet \u6263\u56fe", "SAM prompt lock":"SAM \u63d0\u793a\u8bcd\u9501\u5b9a", "SAM model":"SAM \u6a21\u578b", "Bg: checker":"\u5e95\u8272 \u68cb\u76d8", "Bg: original":"\u5e95\u8272 \u539f\u56fe", "Bg: color":"\u5e95\u8272 \u989c\u8272", "Import: replace":"\u5bfc\u5165\uff1a\u66ff\u6362", "Import: append":"\u5bfc\u5165\uff1a\u8ffd\u52a0", "Drag on the image to draw a box":"\u5728\u56fe\u4e0a\u62d6\u52a8\u753b\u51fa\u9009\u6846\uff0c\u53ea\u4fdd\u7559\u6846\u5185\u4e3b\u4f53", "Background":"\u80cc\u666f", "Transparent":"\u900f\u660e", "Solid color":"\u7eaf\u8272",
   "White-bg cutout (no model)":"白底抠图（无需模型）", "White tolerance":"白色容差", "Edge softness":"边缘柔化", "Auto-cut note (white)":"白底/纯色背景抠图，不加载模型、速度快。先让产品图背景接近纯色，再调容差与柔化。开启保留背景则只留背景。",
-  "SeedVR2: invents fine detail, best on small inputs; needs an upscale model + VAE. VOSR2: one-step super-resolution, faster and lighter; uses its own bundled model (no separate picks). Kandinsky: single-pass super-resolution with a Creativity slider (0 = faithful, 8 = more invented detail); uses its own fixed model + the FLUX.1 ae VAE. SeedVR2 is the default.":"SeedVR2：擅长凭空补出细节，小图效果最好；需另选放大模型 + VAE。VOSR2：单步超分，更快更省；用自带模型（无需另选）。Kandinsky：单步超分，带「创意度」滑块（0=忠实原图，8=更多脑补细节）；用自带固定模型 + FLUX.1 的 ae VAE。默认是 SeedVR2。","The image is encoded and decoded in square tiles instead of all at once. Smaller tiles use less VRAM but are a bit slower. Drop to 256 or 128 if the upscale runs out of memory. This also applies to the Upscale button in the other modes.":"图像按方形分块逐块编码解码，而不是一次性处理整张。分块越小越省显存，但稍慢。放大时爆显存就降到 256 或 128。此项也作用于其它模式里的放大按钮。","Kandinsky SR: 0 = faithful to the source, 8 = the model invents more detail. 4 is the balanced default.":"Kandinsky 超分：0=忠实原图，8=模型脑补更多细节。4 为均衡默认值。","Pre":"先缩放","Post":"后缩放",
+  "SeedVR2: invents fine detail, best on small inputs; needs an upscale model + VAE.\nVOSR2: one-step super-resolution, faster and lighter; uses its own bundled model (no separate picks).\nKandinsky: single-pass super-resolution with a Creativity slider (0 = faithful, 8 = more invented detail); uses its own fixed model + the FLUX.1 ae VAE. Default: Kandinsky.":"SeedVR2：擅长凭空补出细节，小图效果最好；需另选放大模型 + VAE。\nVOSR2：单步超分，更快更省；用自带模型（无需另选）。\nKandinsky：单步超分，带「创意度」滑块（0=忠实原图，8=更多脑补细节）；用自带固定模型 + FLUX.1 的 ae VAE。默认是 Kandinsky。","The image is encoded and decoded in square tiles instead of all at once. Smaller tiles use less VRAM but are a bit slower. Drop to 256 or 128 if the upscale runs out of memory. This also applies to the Upscale button in the other modes.":"图像按方形分块逐块编码解码，而不是一次性处理整张。分块越小越省显存，但稍慢。放大时爆显存就降到 256 或 128。此项也作用于其它模式里的放大按钮。","Kandinsky SR: 0 = faithful to the source, 8 = the model invents more detail. 4 is the balanced default.":"Kandinsky 超分：0=忠实原图，8=模型脑补更多细节。4 为均衡默认值。","Save the current settings as the default configuration (used on fresh install / when state is cleared)":"把当前设置保存为默认配置（用于全新安装 / 清除状态时）","Pre":"先缩放","Post":"后缩放",
   "Mode":"模式","Before":"之前","After":"之后","Multi-Edit":"多图编辑","Single-Edit":"单图编辑","Paint":"绘画","Depth":"深度","Depth image":"深度图","Retouch":"精修","Product slot":"产品图","Skeleton":"骨架","Transfer":"迁移","Product":"产品", "Wash":"洗图","Lineart":"线条","Line options":"线条参数","Line pre":"线条预处理","Switch to line map":"切到线条图","Line res":"线条分辨率","Auto-upscale to original size":"自动放大到原尺寸","Reference strength":"参考强度","More modules":"更多模块","Show all":"全部显示",
   "Show original":"显示原图","Show depth map":"显示深度图",
   "Switch to original":"切到原图","Switch to depth map":"切到深度图",
@@ -1099,7 +1099,7 @@ function mkInfoBtn(text){
   btn.addEventListener("mouseenter",()=>{
     const tip=_fkGetTip();
     const r=btn.getBoundingClientRect();
-    tx(tip,text);
+    tx(tip,text); tip.style.whiteSpace="pre-line";
     tip.style.display="block";
     const tipW=240;
     let left=r.left+r.width/2-tipW/2;
@@ -9593,7 +9593,7 @@ width:"34px",background:C.bg2,border:`1px solid ${C.border}`,borderRadius:"4px",
         S.upEngine=(v==="VOSR2")?"vosr2":(v==="Kandinsky"?"ksr":"seedvr2"); persist(); _upEngineApply(); _upRefreshPreview();
       },true);
       _upEngineDD.el.style.width="70px";
-      _upEngineRow.append(_upEngineLbl,_upEngineDD.el,mkInfoBtn("SeedVR2: invents fine detail, best on small inputs; needs an upscale model + VAE. VOSR2: one-step super-resolution, faster and lighter; uses its own bundled model (no separate picks). Kandinsky: single-pass super-resolution with a Creativity slider (0 = faithful, 8 = more invented detail); uses its own fixed model + the FLUX.1 ae VAE. SeedVR2 is the default."));
+      _upEngineRow.append(_upEngineLbl,_upEngineDD.el,mkInfoBtn("SeedVR2: invents fine detail, best on small inputs; needs an upscale model + VAE.\nVOSR2: one-step super-resolution, faster and lighter; uses its own bundled model (no separate picks).\nKandinsky: single-pass super-resolution with a Creativity slider (0 = faithful, 8 = more invented detail); uses its own fixed model + the FLUX.1 ae VAE. Default: Kandinsky."));
       // SeedVR2-only controls (Steps) get dimmed when VOSR2 is selected.
       const _upEngineApply=()=>{
         const vosr=(S.upEngine==="vosr2");
