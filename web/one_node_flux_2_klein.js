@@ -2,7 +2,7 @@ import { app } from "../../scripts/app.js";
 import { api } from "../../scripts/api.js";
 // Build banner — check F12 console to confirm which version the browser loaded.
 const FK_NAME = "FluxKlein";
-const FK_VERSION = "1.18.5";
+const FK_VERSION = "1.18.6";
 const FK_BUILD = FK_NAME + " v" + FK_VERSION;
 try{console.log("[FK build] "+FK_BUILD);}catch(e){}
 console.log('[FK] '+FK_BUILD);
@@ -177,7 +177,7 @@ const _ZH = {
   "Gallery":"画廊","Help":"帮助","Settings":"设置","Generate":"生成","Upscale":"放大","Auto-save":"自动保存",
   "CUTOUT":"\u62a0\u56fe", "Cutout":"\u62a0\u56fe", "Cutout slot":"\u62a0\u56fe\u56fe\u69fd", "Detect model":"\u8bc6\u522b\u6a21\u578b", "Keep background":"\u4fdd\u7559\u80cc\u666f", "Auto-cut note":"\u9ad8\u7cbe\u5ea6\u6263\u56fe\uff0c\u8f93\u51fa\u900f\u660ePNG\u3002\u8fb9\u7f18\u7cbe\u4fee\u8ba9\u53d1\u4e1d\u7b49\u8fb9\u7f18\u66f4\u5e72\u51c0\u3002\u5f00\u542f\u4fdd\u7559\u80cc\u666f\u5219\u53ea\u4fdd\u7559\u80cc\u666f\u3002", "Cutting…":"\u62a0\u56fe\u4e2d", "birefnet-general-lite":"\u9ad8\u7cbe\u5ea6 \u00b7 \u5feb (birefnet-lite)", "birefnet-general":"\u9ad8\u7cbe\u5ea6\u901a\u7528 \u00b7 \u4e2d (birefnet)", "birefnet-portrait":"\u9ad8\u7cbe\u5ea6\u4eba\u50cf \u00b7 \u4e2d (birefnet-portrait)", "birefnet-massive":"\u6700\u9ad8\u7cbe\u5ea6 \u00b7 \u5f88\u6162 (birefnet-massive)", "isnet-general-use":"\u901a\u7528 \u00b7 \u6700\u5feb (isnet)", "u2net_human_seg":"\u4eba\u50cf \u00b7 \u6700\u5feb (u2net_human_seg)", "isnet-anime":"\u52a8\u6f2b (isnet-anime)", "u2net":"\u901a\u7528 (u2net)", "sam":"SAM \u901a\u7528 (sam)", "Edge refine":"\u8fb9\u7f18\u7cbe\u4fee", "Refine mask":"\u66f4\u7cbe\u7ec6\u6263\u56fe", "Edge shrink":"\u8fb9\u7f18\u6536\u7f29", "Edge feather":"\u8fb9\u7f18\u7fbd\u5316", "Work side":"\u5de5\u4f5c\u5206\u8fa8\u7387", "Advanced settings":"\u9ad8\u7ea7\u8bbe\u7f6e", "Engine":"\u5f15\u64ce", "Lock prompt":"\u9501\u5b9a\u63d0\u793a\u8bcd", "BiRefNet cutout":"BiRefNet \u6263\u56fe", "SAM prompt lock":"SAM \u63d0\u793a\u8bcd\u9501\u5b9a", "SAM model":"SAM \u6a21\u578b", "Bg: checker":"\u5e95\u8272 \u68cb\u76d8", "Bg: original":"\u5e95\u8272 \u539f\u56fe", "Bg: color":"\u5e95\u8272 \u989c\u8272", "Import: replace":"\u5bfc\u5165\uff1a\u66ff\u6362", "Import: append":"\u5bfc\u5165\uff1a\u8ffd\u52a0", "Drag on the image to draw a box":"\u5728\u56fe\u4e0a\u62d6\u52a8\u753b\u51fa\u9009\u6846\uff0c\u53ea\u4fdd\u7559\u6846\u5185\u4e3b\u4f53", "Background":"\u80cc\u666f", "Transparent":"\u900f\u660e", "Solid color":"\u7eaf\u8272",
   "White-bg cutout (no model)":"白底抠图（无需模型）", "White tolerance":"白色容差", "Edge softness":"边缘柔化", "Auto-cut note (white)":"白底/纯色背景抠图，不加载模型、速度快。先让产品图背景接近纯色，再调容差与柔化。开启保留背景则只留背景。",
-  "SeedVR2: invents fine detail, best on small inputs; needs an upscale model + VAE.\nVOSR2: one-step super-resolution, faster and lighter; uses its own bundled model (no separate picks).\nKandinsky: single-pass super-resolution with a Creativity slider (0 = faithful, 8 = more invented detail); uses its own fixed model + the FLUX.1 ae VAE. Default: Kandinsky.":"SeedVR2：擅长凭空补出细节，小图效果最好；需另选放大模型 + VAE。\nVOSR2：单步超分，更快更省；用自带模型（无需另选）。\nKandinsky：单步超分，带「创意度」滑块（0=忠实原图，8=更多脑补细节）；用自带固定模型 + FLUX.1 的 ae VAE。默认是 Kandinsky。","The image is encoded and decoded in square tiles instead of all at once. Smaller tiles use less VRAM but are a bit slower. Drop to 256 or 128 if the upscale runs out of memory. This also applies to the Upscale button in the other modes.":"图像按方形分块逐块编码解码，而不是一次性处理整张。分块越小越省显存，但稍慢。放大时爆显存就降到 256 或 128。此项也作用于其它模式里的放大按钮。","Precision":"精度","Kandinsky model precision. FP8 (default): lighter on VRAM, runs on more cards. BF16: full precision, sharper detail but needs more VRAM - switch to it if you have headroom and want the best quality.":"Kandinsky 模型精度。FP8（默认）：更省显存，多数显卡都能跑。BF16：全精度，细节更锐利但更吃显存——显存有余、追求最佳画质时切换。","Kandinsky SR: 0 = faithful to the source, 8 = the model invents more detail. 4 is the balanced default.":"Kandinsky 超分：0=忠实原图，8=模型脑补更多细节。4 为均衡默认值。","Save the current settings as the default configuration (used on fresh install / when state is cleared)":"把当前设置保存为默认配置（用于全新安装 / 清除状态时）","Pre":"先缩放","Post":"后缩放",
+  "SeedVR2: invents fine detail, best on small inputs; needs an upscale model + VAE.\nVOSR2: one-step super-resolution, faster and lighter; uses its own bundled model (no separate picks).\nKandinsky: single-pass super-resolution with a Creativity slider (0 = faithful, 8 = more invented detail); uses its own fixed model + the FLUX.1 ae VAE. Default: Kandinsky.":"SeedVR2：擅长凭空补出细节，小图效果最好；需另选放大模型 + VAE。\nVOSR2：单步超分，更快更省；用自带模型（无需另选）。\nKandinsky：单步超分，带「创意度」滑块（0=忠实原图，8=更多脑补细节）；用自带固定模型 + FLUX.1 的 ae VAE。默认是 Kandinsky。","The image is encoded and decoded in square tiles instead of all at once. Smaller tiles use less VRAM but are a bit slower. Drop to 256 or 128 if the upscale runs out of memory. This also applies to the Upscale button in the other modes.":"图像按方形分块逐块编码解码，而不是一次性处理整张。分块越小越省显存，但稍慢。放大时爆显存就降到 256 或 128。此项也作用于其它模式里的放大按钮。","Overlap":"重叠","How much neighbouring tiles overlap when Kandinsky processes a large image in tiles. Higher blends the seams better but is slower. 0.25 is the reference default; raise to 0.4 or 0.6 if you see a visible grid on big upscales.":"Kandinsky 分块处理大图时相邻瓦片的重叠比例。越高越能融合接缝，但更慢。0.25 为参考默认；大图出现网格状接缝时提到 0.4 或 0.6。","Precision":"精度","Kandinsky model precision. FP8 (default): lighter on VRAM, runs on more cards. BF16: full precision, sharper detail but needs more VRAM - switch to it if you have headroom and want the best quality.":"Kandinsky 模型精度。FP8（默认）：更省显存，多数显卡都能跑。BF16：全精度，细节更锐利但更吃显存——显存有余、追求最佳画质时切换。","Kandinsky SR: 0 = faithful to the source, 8 = the model invents more detail. 4 is the balanced default.":"Kandinsky 超分：0=忠实原图，8=模型脑补更多细节。4 为均衡默认值。","Save the current settings as the default configuration (used on fresh install / when state is cleared)":"把当前设置保存为默认配置（用于全新安装 / 清除状态时）","Pre":"先缩放","Post":"后缩放",
   "Mode":"模式","Before":"之前","After":"之后","Multi-Edit":"多图编辑","Single-Edit":"单图编辑","Paint":"绘画","Depth":"深度","Depth image":"深度图","Retouch":"精修","Product slot":"产品图","Skeleton":"骨架","Transfer":"迁移","Product":"产品", "Wash":"洗图","Lineart":"线条","Line options":"线条参数","Line pre":"线条预处理","Switch to line map":"切到线条图","Line res":"线条分辨率","Auto-upscale to original size":"自动放大到原尺寸","Reference strength":"参考强度","More modules":"更多模块","Show all":"全部显示",
   "Show original":"显示原图","Show depth map":"显示深度图",
   "Switch to original":"切到原图","Switch to depth map":"切到深度图",
@@ -1639,6 +1639,7 @@ app.registerExtension({
           _upKsrDefault: true, // marks this build defaults to Kandinsky; after the user picks an engine once, their choice is kept
           upCreativity: (saved.upCreativity===undefined||saved.upCreativity===null)?4:Math.max(0,Math.min(8,+saved.upCreativity||0)), // Kandinsky SR creativity 0-8
           upKsrPrec:     (saved.upKsrPrec==="bf16")?"bf16":"fp8", // Kandinsky SR precision: bf16 (sharper, more VRAM) | fp8 (default, lighter)
+          upKsrOverlap:  (saved.upKsrOverlap===undefined||isNaN(+saved.upKsrOverlap))?0.25:Math.max(0,Math.min(0.75,+saved.upKsrOverlap)), // Kandinsky SR tile overlap 0-0.75
           upscaleTile:   saved.upscaleTile||512,   // VAE tile size: 512 | 256 | 128 (lower = less VRAM)
           // Optional shrink BEFORE upscaling (0 = off). SeedVR2 adds far more detail when it
           // starts from a small source, so downsizing first often beats upscaling as-is.
@@ -1741,7 +1742,7 @@ app.registerExtension({
           poseImage:S.poseImage, poseRef:S.poseRef, poseLora:S.poseLora, editMode:S.editMode, paintSubMode:S.paintSubMode, paintBtnMode:S.paintBtnMode, productImage:S.productImage, poseMode:S.poseMode, poseProduct:S.poseProduct, editResizeLonger:S.editResizeLonger, depthRes:S.depthRes, depthDenoise:S.depthDenoise, depthReverse:S.depthReverse, depthPreset:S.depthPreset, depthTemp:S.depthTemp, depthMaxTokens:S.depthMaxTokens, depthMaxSize:S.depthMaxSize, depthThinking:S.depthThinking, depthOnlyRev:S.depthOnlyRev, _depthRevMigrated:S._depthRevMigrated, linePre:S.linePre, lineAutoUp:S.lineAutoUp,
           poseUseSizeSource:S.poseUseSizeSource, poseResizeLonger:S.poseResizeLonger, poseSizeSource:S.poseSizeSource,
           upscaleImage:S.upscaleImage, upscaleModel:S.upscaleModel, upscaleVae:S.upscaleVae,
-          upscaleFactor:S.upscaleFactor, upEngine:S.upEngine, upCreativity:S.upCreativity, upKsrPrec:S.upKsrPrec, _upKsrDefault:S._upKsrDefault, upscalePreLonger:S.upscalePreLonger, upscaleTile:S.upscaleTile,
+          upscaleFactor:S.upscaleFactor, upEngine:S.upEngine, upCreativity:S.upCreativity, upKsrPrec:S.upKsrPrec, upKsrOverlap:S.upKsrOverlap, _upKsrDefault:S._upKsrDefault, upscalePreLonger:S.upscalePreLonger, upscaleTile:S.upscaleTile,
           quickUpscaleFactor:S.quickUpscaleFactor,
           cutoutImage:S.cutoutImage, cutoutInvert:S.cutoutInvert, cutoutEdge:S.cutoutEdge, cutoutRefine:S.cutoutRefine, cutoutAdv:S.cutoutAdv, cutoutBgMode:S.cutoutBgMode, cutoutBgColor:S.cutoutBgColor, cutoutEdgeShrink:S.cutoutEdgeShrink, cutoutEdgeFeather:S.cutoutEdgeFeather, cutoutPaintMask:S.cutoutPaintMask,
           toneOriginal:S.toneOriginal, promptTone:S.promptTone, toneBlend:S.toneBlend, washRefs:S.washRefs, washRefsByMode:S.washRefsByMode,
@@ -9603,6 +9604,7 @@ width:"34px",background:C.bg2,border:`1px solid ${C.border}`,borderRadius:"4px",
         dim(_upStepsRow,vosr||ksr); dim(_upCCRow,ksr);
         if(_upCreativityRow) _upCreativityRow.style.display=ksr?"":"none";
         if(_upPrecRow) _upPrecRow.style.display=ksr?"":"none";
+        if(_upOverlapRow) _upOverlapRow.style.display=ksr?"":"none";
       };
       const _upFactorRow=mk("div",{display:"flex",alignItems:"center",gap:"6px"});
       // Fixed label width keeps this row and the VAE tile row below it left-aligned,
@@ -9657,7 +9659,15 @@ width:"34px",background:C.bg2,border:`1px solid ${C.border}`,borderRadius:"4px",
       },true);
       _upPrecDD.el.style.width="70px";
       _upPrecRow.append(_upPrecLbl,_upPrecDD.el,mkInfoBtn("Kandinsky model precision. FP8 (default): lighter on VRAM, runs on more cards. BF16: full precision, sharper detail but needs more VRAM - switch to it if you have headroom and want the best quality."));
-      _upCtrls.append(_upEngineRow,_upFactorRow,_upTileRow,_upStepsRow,_upCCRow,_upCreativityRow,_upPrecRow);
+      const _upOverlapRow=mk("div",{display:"none",alignItems:"center",gap:"6px"});
+      const _upOverlapLbl=mk("span",{fontSize:"9px",fontWeight:"600",color:C.muted,whiteSpace:"nowrap",width:_UP_LBL_W,flexShrink:"0"});
+      tx(_upOverlapLbl,"Overlap");
+      const _upOverlapDD=DD(["0","0.25","0.4","0.6"],String(S.upKsrOverlap===undefined?0.25:S.upKsrOverlap),v=>{
+        S.upKsrOverlap=Math.max(0,Math.min(0.75,+v||0)); persist();
+      },true);
+      _upOverlapDD.el.style.width="70px";
+      _upOverlapRow.append(_upOverlapLbl,_upOverlapDD.el,mkInfoBtn("How much neighbouring tiles overlap when Kandinsky processes a large image in tiles. Higher blends the seams better but is slower. 0.25 is the reference default; raise to 0.4 or 0.6 if you see a visible grid on big upscales."));
+      _upCtrls.append(_upEngineRow,_upFactorRow,_upTileRow,_upStepsRow,_upCCRow,_upCreativityRow,_upPrecRow,_upOverlapRow);
       _upEngineApply();
       _upSlotRow.append(_upSlotCard,_upCtrls);
       // ── Pre-resize (optional) — mirrors the I2I "size badge + scale by longer side" flow.
@@ -9691,7 +9701,7 @@ width:"34px",background:C.bg2,border:`1px solid ${C.border}`,borderRadius:"4px",
       // using the image's own size, or the longer-side input when resizing first.
       const _upRefreshPreview=()=>{
         const d=_upDims._getDims();
-        const f=+S.upscaleFactor||2;
+        const f=(S.upEngine==="ksr")?((+S.upscaleFactor>=3)?4:2):(+S.upscaleFactor||2);
         if(!d.w||!d.h){ tx(_upBadgeResult,""); tx(_upResizePreview,""); return; }
         const pre=_upUseOrigSize?0:(+S.upscalePreLonger||0);
         let sw=d.w, sh=d.h;
@@ -12604,7 +12614,7 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
           p["FKK:img"].inputs.image=inputName;
           p["FKK:up"].inputs.upscale_factor=String(f);
           p["FKK:up"].inputs.creativity=Math.max(0,Math.min(8,+S.upCreativity||4));
-          p["FKK:up"].inputs.overlap=0.25;
+          p["FKK:up"].inputs.overlap=Math.max(0,Math.min(0.75,+S.upKsrOverlap||0.25));
           p["FKK:up"].inputs.tile_batch_size=1;
           p["FKK:loader"].inputs.weight_dtype=(S.upKsrPrec==="bf16")?"default":"fp8_e4m3fn";
           p["FKK:save"].inputs.filename_prefix="one-node-flux-2-klein/FK";
@@ -12982,7 +12992,7 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
         const _isUpscaleSnap=activePill==="upscale";
         const _upSnapDims=(()=>{
           if(!_isUpscaleSnap) return null;
-          const d=_upDims._getDims(); const f=+S.upscaleFactor||2;
+          const d=_upDims._getDims(); const f=(S.upEngine==="ksr")?((+S.upscaleFactor>=3)?4:2):(+S.upscaleFactor||2);
           if(!d.w||!d.h) return null;
           // Mirror the pipeline: optional pre-resize, THEN ×factor — otherwise the saved
           // size would be the un-shrunk source × factor, which isn't what gets produced.
@@ -13461,7 +13471,7 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
             set("FKK:img","image",_upSlot.name||"example.png");
             set("FKK:up","upscale_factor",String(_kf));
             set("FKK:up","creativity",Math.max(0,Math.min(8,+S.upCreativity||4)));
-            set("FKK:up","overlap",0.25);
+            set("FKK:up","overlap",Math.max(0,Math.min(0.75,+S.upKsrOverlap||0.25)));
             set("FKK:up","tile_batch_size",1);
             set("FKK:loader","weight_dtype",S.upKsrPrec==="bf16"?"default":"fp8_e4m3fn");
             set("FKK:save","filename_prefix","one-node-flux-2-klein/FK");
