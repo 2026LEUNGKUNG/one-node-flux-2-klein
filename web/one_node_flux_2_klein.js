@@ -16092,15 +16092,19 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
       }
       async function _chatSmartFill(t){
         if(!t){ return; }
+        var _orig=(typeof promptTA!=="undefined"&&promptTA)?promptTA.value:"";
         try{
           var _ok=await _chatEnsureModel();
           if(_ok){
-            var _instr="下面是一段助手回复。请从中提取真正用于图像生成的提示词正文（描述画面内容、构图、风格、光影的那段），只输出提示词本身，不要任何解释、标题、编号、引号或markdown标记；若整段回复本身就是提示词，就直接原样输出它。"+String.fromCharCode(10,10)+"【助手回复】"+String.fromCharCode(10)+t;
-            var _res=await _chatCall([{role:"user",content:_instr}], null, null, {temperature:0.2, num_predict:1024});
+            var _tin=(t.length>2000)?t.slice(0,2000):t;
+            var _instr="下面是一段助手回复。请从中提取真正用于图像生成的提示词正文（描述画面内容、构图、风格、光影的那段），只输出提示词本身，不要任何解释、标题、编号、引号或markdown标记；若整段回复本身就是提示词，就直接原样输出它。"+String.fromCharCode(10,10)+"【助手回复】"+String.fromCharCode(10)+_tin;
+            var _live=function(content,think){ try{ if(content&&content.trim()){ promptTA.value=_fkStripMd(content); if(typeof promptTA.oninput==="function") promptTA.oninput(); } }catch(_e){} };
+            var _res=await _chatCall([{role:"user",content:_instr}], _live, null, {temperature:0.2, num_predict:1024});
             var _got=((_res&&_res.content)||"").trim();
             if(_got.length>=10 && _got.length<=4000){ _chatApplyToPrompt(_fkStripMd(_got).replace(/^["“「『‘']+|["”」』’']+$/g,"").trim()); return; }
           }
         }catch(e){}
+        try{ promptTA.value=_orig; }catch(e){}
         try{ _chatApplyToPrompt(_chatExtractPrompt(t)); }catch(e){ _chatApplyToPrompt(t); }
       }
       function _chatUseAsRef(){
