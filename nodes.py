@@ -588,7 +588,7 @@ async def check_update_route(request):
     import re as _re
     local = _fk_local_version()
     try:
-        async with aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=12)) as sess:
+        async with aiohttp.ClientSession(trust_env=False, timeout=aiohttp.ClientTimeout(total=20)) as sess:
             async with sess.get(FK_REPO_RAW) as resp:
                 if resp.status != 200:
                     return web.json_response({"ok": False, "error": "HTTP %s" % resp.status})
