@@ -12155,6 +12155,8 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
       promptTA.oninput=()=>{S.prompt=promptTA.value;S[_fkPromptKey()]=promptTA.value;persist();};
       promptTA.addEventListener("keydown",e=>{if(e.key==="Escape"){e.preventDefault();promptTA.blur();}});
       promptTA.addEventListener("wheel",e=>e.stopPropagation(),{passive:true});
+      promptTA.addEventListener("dragover",function(e){ try{ var ty=e.dataTransfer&&e.dataTransfer.types; if(ty&&(Array.prototype.indexOf.call(ty,"text/plain")>=0||Array.prototype.indexOf.call(ty,"text")>=0)){ e.preventDefault(); e.dataTransfer.dropEffect="copy"; } }catch(_e){} });
+      promptTA.addEventListener("drop",function(e){ try{ var t=e.dataTransfer?(e.dataTransfer.getData("text/plain")||e.dataTransfer.getData("text")):""; if(!t) return; e.preventDefault(); e.stopPropagation(); var s=(promptTA.selectionStart==null?promptTA.value.length:promptTA.selectionStart); var en=(promptTA.selectionEnd==null?s:promptTA.selectionEnd); promptTA.value=promptTA.value.slice(0,s)+t+promptTA.value.slice(en); try{ promptTA.selectionStart=promptTA.selectionEnd=s+t.length; }catch(_e){} promptTA.focus(); if(typeof promptTA.oninput==="function") promptTA.oninput(); }catch(_e){} });
       // ── Translate + Expand as icon-only buttons, docked to the textarea bottom-right ──
       const _taWrap=mk("div",{position:"relative",width:"100%"});
       _taWrap.appendChild(promptTA);
