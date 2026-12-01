@@ -16359,22 +16359,7 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
           var _onD=function(content,think){ _hasOut=true; _partial=content||""; _thinkTxt=think||_thinkTxt; thinking.textContent=(content&&content.trim())?content:((_thinkTxt&&_thinkTxt.trim())?(String.fromCharCode(55357,56493)+" "+_thinkTxt):(_T("思考中…")+" "+Math.floor((Date.now()-_t0)/1000)+"s")); if(_chatStickBottom) chatBody.scrollTop=chatBody.scrollHeight; };
           var _res=await _chatCall(msgs, _onD, _chatCtrl?_chatCtrl.signal:undefined);
           var _think=(_res&&_res.thinking)||"";
-          var reply; var _contBase=(_res&&_res.content)||"";
-          var _round=0;
-          while(_res && _res.doneReason==="length" && _round<4){
-            if(_chatCtrl && _chatCtrl.signal && _chatCtrl.signal.aborted) break;
-            _round++;
-            thinking.textContent=_T("续写中…")+" "+_round;
-            var _cmsgs=_contBase?msgs.concat([{role:"assistant",content:_contBase}]):msgs.slice();
-            var _co={num_predict:8192, temperature:0.7};
-            if(!_contBase){ _co.think=false; }
-            var _onD2=function(c,t){ _hasOut=true; _partial=_contBase+c; _thinkTxt=t||_thinkTxt; thinking.textContent=(_partial&&_partial.trim())?_partial:(_T("续写中…")+" "+_round); if(_chatStickBottom) chatBody.scrollTop=chatBody.scrollHeight; };
-            try{ _res=await _chatCall(_cmsgs, _onD2, _chatCtrl?_chatCtrl.signal:undefined, _co); }catch(_ce){ break; }
-            _contBase+=((_res&&_res.content)||"");
-            if(_res&&_res.thinking&&!_think){ _think=_res.thinking; }
-          }
-          if(_round>0){ reply=_chatCleanReply(_contBase.trim()); }
-          else { reply=_chatCleanReply(((_res&&_res.content)||"").trim()); }
+          var reply=_chatCleanReply(((_res&&_res.content)||"").trim());
           if(!reply && _think){ reply=_chatCleanReply(_think.trim()); }
           if(!reply){ try{ thinking.textContent=_T("重试中…"); var _r2=await _chatCall(msgs, _onD, _chatCtrl?_chatCtrl.signal:undefined, {temperature:0.7,repeat_penalty:1.0,num_predict:4096}); reply=_chatCleanReply(((_r2&&_r2.content)||"").trim()); _think=_think||(_r2&&_r2.thinking)||""; }catch(_re){} }
           if(!reply){ reply=_bi("（模型返回空，请点顶部「均衡」档或改用更大的对话模型后重试）","(empty reply; switch to Balanced or a larger chat model, then retry)"); }
