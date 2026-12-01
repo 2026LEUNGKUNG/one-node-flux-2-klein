@@ -16076,37 +16076,23 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
 
       function _chatApplyToPrompt(t){ try{ promptTA.value=t; if(typeof _promptOvTA!=="undefined"&&_promptOvTA) _promptOvTA.value=t; if(typeof promptTA.oninput==="function") promptTA.oninput(); }catch(e){} }
       function _fkStripMd(s){ try{ if(!s) return s; var r=s.replace(/\*\*/g,"").replace(/__/g,"").replace(/^#{1,6}\s+/gm,"").replace(/^\s*[-*\u2022]\s+/gm,"").replace(/^\s*\d+\.\s+/gm,""); return r.trim(); }catch(e){ return s; } }
+      function _fkIsPromptPara(s){ try{ var t=(s||"").trim(); if(t.length<15) return false; if(t.length<=20 && /[：:]\s*$/.test(t)) return false; if(/^\s*[-*•>]/.test(s)) return false; if(/^\s*\d+[.、）)]\s*/.test(s)) return false; if(/^\s*#{1,6}/.test(s)) return false; return true; }catch(e){ return false; } }
       function _chatExtractPrompt(t){
         try{
           if(!t) return t;
           var bt=String.fromCharCode(96); var fence=bt+bt+bt;
           var i=t.indexOf(fence);
           if(i>=0){ var j=t.indexOf(fence,i+3); if(j>i){ var code=t.slice(i+3,j); code=code.replace(/^\s*[a-zA-Z]*\r?\n/,""); if(code.trim().length>=10) return _fkStripMd(code.trim()); } }
-          var spans=[];
-          var pairs=[["\u201c","\u201d"],["\u300c","\u300d"],["\u300e","\u300f"],["\uff02","\uff02"]];
-          for(var k=0;k<pairs.length;k++){ var op=pairs[k][0],cl=pairs[k][1],p=0; while(true){ var a=t.indexOf(op,p); if(a<0) break; var b=t.indexOf(cl,a+op.length); if(b<0) break; var sg=t.slice(a+op.length,b); if(sg.length>=15) spans.push(sg); p=b+cl.length; } }
-          var sd=String.fromCharCode(34); var p2=0; while(true){ var a2=t.indexOf(sd,p2); if(a2<0) break; var b2=t.indexOf(sd,a2+1); if(b2<0) break; var s2=t.slice(a2+1,b2); if(s2.length>=15) spans.push(s2); p2=b2+1; }
-          if(spans.length){ spans.sort(function(x,y){ return y.length-x.length; }); for(var m=0;m<spans.length;m++){ var s=spans[m]; if(/[#*]/.test(s)||/^\s*[-\u2022]/.test(s)||/\d+\.\s/.test(s)) continue; if(s.length<=1500) return _fkStripMd(s.trim()); } return _fkStripMd(spans[0].trim()); }
+          var best=""; var ps=t.split(/\r?\n\r?\n/);
+          for(var k=0;k<ps.length;k++){ var s=_fkStripMd(ps[k]); if(_fkIsPromptPara(s)&&s.length>best.length) best=s; }
+          if(best.length>=15) return best;
+          var best2=""; var ls=t.split(/\r?\n/);
+          for(var m=0;m<ls.length;m++){ var s2=_fkStripMd(ls[m]); if(_fkIsPromptPara(s2)&&s2.length>best2.length) best2=s2; }
+          if(best2.length>=15) return best2;
           return _fkStripMd(_chatCleanReply(t));
         }catch(e){ return t; }
       }
-      async function _chatSmartFill(t){
-        if(!t){ return; }
-        var _orig=(typeof promptTA!=="undefined"&&promptTA)?promptTA.value:"";
-        try{
-          var _ok=await _chatEnsureModel();
-          if(_ok){
-            var _tin=(t.length>2000)?t.slice(0,2000):t;
-            var _instr="下面是一段助手回复。请从中提取真正用于图像生成的提示词正文（描述画面内容、构图、风格、光影的那段），只输出提示词本身，不要任何解释、标题、编号、引号或markdown标记；若整段回复本身就是提示词，就直接原样输出它。"+String.fromCharCode(10,10)+"【助手回复】"+String.fromCharCode(10)+_tin;
-            var _live=function(content,think){ try{ if(content&&content.trim()){ promptTA.value=_fkStripMd(content); if(typeof promptTA.oninput==="function") promptTA.oninput(); } }catch(_e){} };
-            var _res=await _chatCall([{role:"user",content:_instr}], _live, null, {temperature:0.2, num_predict:1024});
-            var _got=((_res&&_res.content)||"").trim();
-            if(_got.length>=10 && _got.length<=4000){ _chatApplyToPrompt(_fkStripMd(_got).replace(/^["“「『‘']+|["”」』’']+$/g,"").trim()); return; }
-          }
-        }catch(e){}
-        try{ promptTA.value=_orig; }catch(e){}
-        try{ _chatApplyToPrompt(_chatExtractPrompt(t)); }catch(e){ _chatApplyToPrompt(t); }
-      }
+      function _chatSmartFill(t){ try{ _chatApplyToPrompt(_chatExtractPrompt(t)); }catch(e){ _chatApplyToPrompt(t); } }
       function _chatUseAsRef(){
         try{
           var img=_chatCurrentImageB64();
