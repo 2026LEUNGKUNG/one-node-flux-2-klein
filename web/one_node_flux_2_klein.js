@@ -2,7 +2,7 @@ import { app } from "../../scripts/app.js";
 import { api } from "../../scripts/api.js";
 // Build banner — check F12 console to confirm which version the browser loaded.
 const FK_NAME = "FluxKlein";
-const FK_VERSION = "1.18.7";
+const FK_VERSION = "1.18.8";
 const FK_BUILD = FK_NAME + " v" + FK_VERSION;
 try{console.log("[FK build] "+FK_BUILD);}catch(e){}
 console.log('[FK] '+FK_BUILD);
@@ -2344,7 +2344,7 @@ const helpVer=mk("span",{fontSize:"10px",fontWeight:"600",color:C.muted,marginLe
       tx(helpUpd,"Check update");
       helpUpd.onmouseenter=()=>helpUpd.style.opacity=".7";
       helpUpd.onmouseleave=()=>helpUpd.style.opacity="1";
-      helpUpd.onclick=async()=>{ try{ helpUpd.disabled=true; helpUpd.style.opacity=".5"; tx(helpUpd,"…"); const _r=await api.fetchApi("/flux_klein/check_update"); const _d=await _r.json(); if(!_d.ok){ fkAlert("检查更新失败："+(_d.error||"unknown")); } else if(_d.has_update){ fkAlert("发现新版本 v"+_d.remote+"（当前 v"+_d.local+"）。请到 GitHub 下载更新包后运行 update_tool\apply_update.bat。"); } else { fkAlert("已是最新版本 v"+_d.local+"。"); } }catch(_e){ fkAlert("检查更新出错："+_e.message); } finally{ helpUpd.disabled=false; helpUpd.style.opacity="1"; tx(helpUpd,"Check update"); } };
+      helpUpd.onclick=async()=>{ try{ helpUpd.disabled=true; helpUpd.style.opacity=".5"; tx(helpUpd,"…"); const _r=await api.fetchApi("/flux_klein/check_update"); const _d=await _r.json(); if(!_d.ok){ fkAlert("检查更新失败："+(_d.error||"unknown")); } else if(_d.has_update){ fkAlert("发现新版本 v"+_d.remote+"（当前 v"+_d.local+"）。请到 GitHub 仓库的 Releases 页下载更新包，解压后运行其中的 apply_update.bat。"); } else { fkAlert("已是最新版本 v"+_d.local+"。"); } }catch(_e){ fkAlert("检查更新出错："+_e.message); } finally{ helpUpd.disabled=false; helpUpd.style.opacity="1"; tx(helpUpd,"Check update"); } };
       helpHdr.append(helpTitle,helpUpd,helpClose);
       // ── Where to Get Models ───────────────────────────────────────────────
       const _mkHelpSectionTitle=(text)=>{
