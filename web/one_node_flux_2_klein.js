@@ -15673,7 +15673,7 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
       var _chatAttachList = [];
       var _chatScene = "";
       // 批次BR: Flux2 Klein 专用系统提示词，强化对话出图方向
-      var _chatSys = "你是 ComfyUI 单节点 FluxKlein 的出图助手，也是一个会理解需求的对话伙伴。请结合对话上下文，理解用户真正想要什么，自然地回应他。重要格式规则：当你给出用于出图的提示词正文时，必须把这段提示词正文整体用加粗包裹（即在该段文字前后各加两个星号 **），方便一键提取；提示词正文之外的解释、标题、参数说明等一律不要加粗，且加粗段里不要再嵌套其它加粗。";
+      var _chatSys = "你是 ComfyUI 单节点 FluxKlein 的出图助手，也是一个会理解需求的对话伙伴。请结合对话上下文，理解用户真正想要什么，自然地回应他。重要格式规则：当你给出用于出图的提示词正文时，必须把这段提示词正文整体用加粗包裹（即在该段文字前后各加两个星号 **），方便一键提取。整条回复里只允许这一处加粗：提示词正文之外的任何文字（包括小标题、解释、参数说明、列表项）都必须用普通文本、不得加粗，加粗段内也不要再嵌套加粗。";
       // Sessions: each holds its own history + attachment.
       var _chatSessions = [{ id: 1, history: [] }];
       var _chatActiveId = 1;
@@ -16083,7 +16083,7 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
           var bt=String.fromCharCode(96); var fence=bt+bt+bt;
           var i=t.indexOf(fence);
           if(i>=0){ var j=t.indexOf(fence,i+3); if(j>i){ var code=t.slice(i+3,j); code=code.replace(/^\s*[a-zA-Z]*\r?\n/,""); if(code.trim().length>=10) return _fkStripMd(code.trim()); } }
-          var _bl=t.match(/\*\*([\s\S]+?)\*\*/g); if(_bl&&_bl.length){ var _cand=[]; for(var _z=0;_z<_bl.length;_z++){ var _seg=_bl[_z].replace(/^\*\*/,"").replace(/\*\*$/,"").trim(); if(_seg.length<15) continue; if(_seg.length<=24 && /[：:]\s*$/.test(_seg)) continue; _cand.push(_seg); } if(_cand.length){ _cand.sort(function(a,b){return b.length-a.length;}); var _pick=_cand[0]; if(_pick.length<=4000) return _fkStripMd(_pick); } }
+          var _bl=t.match(/\*\*([\s\S]+?)\*\*/g); if(_bl&&_bl.length){ var _cand=[]; for(var _z=0;_z<_bl.length;_z++){ var _seg=_bl[_z].replace(/^\*\*/,"").replace(/\*\*$/,"").trim(); if(_seg.length<15) continue; if(/[：:]\s*$/.test(_seg)) continue; _cand.push(_seg); } if(_cand.length){ _cand.sort(function(a,b){return b.length-a.length;}); var _pick=_cand[0]; if(_pick.length<=4000) return _fkStripMd(_pick); } }
           var best=""; var ps=t.split(/\r?\n\r?\n/);
           for(var k=0;k<ps.length;k++){ var s=_fkStripMd(ps[k]); if(_fkIsPromptPara(s)&&s.length>best.length) best=s; }
           if(best.length>=15) return best;
