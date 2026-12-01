@@ -16090,7 +16090,19 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
           return _fkStripMd(_chatCleanReply(t));
         }catch(e){ return t; }
       }
-      function _chatSmartFill(t){ try{ _chatApplyToPrompt(_chatExtractPrompt(t)); }catch(e){ _chatApplyToPrompt(t); } }
+      async function _chatSmartFill(t){
+        if(!t){ return; }
+        try{
+          var _ok=await _chatEnsureModel();
+          if(_ok){
+            var _instr="下面是一段助手回复。请从中提取真正用于图像生成的提示词正文（描述画面内容、构图、风格、光影的那段），只输出提示词本身，不要任何解释、标题、编号、引号或markdown标记；若整段回复本身就是提示词，就直接原样输出它。"+String.fromCharCode(10,10)+"【助手回复】"+String.fromCharCode(10)+t;
+            var _res=await _chatCall([{role:"user",content:_instr}], null, null, {temperature:0.2, num_predict:1024});
+            var _got=((_res&&_res.content)||"").trim();
+            if(_got.length>=10 && _got.length<=4000){ _chatApplyToPrompt(_fkStripMd(_got).replace(/^["“「『‘']+|["”」』’']+$/g,"").trim()); return; }
+          }
+        }catch(e){}
+        try{ _chatApplyToPrompt(_chatExtractPrompt(t)); }catch(e){ _chatApplyToPrompt(t); }
+      }
       function _chatUseAsRef(){
         try{
           var img=_chatCurrentImageB64();
@@ -16208,7 +16220,7 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
         row.append(
           _chatIconBtn(sCopy,"复制",function(){var t=bubble._rawText||bubble.textContent||"";if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(t);}else{var ta=document.createElement("textarea");ta.value=t;document.body.appendChild(ta);ta.select();try{document.execCommand("copy");}catch(e){}ta.remove();}}),
           _chatIconBtn(sQuote,"引用",function(){var t=bubble._rawText||bubble.textContent||"";_chatSetQuote(t);chatInput.focus();}),
-          _chatIconBtn(sUse,"填入提示词",function(){var t=bubble._rawText||bubble.textContent||"";_chatSmartFill(t);}),
+          _chatIconBtn(sUse,"填入提示词",async function(){var _b=this;var t=bubble._rawText||bubble.textContent||"";try{_b.disabled=true;_b.style.opacity=".45";_b.title=_fkLang==="zh"?"AI识别中…":"Detecting…";}catch(_e){}try{await _chatSmartFill(t);}finally{try{_b.disabled=false;_b.style.opacity="";_b.title=_fkLang==="zh"?"填入提示词":"Fill prompt";}catch(_e){}}}),
           _chatIconBtn(sEdit,"改写",function(){var t=bubble._rawText||bubble.textContent||"";_chatSend("帮我改写这段提示词，让它更丰富、更好出图：\n\n"+t,null);})
         );
         wrap.appendChild(row);
