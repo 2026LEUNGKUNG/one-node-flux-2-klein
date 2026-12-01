@@ -16354,7 +16354,7 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
           var _onD=function(content,think){ _hasOut=true; _partial=content||""; _thinkTxt=think||_thinkTxt; thinking.textContent=(content&&content.trim())?content:((_thinkTxt&&_thinkTxt.trim())?(String.fromCharCode(55357,56493)+" "+_thinkTxt):(_T("思考中…")+" "+Math.floor((Date.now()-_t0)/1000)+"s")); if(_chatStickBottom) chatBody.scrollTop=chatBody.scrollHeight; };
           var _res=await _chatCall(msgs, _onD, _chatCtrl?_chatCtrl.signal:undefined);
           var _think=(_res&&_res.thinking)||"";
-          var _contBase=(_res&&_res.content)||"";
+          var reply; var _contBase=(_res&&_res.content)||"";
           var _round=0;
           while(_res && _res.doneReason==="length" && _round<4){
             if(_chatCtrl && _chatCtrl.signal && _chatCtrl.signal.aborted) break;
