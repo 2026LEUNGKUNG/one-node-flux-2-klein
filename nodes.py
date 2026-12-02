@@ -152,6 +152,9 @@ def _merge_discover(builtin, user):
         if not isinstance(udata, dict) or "categories" not in udata:
             out[pill] = udata
             continue
+        if udata.get("_full"):
+            out[pill] = {"categories": json.loads(json.dumps(udata.get("categories", [])))}
+            continue
         bcats = (out.get(pill) or {}).get("categories", [])
         by_cat = {c.get("cat"): c for c in bcats}
         for ucat in udata.get("categories", []):
@@ -194,15 +197,22 @@ def _diff_discover(builtin, incoming):
         if not isinstance(idata, dict) or "categories" not in idata:
             diff[pill] = idata
             continue
+        bcats_list = (builtin.get(pill) or {}).get("categories", [])
         bcats = {c.get("cat"): {it.get("label"): it for it in c.get("items", [])}
-                 for c in (builtin.get(pill) or {}).get("categories", [])}
+                 for c in bcats_list}
+        icats = idata.get("categories", [])
+        bnames = [c.get("cat") for c in bcats_list]
+        inames = [c.get("cat") for c in icats]
+        if bnames != inames:
+            diff[pill] = {"_full": True, "categories": json.loads(json.dumps(icats))}
+            continue
         out_cats = []
-        for icat in idata.get("categories", []):
+        for icat in icats:
             name = icat.get("cat")
             bitems = bcats.get(name, {})
             new_items = [it for it in icat.get("items", [])
                          if bitems.get(it.get("label")) != it]
-            if name not in bcats or new_items:
+            if new_items:
                 out_cats.append({"cat": name, "items": new_items})
         if out_cats:
             diff[pill] = {"categories": out_cats}
@@ -1258,13 +1268,14 @@ async def _tr_ollama(chunk, to):
     lang = "English" if to == "en" else "Simplified Chinese"
     sys_prompt = ("You are a precise translator. Translate the user text into %s. "
                   "Preserve line breaks and meaning. Output ONLY the translated text, "
-                  "no explanations, no quotes." % lang)
+                  "no explanations, no quotes. /no_think" % lang)
     payload = {
         "model": _CHAT_DEFAULT_MODEL,
         "messages": [{"role": "system", "content": sys_prompt},
                      {"role": "user", "content": chunk}],
         "stream": False,
-        "options": {"temperature": 0.1},
+        "think": False,
+        "options": {"temperature": 0.1, "num_predict": 4096},
     }
     async with aiohttp.ClientSession() as sess:
         async with sess.post(_OLLAMA_BASE + "/api/chat", json=payload,
@@ -1283,7 +1294,8 @@ async def _translate_text(text, to):
     outs = []
     for ch in chunks:
         piece = None
-        for provider in (_tr_ollama, _tr_google, _tr_mymemory):
+        # 在线引擎优先(快)，本地 thinking 模型兜底(离线可用)
+        for provider in (_tr_mymemory, _tr_google, _tr_ollama):
             try:
                 piece = await provider(ch, to)
                 break
@@ -1560,9 +1572,8 @@ async def _chat_route(request):
         return web.json_response({"error": "no messages"}, status=400)
     model = (body.get("model") or _CHAT_DEFAULT_MODEL).strip()
     stream = bool(body.get("stream", False))
-    options = {"temperature": body.get("temperature", 0.7), "repeat_penalty": float(body.get("repeat_penalty", 1.1)), "num_predict": int(body.get("num_predict", 8192))}
-    if body.get("num_ctx"):
-        options["num_ctx"] = int(body["num_ctx"])
+    # num_ctx 默认 8192：带图请求(系统提示+多轮历史+视觉token)常超过 Ollama 默认 4096 触发 400；可由请求 body 覆盖
+    options = {"temperature": body.get("temperature", 0.7), "repeat_penalty": float(body.get("repeat_penalty", 1.1)), "num_predict": int(body.get("num_predict", 8192)), "num_ctx": int(body.get("num_ctx") or 8192)}
     payload = {"model": model, "messages": messages, "stream": stream, "think": bool(body.get("think", False)),
                "options": options,
                # 5 分钟：聊完自动让出显存，避免长期挤占 Flux 生图
@@ -1956,3 +1967,115 @@ async def _shutdown_route(request):
 
 PromptServer.instance.routes.post("/flux_klein/restart")(_restart_route)
 PromptServer.instance.routes.post("/flux_klein/shutdown")(_shutdown_route)
+
+
+# ===================== One-click auto-update =====================
+# 后端自更新：优先用本地已有更新包（update_tool / 下载文件夹），没有就联网从
+# GitHub Releases 拉最新版；解压后按 manifest 校验 SHA256，备份当前插件，再覆盖
+# plugin/ 与 root/ 文件。clear_zip 选项决定是否删除用过的本地安装包。覆盖完成后
+# 由前端再调用 /flux_klein/restart 重启后端加载新代码。
+FK_REPO_API = "https://api.github.com/repos/2026LEUNGKUNG/one-node-flux-2-klein/releases/latest"
+
+
+async def _apply_update_route(request):
+    import aiohttp, hashlib, tempfile
+    clear_zip = False
+    try:
+        _b = await request.json()
+        clear_zip = bool(_b.get("clear_zip"))
+    except Exception:
+        pass
+    root = os.path.abspath(os.path.join(NODE_DIR, '..', '..', '..'))
+    tool_dir = os.path.join(root, 'update_tool')
+    dl_dir = os.path.join(os.path.expanduser('~'), 'Downloads')
+    tmpdir = None
+    try:
+        zip_path = None
+        for d in (tool_dir, dl_dir):
+            if os.path.isdir(d):
+                cands = glob.glob(os.path.join(d, 'FluxKlein_Update_*.zip'))
+                if cands:
+                    zip_path = max(cands, key=os.path.getmtime)
+                    break
+        from_local = zip_path is not None
+        tmpdir = tempfile.mkdtemp(prefix='fkupd_')
+        if not from_local:
+            async with aiohttp.ClientSession(trust_env=False, timeout=aiohttp.ClientTimeout(total=300)) as sess:
+                async with sess.get(FK_REPO_API, headers={"User-Agent": "fk-update"}) as resp:
+                    if resp.status != 200:
+                        return web.json_response({"ok": False, "error": "Releases API HTTP %s" % resp.status})
+                    rel = await resp.json(content_type=None)
+                asset = None
+                for a in (rel.get("assets") or []):
+                    nm = str(a.get("name", ""))
+                    if nm.startswith("FluxKlein_Update_") and nm.endswith(".zip"):
+                        asset = a
+                        break
+                if not asset:
+                    return web.json_response({"ok": False, "error": "GitHub Releases 上没有更新包"})
+                zip_path = os.path.join(tmpdir, asset["name"])
+                async with sess.get(asset["browser_download_url"], headers={"User-Agent": "fk-update"}) as dl:
+                    if dl.status != 200:
+                        return web.json_response({"ok": False, "error": "下载 HTTP %s" % dl.status})
+                    with open(zip_path, "wb") as fh:
+                        async for chunk in dl.content.iter_chunked(1 << 20):
+                            fh.write(chunk)
+        with zipfile.ZipFile(zip_path) as zf:
+            zf.extractall(tmpdir)
+        mpath = os.path.join(tmpdir, 'manifest.json')
+        if not os.path.exists(mpath):
+            return web.json_response({"ok": False, "error": "更新包缺少 manifest.json"})
+        with open(mpath, encoding="utf-8-sig") as fh:
+            man = json.load(fh)
+        files = man.get("files") or []
+        for f in files:
+            sp = os.path.join(tmpdir, f["path"].replace('/', os.sep))
+            if not os.path.exists(sp):
+                return web.json_response({"ok": False, "error": "缺文件 " + f["path"]})
+            with open(sp, 'rb') as fh:
+                h = hashlib.sha256(fh.read()).hexdigest().upper()
+            if h != str(f["hash"]).upper():
+                return web.json_response({"ok": False, "error": "校验不符 " + f["path"]})
+        bk_dir = os.path.join(root, 'update_backup')
+        os.makedirs(bk_dir, exist_ok=True)
+        stamp = time.strftime('%Y%m%d-%H%M%S')
+        bk = os.path.join(bk_dir, 'plugin_backup_' + stamp + '.zip')
+        with zipfile.ZipFile(bk, 'w', zipfile.ZIP_DEFLATED) as zf:
+            for dp, dn, fn in os.walk(NODE_DIR):
+                if '__pycache__' in dp:
+                    continue
+                for name in fn:
+                    fp = os.path.join(dp, name)
+                    zf.write(fp, os.path.relpath(fp, NODE_DIR))
+        for f in files:
+            sp = os.path.join(tmpdir, f["path"].replace('/', os.sep))
+            p = f["path"]
+            if p.startswith('plugin/'):
+                dst = os.path.join(NODE_DIR, p[len('plugin/'):].replace('/', os.sep))
+            elif p.startswith('root/'):
+                dst = os.path.join(root, p[len('root/'):].replace('/', os.sep))
+            else:
+                continue
+            os.makedirs(os.path.dirname(dst), exist_ok=True)
+            shutil.copy2(sp, dst)
+        result = {"ok": True, "version": man.get("version", ""), "backup": os.path.basename(bk)}
+        if tmpdir and os.path.isdir(tmpdir):
+            shutil.rmtree(tmpdir, ignore_errors=True)
+        if from_local and zip_path and os.path.exists(zip_path):
+            if clear_zip:
+                try:
+                    os.remove(zip_path)
+                    result["zip_removed"] = True
+                except Exception:
+                    result["zip_removed"] = False
+            else:
+                result["zip_kept"] = True
+                result["zip_path"] = zip_path
+        return web.json_response(result)
+    except Exception as e:
+        if tmpdir and os.path.isdir(tmpdir):
+            shutil.rmtree(tmpdir, ignore_errors=True)
+        return web.json_response({"ok": False, "error": str(e)}, status=500)
+
+
+PromptServer.instance.routes.post("/flux_klein/apply_update")(_apply_update_route)

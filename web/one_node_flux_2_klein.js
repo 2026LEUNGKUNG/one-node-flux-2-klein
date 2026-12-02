@@ -2,7 +2,7 @@ import { app } from "../../scripts/app.js";
 import { api } from "../../scripts/api.js";
 // Build banner — check F12 console to confirm which version the browser loaded.
 const FK_NAME = "FluxKlein";
-const FK_VERSION = "1.18.9";
+const FK_VERSION = "1.19.0";
 const FK_BUILD = FK_NAME + " v" + FK_VERSION;
 try{console.log("[FK build] "+FK_BUILD);}catch(e){}
 console.log('[FK] '+FK_BUILD);
@@ -2344,7 +2344,7 @@ const helpVer=mk("span",{fontSize:"10px",fontWeight:"600",color:C.muted,marginLe
       tx(helpUpd,"Check update");
       helpUpd.onmouseenter=()=>helpUpd.style.opacity=".7";
       helpUpd.onmouseleave=()=>helpUpd.style.opacity="1";
-      helpUpd.onclick=async()=>{ try{ helpUpd.disabled=true; helpUpd.style.opacity=".5"; tx(helpUpd,"…"); const _r=await api.fetchApi("/flux_klein/check_update"); const _d=await _r.json(); if(!_d.ok){ fkAlert("检查更新失败："+(_d.error||"unknown")); } else if(_d.has_update){ fkAlert("发现新版本 v"+_d.remote+"（当前 v"+_d.local+"）。请到 GitHub 仓库的 Releases 页下载更新包，解压后运行其中的 apply_update.bat。"); } else { fkAlert("已是最新版本 v"+_d.local+"。"); } }catch(_e){ fkAlert("检查更新出错："+_e.message); } finally{ helpUpd.disabled=false; helpUpd.style.opacity="1"; tx(helpUpd,"Check update"); } };
+      helpUpd.onclick=async()=>{ try{ helpUpd.disabled=true; helpUpd.style.opacity=".5"; tx(helpUpd,"…"); const _r=await api.fetchApi("/flux_klein/check_update"); const _d=await _r.json(); if(!_d.ok){ fkAlert("检查更新失败："+(_d.error||"unknown")); } else if(_d.has_update){ const _ck={checked:true}; const _go=await fkModal({type:"confirm", message:"发现新版本 v"+_d.remote+"（当前 v"+_d.local+"）\n\n点“下载并更新”将自动完成：下载最新版→校验→备份→覆盖→重启。你的配置和收藏不受影响。", checkbox:{label:"更新后删除安装包", checked:true, ref:_ck}, okLabel:"下载并更新", cancelLabel:"稍后"}); if(_go){ try{ tx(helpUpd,"更新中…"); const _ar=await api.fetchApi("/flux_klein/apply_update",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({clear_zip:!!_ck.checked})}); const _ad=await _ar.json(); if(!_ad.ok){ await fkAlert("自动更新失败："+(_ad.error||"unknown")+"\n\n可改用手动方式：下载 FluxKlein_Update_*.zip 放到 update_tool 文件夹后双击 apply_update.bat。"); } else { await api.fetchApi("/flux_klein/restart",{method:"POST"}); await fkAlert("更新完成（v"+(_ad.version||_d.remote)+"），后端正在重启，请约 15-20 秒后刷新页面（Ctrl+F5）。"); } }catch(_e2){ await fkAlert("自动更新出错："+_e2.message); } } } else { fkAlert("已是最新版本 v"+_d.local+"。"); } }catch(_e){ fkAlert("检查更新出错："+_e.message); } finally{ helpUpd.disabled=false; helpUpd.style.opacity="1"; tx(helpUpd,"Check update"); } };
       helpHdr.append(helpTitle,helpUpd,helpClose);
       // ── Where to Get Models ───────────────────────────────────────────────
       const _mkHelpSectionTitle=(text)=>{
@@ -15705,10 +15705,10 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
         await fkAlert("重启指令已发出，请约 15-20 秒后刷新页面。重启后后端静默启动(无命令行窗口)；要查看后端运行输出，打开日志文件 ComfyUI/user/comfyui_restart.log");
       };
       shutdownBtn.onclick=async function(){
-        if(!await fkConfirm("确定关闭 ComfyUI 后端？关闭后需手动运行 run_nvidia_gpu.bat 才能再用。")) return;
+        if(!await fkConfirm("确定关闭后端？将同时关闭 ComfyUI 和 Ollama 两个服务，关闭后需手动运行 Start_All.bat 才能再用。")) return;
         shutdownBtn.disabled=true; shutdownBtn.style.opacity=".5";
         try{ await fetch("/flux_klein/shutdown",{method:"POST"}); }catch(e){}
-        await fkAlert("后端已关闭。需要时请运行 run_nvidia_gpu.bat 重新启动。");
+        await fkAlert("ComfyUI 与 Ollama 均已关闭。需要时请运行 Start_All.bat 重新启动。");
       };
       topBarRight.insertBefore(shutdownBtn, topBarRight.firstChild);
       topBarRight.insertBefore(restartBtn, topBarRight.firstChild);
@@ -16209,7 +16209,7 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
         var sEdit='<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L18 10l-4-4L4 16z"/><path d="M14 6l4 4"/></svg>';
         var sUse='<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l4 4L19 6"/></svg>';
         row.append(
-          _chatIconBtn(sCopy,"复制",function(){var t=bubble._rawText||bubble.textContent||"";if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(t);}else{var ta=document.createElement("textarea");ta.value=t;document.body.appendChild(ta);ta.select();try{document.execCommand("copy");}catch(e){}ta.remove();}}),
+          _chatIconBtn(sCopy,"复制",function(){var _raw=bubble._rawText||bubble.textContent||"";var t=_chatExtractPrompt(_raw)||_raw;if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(t);}else{var ta=document.createElement("textarea");ta.value=t;document.body.appendChild(ta);ta.select();try{document.execCommand("copy");}catch(e){}ta.remove();}}),
           _chatIconBtn(sQuote,"引用",function(){var t=bubble._rawText||bubble.textContent||"";_chatSetQuote(t);chatInput.focus();}),
           _chatIconBtn(sUse,"填入提示词",async function(){var _b=this;var t=bubble._rawText||bubble.textContent||"";try{_b.disabled=true;_b.style.opacity=".45";_b.title=_fkLang==="zh"?"AI识别中…":"Detecting…";}catch(_e){}try{await _chatSmartFill(t);}finally{try{_b.disabled=false;_b.style.opacity="";_b.title=_fkLang==="zh"?"填入提示词":"Fill prompt";}catch(_e){}}}),
           _chatIconBtn(sEdit,"改写",function(){var t=bubble._rawText||bubble.textContent||"";_chatSend("帮我改写这段提示词，让它更丰富、更好出图：\n\n"+t,null);})
