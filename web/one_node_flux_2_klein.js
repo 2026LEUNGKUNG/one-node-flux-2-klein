@@ -212,7 +212,7 @@ const _ZH = {
   "Required!":"必填！","Optional — guides the fill":"可选 — 引导填充","Paint mask over image":"在图上涂遮罩","✏ Sketch":"✏ 草图","Sketch":"草图","Outpaint":"扩图","Draw on a blank canvas":"在空白画布上绘制草图","◈ Inpaint / Outpaint":"◈ 局部重绘 / 扩图","◈ Inpaint":"◈ 局部重绘","◈ Full Inpaint":"◈ 整图重绘","Repaint the whole image":"整图重绘（点击后自动铺满遮罩，无需绘制）","⤢ Outpaint":"⤢ 扩图","Expand image beyond edges":"向四周扩展画面","Image slot is empty — add an image first":"图片槽为空，需添加图片","Clear all layers":"一键清除全部层（可撤销）","Draw":"绘制","Tools":"工具","Brush":"画笔","Eraser":"橡皮","Circle":"圆形","Rect":"矩形","Transform":"变换","Color":"颜色","Shapes":"形状","Stroke":"描边","Fill":"填充","Hardness":"硬度","Rotate":"旋转","Undo":"撤销","↩ Undo":"↩ 撤销","Clear":"清除","Reset Mask":"重置遮罩","Clear Mask":"清除遮罩", "Invert Mask":"反相蒙版","Inpaint":"局部重绘","Outpaint":"扩图","Top":"上","Right":"右","Bottom":"下","Left":"左","Auto":"自动",
   "Using size from Image.":"使用图片的尺寸。","Using size from Input image.":"使用输入图的尺寸。","Using size from Target image.":"使用目标图的尺寸。",
   "Scale by longer side":"按长边缩放","Downscale reference images to":"参考图降采样到","Pre-resize source":"预缩源图",
-  "Keep":"保留","Snap":"吸附","Seam feather":"接缝羽化","Mask grow":"蒙版扩展","Color match":"颜色回正","Keep subject":"\u4fdd\u7559\u4e3b\u4f53","New background":"\u65b0\u80cc\u666f\u8272","Repaint sharpen":"重绘锐化","USM-sharpen the repainted area to remove flux softness. Works at any strength. 0 = off. Drag or type (0.01 steps).":"对重绘区域做 USM 锐化，消除 flux 留下的软边；任意强度都生效，0=关闭。可拖动或直接输入（精确到 0.01）。","Change strength":"改动强度","Hard":"硬度","Strength":"重绘强度","Select":"多选","Cut":"剪切","Paste":"粘贴","Import: reset":"恢复默认提示词","Selected":"已选","Select all":"全选","Deselect all":"取消全选","Copy prompt":"复制提示词","Prompt copied":"提示词已复制","Delete selected":"删除","Favorite selected":"收藏","Unfavorite selected":"取消收藏","Unfavoriting…":"取消中…","✓ Unfavorited":"✓ 已取消收藏","Favoriting…":"收藏中…","✓ Favorited":"✓ 已收藏","Delete all":"全删","Deleting…":"删除中…","Download selected":"下载","Exit select":"退出多选","Edit nav":"编辑导航","Edit toolbar":"编辑工具栏","Exit toolbar edit":"退出工具栏编辑","Exit nav edit":"退出导航编辑","Restore hidden":"恢复隐藏","Restore":"恢复","All":"全部","Double-click: rename / drag: reorder / right-click: hide":"双击重命名 / 拖动排序 / 右键隐藏",
+  "Keep":"保留","Snap":"吸附","Seam feather":"接缝羽化","Mask grow":"蒙版扩展","Color match":"颜色回正","Keep subject":"\u4fdd\u7559\u4e3b\u4f53","New background":"\u65b0\u80cc\u666f\u8272","Repaint sharpen":"重绘锐化","Refine sharpen":"精修锐化","Detail protect":"细节保护","USM-sharpen the repainted area to remove flux softness. Works at any strength. 0 = off. Drag or type (0.01 steps).":"对重绘区域做 USM 锐化，消除 flux 留下的软边；任意强度都生效，0=关闭。可拖动或直接输入（精确到 0.01）。","Change strength":"改动强度","Hard":"硬度","Strength":"重绘强度","Select":"多选","Cut":"剪切","Paste":"粘贴","Import: reset":"恢复默认提示词","Selected":"已选","Select all":"全选","Deselect all":"取消全选","Copy prompt":"复制提示词","Prompt copied":"提示词已复制","Delete selected":"删除","Favorite selected":"收藏","Unfavorite selected":"取消收藏","Unfavoriting…":"取消中…","✓ Unfavorited":"✓ 已取消收藏","Favoriting…":"收藏中…","✓ Favorited":"✓ 已收藏","Delete all":"全删","Deleting…":"删除中…","Download selected":"下载","Exit select":"退出多选","Edit nav":"编辑导航","Edit toolbar":"编辑工具栏","Exit toolbar edit":"退出工具栏编辑","Exit nav edit":"退出导航编辑","Restore hidden":"恢复隐藏","Restore":"恢复","All":"全部","Double-click: rename / drag: reorder / right-click: hide":"双击重命名 / 拖动排序 / 右键隐藏",
   // 画廊 / 灯箱
   "Favorites":"收藏","Export favorites":"导出收藏","Import favorites":"导入收藏","Exporting…":"导出中…","Importing…":"导入中…","✓ Exported":"✓ 已导出","✓ Imported":"✓ 已导入","No favorites to export":"没有可导出的收藏","Import favorites (replace)?":"导入收藏会替换当前收藏列表(图片会合并写入)，确定继续？","Set as output":"设为输出","Use as input":"作为输入","Use as…":"用作…","Save":"保存","Saved ✓":"已保存 ✓",
   "No images found.":"未找到图片。","Generated image will appear here":"生成的图片将显示在此处","Copy":"复制","✓ Copied":"✓ 已复制",
@@ -1588,7 +1588,9 @@ app.registerExtension({
           seed:          saved.seed||0,
           inpaintDenoise: saved.inpaintDenoise!==undefined?saved.inpaintDenoise:1.0,
           sketchDenoise: saved.sketchDenoise!==undefined?saved.sketchDenoise:1.0,
-        productDenoise: saved.productDenoise!==undefined?saved.productDenoise:0.9,
+        productDenoise: saved.productDenoise!==undefined?saved.productDenoise:0.45,
+        prodSharpen: saved.prodSharpen!==undefined?saved.prodSharpen:0.15,
+        prodDetailProtect: saved.prodDetailProtect!==undefined?saved.prodDetailProtect:0,
           advancedUI:    saved.advancedUI!==false,
           steps:         saved.steps||4,
           cfg:           saved.cfg!==undefined?saved.cfg:1,
@@ -1715,6 +1717,9 @@ app.registerExtension({
         };
       }
       const S=self._fk_S;
+      // 一次性迁移: 精修默认重绘强度 0.9->0.45 (高 denoise 会重绘移位/变形)。
+      if(!saved._fkProdDenoiseMigrated){ S.productDenoise=0.45; S._fkProdDenoiseMigrated=true; }
+      if(!saved._fkProdSharpenMigrated){ S.prodSharpen=0.15; S._fkProdSharpenMigrated=true; }
       // Sync S.prompt to the active pill's slot on init (covers first load before _pillPromptKey is available)
       {
         const _initKey=S.pill==="edit"?"promptEdit":S.pill==="product"?"promptProduct":S.pill==="inpaint"?"promptPaint":S.pill==="faceswap"?"promptFs":S.pill==="pose"?"promptPose":S.pill==="scene"?"promptScene":S.pill==="style"?"promptStyle":"promptT2i";
@@ -1748,12 +1753,12 @@ app.registerExtension({
           toneOriginal:S.toneOriginal, promptTone:S.promptTone, toneBlend:S.toneBlend, washRefs:S.washRefs, washRefsByMode:S.washRefsByMode,
           prompt:S.prompt, promptT2i:S.promptT2i, promptEdit:S.promptEdit, promptFull:S.promptFull, promptDepth:S.promptDepth, promptWash:S.promptWash, promptLine:S.promptLine, paintImgPaint:S.paintImgPaint, paintImgDepth:S.paintImgDepth, paintImgWash:S.paintImgWash, paintImgLine:S.paintImgLine, paintImgSketch:S.paintImgSketch, paintImgOutpaint:S.paintImgOutpaint, paintImgInpaint:S.paintImgInpaint,
           promptPaint:S.promptPaint, promptSketch:S.promptSketch, promptOutpaint:S.promptOutpaint, promptFs:S.promptFs, promptPose:S.promptPose, promptProduct:S.promptProduct, promptScene:S.promptScene, promptStyle:S.promptStyle, promptCutout:S.promptCutout,
-          inpaintDenoise:S.inpaintDenoise, sketchDenoise:S.sketchDenoise, productDenoise:S.productDenoise, inpColorMatch:S.inpColorMatch, inpFeather:S.inpFeather, inpMaskGrow:S.inpMaskGrow, inpSharpen:S.inpSharpen,
+          inpaintDenoise:S.inpaintDenoise, sketchDenoise:S.sketchDenoise, productDenoise:S.productDenoise, _fkProdDenoiseMigrated:S._fkProdDenoiseMigrated, _fkProdSharpenMigrated:S._fkProdSharpenMigrated, inpColorMatch:S.inpColorMatch, inpFeather:S.inpFeather, inpMaskGrow:S.inpMaskGrow, inpSharpen:S.inpSharpen,
           userLoras:S.userLoras, soundEnabled, extLoaders:S.extLoaders,
           downscaleRef:S.downscaleRef, downscaleRefMP:S.downscaleRefMP,
           layoutMode:S.layoutMode, navOrder:S.navOrder, navHidden:S.navHidden, navNames:S.navNames, toolOrder:S.toolOrder, toolHidden:S.toolHidden, toolNames:S.toolNames, opFeather:S.opFeather, opSnap:S.opSnap, opCropRatio:S.opCropRatio, appendMode:S.appendMode,
           previewW:S.previewW, previewH:S.previewH, chatW:S.chatW, chatTemp:S.chatTemp,
-          shift:S.shift, prodMaxRes:S.prodMaxRes, prodTiles:S.prodTiles, prodTileSize:S.prodTileSize, prodCC:S.prodCC, upSteps:S.upSteps, upCC:S.upCC,
+          shift:S.shift, prodMaxRes:S.prodMaxRes, prodTiles:S.prodTiles, prodTileSize:S.prodTileSize, prodCC:S.prodCC, prodSharpen:S.prodSharpen, prodDetailProtect:S.prodDetailProtect, upSteps:S.upSteps, upCC:S.upCC,
         });
       };
 
@@ -9417,7 +9422,7 @@ width:"34px",background:C.bg2,border:`1px solid ${C.border}`,borderRadius:"4px",
       // 精修重绘强度: 控制 FKP2:ks 的 denoise(默认 0.9)。100%=完全重绘, 越低越保留原图。
       const _prodStrengthRow=mk("div",{display:"none",alignItems:"center",gap:"6px",border:"1px solid "+C.border,borderRadius:"6px",padding:"5px 10px",background:C.bg1,marginTop:"4px"});
       const _prodStrengthLbl=mk("span",{fontSize:"9px",fontWeight:"600",color:C.muted,whiteSpace:"nowrap"});tx(_prodStrengthLbl,"Strength");
-      if(S.productDenoise===undefined) S.productDenoise=0.9;
+      if(S.productDenoise===undefined) S.productDenoise=0.45;
       S.productDenoise=Math.max(0,Math.min(1,+S.productDenoise));
       const _prodStrengthSlider=mk("input",{flex:"1 1 0",minWidth:"0",accentColor:LIME},{type:"range",min:"0",max:"100",step:"1",value:String(Math.round(S.productDenoise*100))});
       const _prodStrengthVal=mkPctInp(p=>_prodStrengthSet(p),Math.round(S.productDenoise*100),36);
@@ -9426,6 +9431,32 @@ width:"34px",background:C.bg2,border:`1px solid ${C.border}`,borderRadius:"4px",
       _prodStrengthSlider.addEventListener("wheel",(e)=>{e.preventDefault();e.stopPropagation();_prodStrengthSet(parseInt(_prodStrengthSlider.value)+(e.deltaY<0?1:-1));},{passive:false});
       _prodStrengthRow.append(_prodStrengthLbl,_prodStrengthSlider,_prodStrengthVal);
       productPanel.append(_prodStrengthRow);
+      // 精修锐化 (USM): 消除 Kontext 重绘+放大回原尺寸留下的软边。0=关。
+      if(S.prodSharpen===undefined || +S.prodSharpen>1.5) S.prodSharpen=0.15;
+      S.prodSharpen=Math.max(0,Math.min(1.5,+S.prodSharpen||0));
+      const _prodSharpRow=mk("div",{display:"none",alignItems:"center",gap:"6px",border:"1px solid "+C.border,borderRadius:"6px",padding:"5px 10px",background:C.bg1,marginTop:"4px"});
+      const _prodSharpLbl=mk("span",{fontSize:"9px",fontWeight:"600",color:C.muted,whiteSpace:"nowrap"});tx(_prodSharpLbl,"Refine sharpen");
+      const _prodSharpSlider=mk("input",{flex:"1 1 0",minWidth:"0",accentColor:LIME},{type:"range",min:"0",max:"1.5",step:"0.01",value:String(S.prodSharpen)});
+      const _prodSharpNum=mk("input",{width:"46px",background:C.bg2,border:"1px solid "+C.borderH,borderRadius:"4px",color:"var(--fk-lime-text)",fontSize:"9px",fontWeight:"700",textAlign:"center",padding:"1px 2px",outline:"none",flexShrink:"0"},{type:"text",inputMode:"decimal",value:String(S.prodSharpen)});
+      const _prodSharpSet=(v,fromNum)=>{ v=Math.max(0,Math.min(1.5,isNaN(parseFloat(v))?0:parseFloat(v))); S.prodSharpen=Math.round(v*100)/100; _prodSharpSlider.value=String(S.prodSharpen); if(!fromNum) _prodSharpNum.value=String(S.prodSharpen); persist(); };
+      _prodSharpSlider.oninput=()=>_prodSharpSet(_prodSharpSlider.value,false);
+      _prodSharpNum.oninput=()=>_prodSharpSet(_prodSharpNum.value,true);
+      _prodSharpNum.onblur=()=>{ _prodSharpNum.value=String(+(+S.prodSharpen).toFixed(2)); };
+      _prodSharpRow.append(_prodSharpLbl,_prodSharpSlider,_prodSharpNum);
+      productPanel.append(_prodSharpRow);
+      // 细节保护: 按此比例把原图像素叠回精修结果，越高越不改变原图细节。0=关(纯精修)。
+      if(S.prodDetailProtect===undefined || +S.prodDetailProtect>1) S.prodDetailProtect=0;
+      S.prodDetailProtect=Math.max(0,Math.min(1,+S.prodDetailProtect||0));
+      const _prodDpRow=mk("div",{display:"none",alignItems:"center",gap:"6px",border:"1px solid "+C.border,borderRadius:"6px",padding:"5px 10px",background:C.bg1,marginTop:"4px"});
+      const _prodDpLbl=mk("span",{fontSize:"9px",fontWeight:"600",color:C.muted,whiteSpace:"nowrap"});tx(_prodDpLbl,"Detail protect");
+      const _prodDpSlider=mk("input",{flex:"1 1 0",minWidth:"0",accentColor:LIME},{type:"range",min:"0",max:"1",step:"0.05",value:String(S.prodDetailProtect)});
+      const _prodDpNum=mk("input",{width:"46px",background:C.bg2,border:"1px solid "+C.borderH,borderRadius:"4px",color:"var(--fk-lime-text)",fontSize:"9px",fontWeight:"700",textAlign:"center",padding:"1px 2px",outline:"none",flexShrink:"0"},{type:"text",inputMode:"decimal",value:String(S.prodDetailProtect)});
+      const _prodDpSet=(v,fromNum)=>{ v=Math.max(0,Math.min(1,isNaN(parseFloat(v))?0:parseFloat(v))); S.prodDetailProtect=Math.round(v*100)/100; _prodDpSlider.value=String(S.prodDetailProtect); if(!fromNum) _prodDpNum.value=String(S.prodDetailProtect); persist(); };
+      _prodDpSlider.oninput=()=>_prodDpSet(_prodDpSlider.value,false);
+      _prodDpNum.oninput=()=>_prodDpSet(_prodDpNum.value,true);
+      _prodDpNum.onblur=()=>{ _prodDpNum.value=String(+(+S.prodDetailProtect).toFixed(2)); };
+      _prodDpRow.append(_prodDpLbl,_prodDpSlider,_prodDpNum);
+      productPanel.append(_prodDpRow);
       // ── TONE module (AI style repaint) ──────────────────────────────────────
       // One image in, one out: the ORIGINAL is repainted toward a text-described
       // style via two-stage sampling + LatentBlend (keeps composition). Needs a
@@ -13233,11 +13264,27 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
             else { const _sc=(+S.editResizeLonger)/Math.max(_pd.w,_pd.h); _ow=Math.round(_pd.w*_sc/16)*16; _oh=Math.round(_pd.h*_sc/16)*16; }
           } else { _ow=getEffectiveW();_oh=getEffectiveH(); }
           set(PFX2+":post","width",Math.max(8,_ow||1024)); set(PFX2+":post","height",Math.max(8,_oh||1024));
+          // 等比缩放到长边1024 覆盖模板的 FluxKontextImageScale(center-crop 会裁切+拉伸导致移位/重影)。
+          { const _sc2=1024/Math.max(_ow||1024,_oh||1024);
+            const _sw=Math.max(16,Math.round((_ow||1024)*_sc2/16)*16), _sh=Math.max(16,Math.round((_oh||1024)*_sc2/16)*16);
+            prompt[PFX2+":scale"]={class_type:"ImageScale",inputs:{image:[PFX2+":load",0],upscale_method:"lanczos",width:_sw,height:_sh,crop:"disabled"},_meta:{title:"Equal Scale (no crop)"}};
+          }
           const _pseed=S.randomizeSeed?Math.floor(Math.random()*999999999999):S.seed;
           if(S.randomizeSeed){S.seed=_pseed;seedInp.setVal(_pseed);_advSeedInp.setVal(_pseed);_advSeedRefresh();persist();}
           set(PFX2+":ks","seed",_pseed);
           if(S.advancedUI){ _setAdv(PFX2+":ks",false); }
-          set(PFX2+":ks","denoise",(S.productDenoise!==undefined?+S.productDenoise:0.9));
+          set(PFX2+":ks","denoise",(S.productDenoise!==undefined?+S.productDenoise:0.45));
+          if(+(S.prodSharpen||0)>0 && prompt[PFX2+":post"] && prompt[PFX2+":save"]){
+            prompt[PFX2+":sharp"]={class_type:"ImageSharpen",inputs:{image:[PFX2+":post",0],sharpen_radius:1,sigma:1.0,alpha:Math.max(0,Math.min(1.5,+S.prodSharpen||0))},_meta:{title:"Refine Sharpen (USM)"}};
+            prompt[PFX2+":save"].inputs.images=[PFX2+":sharp",0];
+          }
+          if(+(S.prodDetailProtect||0)>0 && prompt[PFX2+":load"] && prompt[PFX2+":save"]){
+            const _dp=Math.max(0,Math.min(1,+S.prodDetailProtect||0));
+            const _base = prompt[PFX2+":sharp"] ? [PFX2+":sharp",0] : [PFX2+":post",0];
+            prompt[PFX2+":dpOrig"]={class_type:"ImageScale",inputs:{image:[PFX2+":load",0],upscale_method:"lanczos",width:Math.max(8,_ow||1024),height:Math.max(8,_oh||1024),crop:"disabled"},_meta:{title:"Original (for detail protect)"}};
+            prompt[PFX2+":dpBlend"]={class_type:"ImageBlend",inputs:{image1:_base,image2:[PFX2+":dpOrig",0],blend_factor:_dp,blend_mode:"normal"},_meta:{title:"Detail Protect (blend original back)"}};
+            prompt[PFX2+":save"].inputs.images=[PFX2+":dpBlend",0];
+          }
           set(PFX2+":save","filename_prefix","one-node-flux-2-klein/FK");
           _applyAutoSave(PFX2+":save");
         } else
@@ -14291,6 +14338,8 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
         tonePanel.style.display=activePill==="tone"?"flex":"none";
         _prodResizeRow.style.display=activePill==="product"?"flex":"none";
         if(typeof _prodStrengthRow!=="undefined") _prodStrengthRow.style.display=activePill==="product"?"flex":"none";
+        if(typeof _prodSharpRow!=="undefined") _prodSharpRow.style.display=activePill==="product"?"flex":"none";
+        if(typeof _prodDpRow!=="undefined") _prodDpRow.style.display=activePill==="product"?"flex":"none";
         if(activePill==="pose"){ _poseApplyBadges(); if(typeof _poseSubApply==="function") _poseSubApply(); }
         if(activePill==="edit"&&typeof _editSubApply==="function") _editSubApply();
         if(activePill==="inpaint"&&typeof _paintSubApply==="function") _paintSubApply();
