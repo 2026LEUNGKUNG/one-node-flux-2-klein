@@ -2,7 +2,7 @@ import { app } from "../../scripts/app.js";
 import { api } from "../../scripts/api.js";
 // Build banner — check F12 console to confirm which version the browser loaded.
 const FK_NAME = "FluxKlein";
-const FK_VERSION = "1.19.0";
+const FK_VERSION = "1.20.0";
 const FK_BUILD = FK_NAME + " v" + FK_VERSION;
 try{console.log("[FK build] "+FK_BUILD);}catch(e){}
 console.log('[FK] '+FK_BUILD);
@@ -414,6 +414,199 @@ const _EN = {
   "确定":"OK",
   
   "↺ 默认设署":"↺ Reset defaults",
+};
+// 拍摄参数快速设置 schema (镜头 + 可视化灯光)。每个 select 项 = [显示中文, 显示English, 提示词中文片段, 提示词English片段]; 空片段=不指定。range 字段用 fmt(v) 返回 [中文片段, English片段]。
+const FK_SHOT_SCHEMA = {
+  groups: [
+    { id:"cam", title_zh:"镜头与视角", title_en:"Camera & Lens", fields: [
+      { type:"select", key:"angle", label_zh:"机位视角", label_en:"Camera angle", def:"自动", opts: [
+        ["自动","Auto","",""],
+        ["平视","Eye-level","平视角度","eye-level shot"],
+        ["低角度仰拍","Low angle","低角度仰拍，主体更显高大","low-angle shot, worm's-eye view"],
+        ["高角度俯拍","High angle","高角度俯拍","high-angle shot"],
+        ["正顶视","Top-down","正上方90度顶视","top-down flat lay, 90-degree overhead view"],
+        ["鸟瞰航拍","Aerial","鸟瞰航拍视角","aerial drone view, bird's-eye perspective"],
+        ["第一人称POV","POV","第一人称主观视角","first-person POV shot"],
+        ["过肩镜头","Over-the-shoulder","过肩镜头","over-the-shoulder shot"],
+        ["荷兰倾斜角","Dutch angle","倾斜构图制造张力","dutch angle, tilted frame"],
+        ["贴地超低机位","Ground level","贴近地面的超低角度","ground-level worm's-eye shot"],
+        ["3/4侧面","Three-quarter","四分之三侧面视角","three-quarter angle view"],
+        ["镜像反射","Reflection","利用镜面/水面反射构图","reflected mirror-surface composition"],
+        ["斜向鸟瞰","Oblique aerial","斜向航拍视角","oblique aerial view"],
+        ["虫视微距","Insect view","贴近地面的虫视视角","insect-level macro view"],
+        ["主观广角","Wide POV","夸张透视的主观广角","wide-angle POV, exaggerated perspective"]
+      ]},
+      { type:"select", key:"shot", label_zh:"景别", label_en:"Shot size", def:"自动", opts: [
+        ["自动","Auto","",""],
+        ["微距特写","Macro","微距特写，极致细节","extreme macro close-up, fine detail"],
+        ["特写","Close-up","面部特写","close-up shot"],
+        ["近景","Medium close-up","近景","medium close-up shot"],
+        ["中景","Medium","中景","medium shot"],
+        ["全身","Full body","全身构图","full-body shot"],
+        ["全景","Wide","广角全景","wide establishing shot"],
+        ["远景","Long shot","大场景远景","long shot, expansive scene"],
+        ["极特写ECU","Extreme close-up","极特写，局部细节","extreme close-up, fine detail"],
+        ["环境人像","Environmental","人物与环境关系","environmental portrait, subject in context"],
+        ["群像","Group shot","多人/群体构图","group composition"],
+        ["局部细节","Detail shot","聚焦局部细节","detail shot of a specific element"]
+      ]},
+      { type:"select", key:"composition", label_zh:"构图法则", label_en:"Composition", def:"自动", opts: [
+        ["自动","Auto","",""],
+        ["三分法","Rule of thirds","三分法构图","rule of thirds composition"],
+        ["中心对称","Centered","主体居中对称构图","centered symmetrical composition"],
+        ["引导线","Leading lines","引导线构图","leading lines composition"],
+        ["框架构图","Frame within","框架式构图","frame within a frame composition"],
+        ["大量留白","Negative space","极简留白构图","minimalist negative space composition"],
+        ["对角线","Diagonal","对角线构图","dynamic diagonal composition"],
+        ["填满画面","Fill the frame","主体填满画面","fill the frame tight crop"],
+        ["黄金比例","Golden ratio","黄金比例螺旋构图","golden ratio composition"],
+        ["前景层次","Foreground layering","带前景的层次构图","layered composition with foreground"]
+      ]},
+      { type:"select", key:"lens", label_zh:"镜头焦距", label_en:"Lens", def:"自动", opts: [
+        ["自动","Auto","",""],
+        ["14mm 超广角","14mm ultra-wide","14mm超广角镜头，强透视畸变","14mm ultra-wide lens, dramatic perspective"],
+        ["24mm 广角","24mm wide","24mm广角镜头","24mm wide-angle lens"],
+        ["35mm","35mm","35mm镜头","35mm lens"],
+        ["50mm 标准","50mm prime","50mm标准定焦，接近人眼","50mm prime lens, natural field of view"],
+        ["85mm 人像","85mm portrait","85mm人像镜头，背景奶油虚化","85mm portrait lens, creamy bokeh"],
+        ["100mm 微距","100mm macro","100mm微距镜头","100mm macro lens"],
+        ["135mm","135mm","135mm镜头，空间压缩感","135mm lens, compressed background"],
+        ["200mm 长焦","200mm telephoto","200mm长焦，强烈背景压缩","200mm telephoto, strong background compression"],
+        ["400mm 超长焦","400mm super-tele","400mm超长焦","400mm super-telephoto lens"],
+        ["8mm 鱼眼","8mm fisheye","8mm鱼眼镜头，桶形畸变","8mm fisheye lens, barrel distortion"],
+        ["16mm","16mm","16mm超广角","16mm ultra-wide lens"],
+        ["28mm","28mm","28mm广角","28mm wide-angle lens"],
+        ["40mm","40mm","40mm标准","40mm lens"],
+        ["65mm","65mm","65mm中焦","65mm lens"],
+        ["105mm 人像","105mm portrait","105mm人像镜头","105mm portrait lens"],
+        ["移轴镜头","Tilt-shift","移轴镜头，微缩景深效果","tilt-shift lens, miniature effect"]
+      ]},
+      { type:"text", key:"afocus", label_zh:"相机对焦主体", label_en:"Autofocus subject", def:"",
+        fmt:(v)=>{ const t=String(v||"").trim(); return t?[("相机对焦清晰落在"+t+"上，其余自然虚化"),("sharp focus on "+t+", the rest naturally blurred")]:["",""]; } },
+      { type:"range", key:"dof", label_zh:"光圈景深", label_en:"Aperture / DoF", min:14, max:220, step:1, def:0, unit:"f",
+        fmt:(v)=> v<=0 ? ["",""] : ["光圈f/"+(v/10).toFixed(1)+(v<=56?"，浅景深背景虚化":(v>=160?"，全景深前后清晰":"，适中景深")), (v<=56?"shallow depth of field, ":"")+ "f/"+(v/10).toFixed(1)+(v>=160?", deep focus":"")] },
+      { type:"select", key:"body", label_zh:"相机型号", label_en:"Camera body", def:"自动", opts: [
+        ["自动","Auto","",""],
+        ["Canon EOS R5","Canon EOS R5","Canon EOS R5拍摄","shot on Canon EOS R5"],
+        ["Sony A7 IV","Sony A7 IV","Sony A7 IV拍摄","shot on Sony A7 IV"],
+        ["Nikon Z9","Nikon Z9","Nikon Z9拍摄","shot on Nikon Z9"],
+        ["Fujifilm GFX 中画幅","Fujifilm GFX","富士GFX中画幅，极致细节","shot on Fujifilm GFX medium format, rich detail"],
+        ["Hasselblad","Hasselblad","哈苏中画幅，专业质感","shot on Hasselblad medium format"],
+        ["徕卡 Leica M","Leica M","徕卡M旁轴，纪实质感","shot on Leica M rangefinder, documentary feel"],
+        ["iPhone","iPhone","iPhone随手拍","shot on iPhone, casual snapshot"],
+        ["DJI 无人机","DJI drone","无人机航拍","captured by DJI drone"],
+        ["Pentax 中画幅","Pentax 645Z","宾得中画幅","shot on Pentax 645Z medium format"],
+        ["OM System OM-1","OM System OM-1","奥林巴斯OM-1","shot on OM System OM-1"],
+        ["GoPro 运动相机","GoPro","GoPro广角运动视角","shot on GoPro, wide action view"],
+        ["拍立得","Polaroid","宝丽来拍立得即时成像","Polaroid instant film look"],
+        ["35mm 胶片相机","35mm film","35mm胶片颗粒质感","shot on 35mm film, grainy analog texture"],
+        ["Phase One 数码中画幅","Phase One","飞思数码中画幅，顶级解析","shot on Phase One medium format, ultra detail"],
+        ["大画幅座机","Large format","大画幅座机，超高细节","shot on large format camera, extreme detail"]
+      ]},
+      { type:"select", key:"expression", label_zh:"表情", label_en:"Expression", def:"自动", opts: [
+        ["自动","Auto","",""],
+        ["微笑","Smiling","温柔微笑","soft gentle smile"],
+        ["大笑","Laughing","开怀大笑","joyful laughing, big smile"],
+        ["平静","Calm","平静自然","calm neutral expression"],
+        ["严肃","Serious","严肃凝重","serious stern expression"],
+        ["惊讶","Surprised","惊讶表情","surprised wide-eyed expression"],
+        ["忧郁","Melancholy","忧郁神情","melancholy wistful expression"],
+        ["愤怒","Angry","愤怒表情","angry intense expression"],
+        ["自信","Confident","自信从容","confident assured expression"],
+        ["害羞","Shy","害羞腼腆","shy bashful expression"],
+        ["专注","Focused","专注认真","focused intent expression"],
+        ["哭泣","Crying","流泪哭泣","crying tearful expression"],
+        ["沉思","Pensive","沉思若有所思","pensive thoughtful expression"],
+        ["俏皮","Playful","俏皮调皮","playful mischievous expression"],
+        ["冷酷","Stoic","冷酷淡漠","stoic cool detached expression"],
+        ["狂喜","Ecstatic","极度兴奋狂喜","ecstatic thrilled expression"]
+      ]}
+    ]},
+    { id:"light", title_zh:"灯光与氛围", title_en:"Lighting & Mood", fields: [
+      { type:"select", key:"source", label_zh:"光源类型", label_en:"Light source", def:"自动", opts: [
+        ["自动","Auto","",""],
+        ["正午日光","Midday sun","正午强烈日光","bright midday sunlight"],
+        ["黄金时刻","Golden hour","日出日落黄金时刻暖光","golden hour warm sunlight"],
+        ["蓝色时刻","Blue hour","暮色蓝色时刻","blue hour twilight"],
+        ["阴天柔光","Overcast","阴天柔和散射光","soft overcast diffused light"],
+        ["影棚闪光灯","Studio strobe","专业影棚闪光灯","studio strobe lighting"],
+        ["窗边自然光","Window light","柔和窗边自然光","soft natural window light"],
+        ["霓虹灯","Neon","霓虹灯光，赛博氛围","neon lighting, cyberpunk glow"],
+        ["烛光","Candlelight","温暖烛光","warm candlelight"],
+        ["体积光/丁达尔","Volumetric","体积光光束，丁达尔效应","volumetric light rays, god rays"],
+        ["月光","Moonlight","清冷月光","cool moonlight"],
+        ["壁炉火光","Firelight","温暖火光摇曳","warm flickering firelight"],
+        ["舞台聚光","Spotlight","舞台聚光灯打亮主体","stage spotlight on subject"],
+        ["荧光灯","Fluorescent","荧光灯冷绿调","fluorescent lighting, cool greenish"],
+        ["LED面板","LED panel","均匀LED面板光","even LED panel light"],
+        ["路灯/街灯","Street lamp","夜晚街灯暖光","night street lamp glow"],
+        ["屏幕光","Screen glow","手机/电脑屏幕冷光","cool screen glow"],
+        ["闪电","Lightning","闪电瞬间强光","lightning flash"],
+        ["激光束","Laser","激光束氛围","laser beams"],
+        ["日落逆光","Sunset backlight","日落逆光暖晕","sunset backlight, warm halo"]
+      ]},
+      { type:"select", key:"position", label_zh:"光位", label_en:"Light position", def:"自动", opts: [
+        ["自动","Auto","",""],
+        ["正面光","Front light","均匀正面光","even front lighting"],
+        ["侧光","Side light","侧光，强化立体感","side lighting, strong dimensionality"],
+        ["伦勃朗光","Rembrandt","伦勃朗布光，脸颊三角光","Rembrandt lighting, cheek triangle"],
+        ["蝴蝶光","Butterfly","蝴蝶光(鼻下对称阴影)","butterfly/paramount lighting"],
+        ["逆光","Backlight","逆光剪影，边缘发光","backlit silhouette, rim glow"],
+        ["轮廓光","Rim light","轮廓光勾勒边缘","rim light, edge highlight"],
+        ["顶光","Top light","自上而下顶光","top-down lighting"],
+        ["底光","Under light","自下而上打光，戏剧化","uplight, dramatic under lighting"],
+        ["三点布光","Three-point","主光辅光轮廓三点布光","three-point studio lighting"],
+        ["分割光","Split light","半明半暗分割布光","split lighting, half lit half shadow"],
+        ["环形布光","Loop light","鼻侧小环形阴影","loop lighting, small nose shadow"],
+        ["夹光/美容光","Clamshell","上下夹光美容布光","clamshell beauty lighting"],
+        ["蝴蝶+轮廓","Butterfly + rim","蝴蝶光加轮廓光","butterfly light with rim accent"]
+      ]},
+      { type:"range", key:"softness", label_zh:"光质软硬", label_en:"Soft / Hard", min:0, max:100, step:1, def:0, unit:"",
+        fmt:(v)=> v<=0 ? ["",""] : [ (v<40?"硬朗直射光，边缘清晰阴影":(v>65?"柔光箱漫射柔光，过渡柔和":"中等光质")), (v<40?"hard light, crisp shadows":(v>65?"soft diffused light, gentle transitions":"moderate lighting")) ] },
+      { type:"range", key:"temp", label_zh:"色温", label_en:"Color temp", min:2700, max:7500, step:100, def:0, unit:"K",
+        fmt:(v)=> v<=0 ? ["",""] : [ (v<=3500?"暖色调约"+v+"K":(v>=6000?"冷色调约"+v+"K":"中性色温"+v+"K")), (v<=3500?"warm color temperature ~"+v+"K":(v>=6000?"cool color temperature ~"+v+"K":"neutral ~"+v+"K")) ] },
+      { type:"text", key:"focus", label_zh:"灯光焦点主体", label_en:"Light focus subject", def:"",
+        fmt:(v)=>{ const t=String(v||"").trim(); return t?[("光线重点照亮"+t+"，"+t+"为画面明暗焦点"),("lighting spotlights "+t+" as the focal subject")]:["",""]; } },
+      { type:"select", key:"fill", label_zh:"补光/吸光", label_en:"Fill / Flag", def:"自动", opts: [
+        ["自动","Auto","",""],
+        ["反光板补光","Reflector fill","反光板提亮暗部","reflector fill on shadows"],
+        ["负补光吸光","Negative fill","黑旗吸光加深阴影","negative fill, deepened shadows"],
+        ["柔光箱","Softbox","柔光箱均匀布光","softbox diffused key light"],
+        ["环形灯","Ring light","环形灯平光","ring light, flat even glow"],
+        ["束光筒/雷达罩","Snoot/grid","束光筒集中光线","snoot/grid spotlight, focused beam"],
+        ["挡光板","Flag","挡光板精确控光","flag, precise light control"],
+        ["漫射板","Scrim","漫射板柔化光线","scrim diffusion, softened light"],
+        ["凝胶色片","Gels","彩色滤片调色温","color gels tinting the light"]
+      ]},
+      { type:"select", key:"filter", label_zh:"镜头滤镜", label_en:"Lens filter", def:"自动", opts: [
+        ["自动","Auto","",""],
+        ["偏振镜 CPL","CPL polarizer","偏振镜消除反光，天空更蓝","polarizer, reduced glare, deep blue sky"],
+        ["ND 减光","ND filter","ND减光长曝光","ND filter, long exposure"],
+        ["柔焦镜","Diffusion","柔焦镜，梦幻光晕","diffusion filter, dreamy glow"],
+        ["星光镜","Starburst","星光镜，点光源星芒","starburst filter, light rays"],
+        ["色散棱镜","Prism","棱镜色散，彩虹光斑","prism flare, chromatic split"],
+        ["黑柔滤镜","Black mist","黑柔滤镜柔化高光","black mist filter, softened highlights"],
+        ["渐变灰 GND","Grad ND","渐变减光平衡天空","graduated ND, balanced sky"],
+        ["红外","Infrared","红外摄影效果","infrared photography effect"],
+        ["十字星芒","Cross filter","十字星芒滤镜","cross-star filter flare"],
+        ["UV保护镜","UV","UV保护镜，通透","UV filter, clear"]
+      ]},
+      { type:"select", key:"mood", label_zh:"影调氛围", label_en:"Tone & mood", def:"自动", opts: [
+        ["自动","Auto","",""],
+        ["高调明亮","High-key","高调布光，明亮通透少阴影","high-key lighting, bright airy minimal shadows"],
+        ["低调暗色","Low-key","低调布光，深色背景强对比","low-key lighting, dark background high contrast"],
+        ["明暗对比","Chiaroscuro","强烈明暗对比chiaroscuro","dramatic chiaroscuro, strong light-shadow contrast"],
+        ["电影感","Cinematic","电影感打光与色调","cinematic lighting and color grade"],
+        ["戏剧张力","Dramatic","戏剧化强对比打光","dramatic moody lighting"],
+        ["宁静柔和","Serene","柔和宁静氛围","serene soft calm atmosphere"],
+        ["神秘幽暗","Mysterious","神秘幽暗氛围","mysterious moody dim atmosphere"],
+        ["复古胶片","Vintage film","复古胶片质感色调","vintage film grain color grade"],
+        ["黑白","B&W","黑白影像","black and white monochrome"],
+        ["梦幻柔光","Dreamy","梦幻柔光光晕","dreamy ethereal soft glow"],
+        ["冷峻通透","Cool clean","冷调通透干净","cool clean crisp tone"]
+      ]}
+    ]}
+  ]
 };
 const _ZH_KEY = "one_node_flux_klein_lang";
 let _fkLang = (() => { try { return localStorage.getItem(_ZH_KEY) || "zh"; } catch (e) { return "zh"; } })();
@@ -1758,7 +1951,7 @@ app.registerExtension({
           downscaleRef:S.downscaleRef, downscaleRefMP:S.downscaleRefMP,
           layoutMode:S.layoutMode, navOrder:S.navOrder, navHidden:S.navHidden, navNames:S.navNames, toolOrder:S.toolOrder, toolHidden:S.toolHidden, toolNames:S.toolNames, opFeather:S.opFeather, opSnap:S.opSnap, opCropRatio:S.opCropRatio, appendMode:S.appendMode,
           previewW:S.previewW, previewH:S.previewH, chatW:S.chatW, chatTemp:S.chatTemp,
-          shift:S.shift, prodMaxRes:S.prodMaxRes, prodTiles:S.prodTiles, prodTileSize:S.prodTileSize, prodCC:S.prodCC, prodSharpen:S.prodSharpen, prodDetailProtect:S.prodDetailProtect, upSteps:S.upSteps, upCC:S.upCC,
+          shift:S.shift, prodMaxRes:S.prodMaxRes, prodTiles:S.prodTiles, prodTileSize:S.prodTileSize, prodCC:S.prodCC, prodSharpen:S.prodSharpen, prodDetailProtect:S.prodDetailProtect, shot:S.shot, shotPresets:S.shotPresets, upSteps:S.upSteps, upCC:S.upCC,
         });
       };
 
@@ -12253,7 +12446,209 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
         document.documentElement.appendChild(ov);
       }
       _fkAuditBtn.onclick=function(ev){ try{ if(ev&&ev.stopPropagation) ev.stopPropagation(); }catch(_s){} _fkOpenAudit(); };
-      _promptCorner.append(_copyPromptBtn,_mkTrBtn(()=>promptTA,"/flux_klein/translate",true),_promptExpandBtn,_fkAuditBtn);
+      // ── 拍摄参数快速设置 (镜头 + 可视化灯光) ──────────────────────────────
+      function _fkOpenShotPanel(){
+        if(document.getElementById("fkShotModal")) return;
+        if(!S.shot) S.shot={};
+        const _en=(_fkLang==="en");
+        const _defOf=(f)=> f.type==="select" ? f.opts[0][0] : (f.type==="text" ? (f.def||"") : (f.def||0));
+        FK_SHOT_SCHEMA.groups.forEach(g=>g.fields.forEach(f=>{ if(S.shot[f.key]===undefined) S.shot[f.key]=_defOf(f); }));
+        const _disp=(o)=> _en?o[1]:o[0];
+        const _frag=(o)=> _en?o[3]:o[2];
+        const _rfrag=(a)=> _en?a[1]:a[0];
+        const _isDefault=(f)=> f.type==="select" ? (S.shot[f.key]===f.opts[0][0]) : (f.type==="text" ? !(String(S.shot[f.key]||"").trim()) : ((+S.shot[f.key]||0)<=0));
+        function _buildFrag(){
+          const parts=[];
+          FK_SHOT_SCHEMA.groups.forEach(g=>g.fields.forEach(f=>{
+            if(f.type==="select"){ const o=f.opts.find(x=>x[0]===S.shot[f.key]); if(o && _frag(o)) parts.push(_frag(o)); }
+            else if(f.type==="text"){ const v=String(S.shot[f.key]||"").trim(); if(v){ const r=f.fmt(v); const s=_rfrag(r); if(s) parts.push(s); } }
+            else { const v=+S.shot[f.key]||0; const r=f.fmt(v); const s=_rfrag(r); if(s) parts.push(s); }
+          }));
+          return parts.join(_en?", " : "，");
+        }
+        function _buildNatural(){
+          const g1=[], g2=[];
+          FK_SHOT_SCHEMA.groups.forEach((g,gi)=>g.fields.forEach(f=>{
+            let ph="";
+            if(f.type==="select"){ const o=f.opts.find(x=>x[0]===S.shot[f.key]); if(o&&_frag(o)) ph=_frag(o); }
+            else if(f.type==="text"){ const v=String(S.shot[f.key]||"").trim(); if(v){ ph=_rfrag(f.fmt(v)); } }
+            else { const v=+S.shot[f.key]||0; if(v>0) ph=_rfrag(f.fmt(v)); }
+            if(ph) (gi===0?g1:g2).push(ph);
+          }));
+          if(!g1.length && !g2.length) return "";
+          const parts=[];
+          if(g1.length) parts.push((_en?"Camera & composition: ":"镜头与构图：")+g1.join(_en?", ":"，"));
+          if(g2.length) parts.push((_en?"Lighting & mood: ":"灯光与氛围：")+g2.join(_en?", ":"，"));
+          return parts.join(_en?". ":"。");
+        }
+        const ov=mk("div",{position:"fixed",top:"0",left:"0",right:"0",bottom:"0",width:"100%",height:"100%",background:"rgba(0,0,0,.55)",zIndex:FK_Z.MODAL,display:"flex",alignItems:"center",justifyContent:"center"});
+        ov.id="fkShotModal";
+        const card=mk("div",{width:"min(660px,95vw)",maxHeight:"88vh",overflowY:"auto",background:"var(--fk-pop)",border:"1px solid "+C.border,borderRadius:"14px",boxShadow:"0 24px 64px rgba(0,0,0,.55)",padding:"16px 18px",boxSizing:"border-box"});
+        const head=mk("div",{display:"flex",alignItems:"center",justifyContent:"space-between",marginBottom:"2px"});
+        const hT=mk("div",{fontSize:"14px",fontWeight:"800"});tx(hT,_bi("拍摄参数快速设置","Shot & Lighting presets"));
+        const hX=mk("div",{width:"26px",height:"26px",display:"flex",alignItems:"center",justifyContent:"center",borderRadius:"6px",cursor:"pointer",color:C.dim,fontSize:"16px"});tx(hX,"✕");hX.onmouseenter=()=>hX.style.color=C.text;hX.onmouseleave=()=>hX.style.color=C.dim;hX.onclick=()=>ov.remove();
+        head.append(hT,hX);
+        const sub=mk("div",{fontSize:"10px",color:C.dim,marginBottom:"8px"});tx(sub,_bi("可视化挑好镜头、灯光与表情 → 让 AI 据此生成完整出图提示词。","Pick camera, lighting & expression visually → let AI write the full prompt."));
+        card.appendChild(head);card.appendChild(sub);
+        const _scenes=[
+          { zh:"产品图", en:"Product", vals:{ angle:"平视", shot:"特写", composition:"中心对称", lens:"100mm 微距", afocus:"", dof:110, body:"Canon EOS R5", expression:"自动", source:"影棚闪光灯", position:"三点布光", softness:70, temp:5500, focus:"", fill:"柔光箱", filter:"UV保护镜", mood:"高调明亮" } },
+          { zh:"人像", en:"Portrait", vals:{ angle:"平视", shot:"近景", composition:"三分法", lens:"85mm 人像", afocus:"", dof:28, body:"Canon EOS R5", expression:"微笑", source:"窗边自然光", position:"伦勃朗光", softness:75, temp:5000, focus:"眼睛", fill:"反光板补光", filter:"自动", mood:"宁静柔和" } },
+          { zh:"电影感", en:"Cinematic", vals:{ angle:"3/4侧面", shot:"中景", composition:"引导线", lens:"35mm", afocus:"", dof:40, body:"自动", expression:"严肃", source:"体积光/丁达尔", position:"侧光", softness:30, temp:4000, focus:"", fill:"挡光板", filter:"黑柔滤镜", mood:"电影感" } },
+          { zh:"航拍", en:"Aerial", vals:{ angle:"鸟瞰航拍", shot:"远景", composition:"对角线", lens:"24mm 广角", afocus:"", dof:160, body:"DJI 无人机", expression:"自动", source:"正午日光", position:"顶光", softness:50, temp:5600, focus:"", fill:"自动", filter:"偏振镜 CPL", mood:"自动" } },
+          { zh:"微距", en:"Macro", vals:{ angle:"虫视微距", shot:"微距特写", composition:"填满画面", lens:"100mm 微距", afocus:"", dof:28, body:"自动", expression:"自动", source:"窗边自然光", position:"侧光", softness:60, temp:5200, focus:"", fill:"反光板补光", filter:"自动", mood:"梦幻柔光" } },
+          { zh:"街头纪实", en:"Street", vals:{ angle:"平视", shot:"中景", composition:"三分法", lens:"35mm", afocus:"", dof:80, body:"徕卡 Leica M", expression:"平静", source:"阴天柔光", position:"正面光", softness:55, temp:5200, focus:"", fill:"自动", filter:"自动", mood:"复古胶片" } }
+        ];
+        const _sceneRow=mk("div",{display:"flex",alignItems:"center",gap:"6px",flexWrap:"wrap",marginBottom:"10px"});
+        const _sceneLbl=mk("span",{fontSize:"9px",color:C.muted,fontWeight:"700",whiteSpace:"nowrap"});tx(_sceneLbl,_bi("成品场景","Scenes"));
+        _sceneRow.appendChild(_sceneLbl);
+        _scenes.forEach(sc=>{
+          const b=mk("button",{background:"none",border:"1px solid "+C.border,borderRadius:"7px",padding:"4px 10px",cursor:"pointer",color:C.text,fontSize:"10px",fontWeight:"600",transition:"border-color .15s,color .15s"});tx(b,_en?sc.en:sc.zh);
+          b.onmouseenter=()=>{b.style.borderColor=LIME;b.style.color="var(--fk-lime-text)";};
+          b.onmouseleave=()=>{b.style.borderColor=C.border;b.style.color=C.text;};
+          b.onclick=()=>{ FK_SHOT_SCHEMA.groups.forEach(g=>g.fields.forEach(f=>{ S.shot[f.key]=(sc.vals[f.key]!==undefined)?sc.vals[f.key]:_defOf(f); })); persist(); ov.remove(); _fkOpenShotPanel(); };
+          _sceneRow.appendChild(b);
+        });
+        card.appendChild(_sceneRow);
+        const _ctl=[];
+        const _summary=mk("div",{fontSize:"10px",color:"var(--fk-lime-text)",marginBottom:"8px",minHeight:"14px",lineHeight:"1.5"});
+        const _updSummary=()=>{ const frag=_buildFrag(); const n=FK_SHOT_SCHEMA.groups.reduce((a,g)=>a+g.fields.filter(_isDefault).length,0); const tot=FK_SHOT_SCHEMA.groups.reduce((a,g)=>a+g.fields.length,0); tx(_summary, frag?(_bi("已选 ","Set ")+(tot-n)+_bi(" 项："," · ")+frag):_bi("（全部为默认 / 自动，未指定）","(all default / auto)")); };
+        FK_SHOT_SCHEMA.groups.forEach(g=>{
+          const sec=mk("div",{border:"1px solid "+C.border,borderRadius:"10px",padding:"10px 12px",marginBottom:"10px",background:"var(--fk-bg1)"});
+          const st=mk("div",{display:"flex",alignItems:"center",gap:"6px",marginBottom:"8px"});
+          const bar=mk("div",{width:"3px",height:"14px",background:LIME,borderRadius:"2px"});
+          const stt=mk("span",{fontSize:"11px",fontWeight:"800"});tx(stt,_en?g.title_en:g.title_zh);
+          st.append(bar,stt);sec.appendChild(st);
+          const grid=mk("div",{display:"grid",gridTemplateColumns:"1fr 1fr",gap:"8px 12px"});
+          g.fields.forEach(f=>{
+            const cell=mk("div",{display:"flex",flexDirection:"column",gap:"3px",minWidth:"0"});
+            if(f.type==="select"){
+              const lb=mk("div",{fontSize:"9px",color:C.muted});tx(lb,_en?f.label_en:f.label_zh);
+              const items=f.opts.map(_disp);
+              const cur=_disp(f.opts.find(x=>x[0]===S.shot[f.key])||f.opts[0]);
+              const dd=DD(items,cur,(disp)=>{ const o=f.opts.find(x=>_disp(x)===disp); S.shot[f.key]=o?o[0]:f.opts[0][0]; persist(); _updSummary(); },true);
+              cell.append(lb,dd.el);grid.appendChild(cell);
+              _ctl.push({reset:()=>{ S.shot[f.key]=f.opts[0][0]; dd.set(_disp(f.opts[0])); }});
+            } else if(f.type==="text"){
+              const lb=mk("div",{fontSize:"9px",color:C.muted});tx(lb,_en?f.label_en:f.label_zh);
+              const inp=mk("input",{width:"100%",boxSizing:"border-box",background:C.bg3,border:"1px solid "+C.border,borderRadius:"7px",padding:"5px 8px",height:"28px",color:C.text,fontSize:"11px",outline:"none"},{type:"text",placeholder:_bi("如：眼睛 / 车轮 / 招牌…","e.g. eyes / wheels / signage…"),value:String(S.shot[f.key]||"")});
+              inp.onfocus=()=>inp.style.borderColor=LIME; inp.onblur=()=>{ inp.style.borderColor=C.border; persist(); };
+              inp.oninput=()=>{ S.shot[f.key]=inp.value; _updSummary(); };
+              cell.append(lb,inp);grid.appendChild(cell);
+              _ctl.push({reset:()=>{ S.shot[f.key]=""; inp.value=""; }});
+            } else {
+              const top=mk("div",{display:"flex",alignItems:"center",justifyContent:"space-between"});
+              const lb=mk("span",{fontSize:"9px",color:C.muted});tx(lb,_en?f.label_en:f.label_zh);
+              const vnum=mk("span",{fontSize:"9px",fontWeight:"700",color:"var(--fk-lime-text)"});
+              const _fmtV=()=>{ const v=+S.shot[f.key]||0; tx(vnum, v<=0?_bi("自动","Auto"):(f.unit==="f"?("f/"+(v/10).toFixed(1)):(v+(f.unit||"")))); };
+              top.append(lb,vnum);_fmtV();
+              const sl=mk("input",{width:"100%",cursor:"pointer",accentColor:LIME,display:"block",height:"16px"},{type:"range",min:String(f.min),max:String(f.max),step:String(f.step),value:String(+S.shot[f.key]||0)});
+              const ends=mk("div",{display:"flex",justifyContent:"space-between",fontSize:"8px",color:C.dim});
+              const eL=mk("span");tx(eL,_bi("自动","Auto"));const eR=mk("span");tx(eR, f.unit==="f"?_bi("f/22 全景深","f/22 deep"):f.unit==="K"?_bi("7500K 冷","7500K cool"):_bi("强","Max"));
+              ends.append(eL,eR);
+              sl.oninput=()=>{ S.shot[f.key]=+sl.value; _fmtV(); _updSummary(); };
+              sl.onchange=()=>persist();
+              cell.append(top,sl,ends);grid.appendChild(cell);
+              _ctl.push({reset:()=>{ S.shot[f.key]=0; sl.value="0"; _fmtV(); }});
+            }
+          });
+          sec.appendChild(grid);card.appendChild(sec);
+        });
+        card.appendChild(_summary);_updSummary();
+        const foot=mk("div",{display:"flex",alignItems:"center",gap:"8px",marginTop:"6px",flexWrap:"wrap"});
+        const rst=mk("button",{background:"none",border:"1px solid "+C.border,borderRadius:"8px",padding:"7px 12px",cursor:"pointer",color:C.muted,fontSize:"11px"});tx(rst,_bi("恢复默认","Reset"));
+        rst.onclick=()=>{ _ctl.forEach(c=>c.reset()); persist(); _updSummary(); };
+        const _shotFileInp=mk("input",{display:"none"}); _shotFileInp.type="file"; _shotFileInp.accept="application/json,.json"; document.body.appendChild(_shotFileInp);
+        const _ioBtn=(t)=>{ const b=mk("button",{background:"none",border:"1px solid "+C.border,borderRadius:"8px",padding:"7px 10px",cursor:"pointer",color:C.muted,fontSize:"10px"});tx(b,t);b.onmouseenter=()=>b.style.color=C.text;b.onmouseleave=()=>b.style.color=C.muted;return b; };
+        const _expShot=_ioBtn(_bi("导出参数","Export"));
+        _expShot.onclick=()=>{ try{ const bundle={app:"one-node-flux-2-klein",type:"shot_presets",exportedAt:new Date().toISOString(),shot:S.shot||{}}; const blob=new Blob([JSON.stringify(bundle,null,2)],{type:"application/json"}); const url=URL.createObjectURL(blob); const a=document.createElement("a"); a.href=url; a.download="flux-klein-shot-"+new Date().toISOString().slice(0,10)+".json"; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(url),1000); _fkToast(_bi("已导出拍摄参数","Shot params exported")); }catch(e){ _fkToast(_bi("导出失败","Export failed"),true); } };
+        let _shotImportMode="replace";
+        const _shotMenu=(anchor,items)=>{
+          const old=document.querySelector(".fk-shotio-menu"); if(old) old.remove();
+          const menu=mk("div",{position:"fixed",zIndex:FK_Z.DROPDOWN,background:C.bg1,border:"1px solid "+C.borderH,borderRadius:"8px",boxShadow:"0 8px 28px rgba(0,0,0,.9)",display:"flex",flexDirection:"column",minWidth:"180px",padding:"4px 0"});
+          menu.classList.add("fk-shotio-menu");
+          const r=anchor.getBoundingClientRect();
+          menu.style.left=Math.max(4,Math.min(r.left,window.innerWidth-200))+"px";
+          menu.style.top=(r.bottom+4)+"px";
+          items.forEach(it=>{
+            if(it.divider){ const d=mk("div",{height:"1px",background:C.border,margin:"4px 8px"}); menu.appendChild(d); return; }
+            const row=mk("div",{display:"flex",alignItems:"center",justifyContent:"space-between",gap:"10px",padding:"7px 12px",fontSize:"11px",cursor:"pointer",color:it.danger?"var(--fk-err)":C.text,whiteSpace:"nowrap"});
+            const lab=mk("span",{overflow:"hidden",textOverflow:"ellipsis"}); tx(lab,it.label); row.appendChild(lab);
+            if(it.del){ const x=mk("span",{fontSize:"12px",color:C.dim,padding:"0 2px",flexShrink:"0"}); tx(x,"✕"); x.onmouseenter=()=>x.style.color="var(--fk-err)"; x.onmouseleave=()=>x.style.color=C.dim; x.onclick=(e)=>{ e.stopPropagation(); menu.remove(); it.del(); }; row.appendChild(x); }
+            row.onmouseenter=()=>row.style.background=C.bg2; row.onmouseleave=()=>row.style.background="transparent";
+            row.onclick=()=>{ menu.remove(); it.fn&&it.fn(); };
+            menu.appendChild(row);
+          });
+          document.body.appendChild(menu);
+          const mh=menu.offsetHeight; if(r.top-mh-6>0) menu.style.top=(r.top-mh-6)+"px"; else menu.style.top=(r.bottom+4)+"px";
+          const off=(e)=>{ if(!menu.contains(e.target)){ menu.remove(); document.removeEventListener("mousedown",off,true); } };
+          setTimeout(()=>document.addEventListener("mousedown",off,true),0);
+        };
+        const _applyShotObj=(obj,mode)=>{
+          FK_SHOT_SCHEMA.groups.forEach(g=>g.fields.forEach(f2=>{
+            const has=obj&&Object.prototype.hasOwnProperty.call(obj,f2.key);
+            if(mode==="append"&&!has) return;
+            S.shot[f2.key]=has?obj[f2.key]:(f2.type==="select"?f2.opts[0][0]:(f2.type==="text"?(f2.def||""):(f2.def||0)));
+          }));
+        };
+        const _impShot=_ioBtn(_bi("导入参数","Import"));
+        _impShot.onclick=()=>_shotMenu(_impShot,[
+          {label:_bi("导入：替换","Import: replace"),fn:()=>{ _shotImportMode="replace"; _shotFileInp.click(); }},
+          {label:_bi("导入：追加","Import: append"),fn:()=>{ _shotImportMode="append"; _shotFileInp.click(); }},
+        ]);
+        _shotFileInp.onchange=async()=>{ const f=_shotFileInp.files&&_shotFileInp.files[0]; _shotFileInp.value=""; if(!f) return; try{ const data=JSON.parse(await f.text()); if(!data||typeof data!=="object"||!data.shot||typeof data.shot!=="object") throw new Error("invalid"); const _mode=_shotImportMode||"replace"; if(_mode==="replace"&&!await fkConfirm(_bi("导入替换会覆盖当前全部拍摄参数，确定继续？","Import (replace) overwrites all current shot params. Continue?"))) return; _applyShotObj(data.shot,_mode); persist(); ov.remove(); _fkOpenShotPanel(); _fkToast(_mode==="append"?_bi("已追加导入拍摄参数","Shot params appended"):_bi("已导入拍摄参数","Shot params imported")); }catch(e){ _fkToast(_bi("导入失败：格式错误","Import failed: bad format"),true); } };
+        if(!Array.isArray(S.shotPresets)) S.shotPresets=[];
+        const _myPreset=_ioBtn(_bi("我的预设","My presets"));
+        _myPreset.onclick=async()=>{
+          const items=[{label:_bi("＋ 保存当前参数为预设…","＋ Save current as preset…"),fn:async()=>{ const nm=await fkPrompt(_bi("预设名称","Preset name"),""); if(!nm||!nm.trim()) return; if(!Array.isArray(S.shotPresets)) S.shotPresets=[]; const _o={}; FK_SHOT_SCHEMA.groups.forEach(g=>g.fields.forEach(f=>{_o[f.key]=S.shot[f.key];})); const ex=S.shotPresets.findIndex(pr=>pr.name===nm.trim()); if(ex>=0) S.shotPresets[ex]={name:nm.trim(),shot:_o}; else S.shotPresets.push({name:nm.trim(),shot:_o}); persist(); _fkToast(_bi("已保存预设","Preset saved")); }}];
+          if(S.shotPresets.length){ items.push({divider:true}); S.shotPresets.forEach((pr,idx)=>{ items.push({label:pr.name,fn:()=>{ _applyShotObj(pr.shot,"replace"); persist(); ov.remove(); _fkOpenShotPanel(); _fkToast(_bi("已载入预设","Preset loaded")); },del:()=>{ S.shotPresets.splice(idx,1); persist(); _fkToast(_bi("已删除预设","Preset deleted")); }}); }); }
+          _shotMenu(_myPreset,items);
+        };
+        const spacer=mk("div",{flex:"1"});
+        const quickBtn=mk("button",{background:"none",border:"1px solid "+C.border,borderRadius:"8px",padding:"7px 14px",cursor:"pointer",color:C.text,fontSize:"11px",fontWeight:"700"});tx(quickBtn,_bi("快速套用","Quick apply"));
+        quickBtn.onclick=()=>{ const nat=_buildNatural(); if(!nat){ _fkToast(_bi("请先选择至少一个非默认参数","Pick at least one non-default option"),true); return; } _chatApplyToPrompt(nat); _fkToast(_bi("已套用参数到提示词","Applied to prompt")); };
+        const regenBtn=mk("button",{display:"none",background:"none",border:"1px solid "+C.border,borderRadius:"8px",padding:"7px 12px",cursor:"pointer",color:C.text,fontSize:"11px",fontWeight:"700"});tx(regenBtn,_bi("↻ 重新生成","↻ Regenerate"));
+        const aiBtn=mk("button",{background:LIME,border:"none",borderRadius:"8px",padding:"7px 16px",cursor:"pointer",color:"#111",fontSize:"11px",fontWeight:"800"});tx(aiBtn,_bi("AI 生成提示词","AI generate prompt"));
+        let _aiBusy=false, _aiCtrl=null;
+        const _aiPrev=mk("div",{display:"none",marginTop:"8px",padding:"8px 10px",borderRadius:"8px",background:"var(--fk-bg2)",border:"1px solid "+C.border,fontSize:"11px",lineHeight:"1.6",color:C.text,whiteSpace:"pre-wrap",wordBreak:"break-word",maxHeight:"150px",overflowY:"auto"});
+        card.appendChild(_aiPrev);
+        const _runGen=async()=>{
+          if(_aiBusy){ if(_aiCtrl){ try{_aiCtrl.abort();}catch(_e){} } return; }
+          const frag=_buildFrag();
+          if(!frag){ _fkToast(_bi("请先选择至少一个非默认参数","Pick at least one non-default option"),true); return; }
+          try{ const ok=await _chatEnsureModel(); if(!ok){ _fkToast(_bi("模型未就绪，无法生成","Model not ready"),true); return; } }catch(e){ _fkToast(_bi("模型检测失败","Model check failed"),true); return; }
+          _aiBusy=true; aiBtn.style.opacity=".7"; const _orig=aiBtn.textContent; tx(aiBtn,_bi("⏹ 停止","⏹ Stop")); regenBtn.style.display="none";
+          _aiCtrl=(typeof AbortController!=="undefined")?new AbortController():null;
+          _aiPrev.style.display="block"; _aiPrev.textContent=_bi("生成中…","Generating…");
+          const subj=((promptTA&&promptTA.value)||"").trim();
+          const listTxt=[];
+          FK_SHOT_SCHEMA.groups.forEach(g=>g.fields.forEach(f=>{ if(_isDefault(f)) return; if(f.type==="select"){ const o=f.opts.find(x=>x[0]===S.shot[f.key]); if(o&&_frag(o)) listTxt.push((_en?f.label_en:f.label_zh)+"="+(o[0])); } else if(f.type==="text"){ const v=String(S.shot[f.key]||"").trim(); if(v){ const r=f.fmt(v); const t=_en?r[1]:r[0]; if(t) listTxt.push((_en?f.label_en:f.label_zh)+"="+t); } } else { const v=+S.shot[f.key]||0; const r=f.fmt(v); if(_rfrag(r)) listTxt.push((_en?f.label_en:f.label_zh)+"="+r[0]); } }));
+          let _shotImgs=[]; try{ _shotImgs=(_chatInputSlotImagesB64&&_chatInputSlotImagesB64())||[]; }catch(_e){} if(!_shotImgs.length){ try{ const _ci=_chatCurrentImageB64&&_chatCurrentImageB64(); if(_ci) _shotImgs=[_ci]; }catch(_e){} }
+          const _hasImg=_shotImgs.length>0;
+          const instr=_en
+            ? ("Write ONE ready-to-use English image prompt. "+(_hasImg?("Keep the SAME subject and content already visible in the attached image; only restyle it with these camera & lighting settings: "):("Subject/theme: "+(subj||"(none — invent a fitting subject)")+". Apply these camera & lighting settings: "))+listTxt.join("; ")+(_hasImg?". STRICTLY describe only what is actually in the image; do NOT invent objects or subjects that are not present.":"")+" Output ONLY the prompt body wrapped in **bold**, no commentary.")
+            : ("请写一段可直接用于出图的完整中文提示词正文。"+(_hasImg?("必须先观察随附图片：图中已有的主体和内容保持不变，只按以下镜头与灯光重新调整画面："+listTxt.join("；")+"。严格基于图中真实存在的内容来描述，绝对不要凭空新增图片里没有的物体、场景或主体（图中没有花就不要写花）。"):(("主题/主体："+(subj||"（未填，请根据以下镜头与灯光自行设想一个合适的展示主体）")+"。需采用的拍摄参数："+listTxt.join("；")+"。把这些镜头与灯光自然融入画面描述。")))+"重要：整段提示词正文用 ** 加粗包裹，除正文外不要有任何其他加粗、不要解释。");
+          try{
+            const res=await _chatCall([{role:"user",content:instr,images:(_hasImg?_shotImgs:undefined)}],(full,thinkFull)=>{ try{ _aiPrev.textContent=(full&&full.length)?full:(_bi("思考中…","Thinking…")+(thinkFull?(" "+thinkFull.length+"…"):"")); _aiPrev.scrollTop=_aiPrev.scrollHeight; }catch(_e){} }, _aiCtrl?_aiCtrl.signal:undefined, {temperature:0.5,num_predict:8192,num_ctx:8192,think:false});
+            const txt=(_chatExtractPrompt(res.content)||_fkStripMd(res.content)||"").trim();
+            if(txt){ _chatApplyToPrompt(txt); _fkToast(_bi("AI 已生成并填入提示词","AI generated & filled the prompt")); _aiPrev.textContent=txt; regenBtn.style.display="inline-flex"; }
+            else { _fkToast(_bi("AI 未返回有效提示词","AI returned no valid prompt"),true); _aiPrev.textContent=_bi("（无有效结果，可重试）","(no valid result, retry)"); regenBtn.style.display="inline-flex"; }
+          }catch(e){ if(_aiCtrl&&_aiCtrl.signal&&_aiCtrl.signal.aborted){ _fkToast(_bi("已停止","Stopped")); _aiPrev.style.display="none"; } else { _fkToast(_bi("生成失败: ","Failed: ")+(e&&e.message||e),true); regenBtn.style.display="inline-flex"; } }
+          _aiBusy=false; aiBtn.style.opacity="1"; tx(aiBtn,_orig); _aiCtrl=null;
+        };
+        aiBtn.onclick=_runGen;
+        regenBtn.onclick=()=>{ if(!_aiBusy) _runGen(); };
+        foot.append(rst,_expShot,_impShot,_myPreset,spacer,quickBtn,regenBtn,aiBtn);card.appendChild(foot);
+        ov.appendChild(card);
+        ov.onclick=(e)=>{ if(e.target===ov) ov.remove(); };
+        document.documentElement.appendChild(ov);
+      }
+      const _fkShotBtn=mk("button",{background:"none",border:"1px solid "+C.border,cursor:"pointer",width:"24px",height:"24px",boxSizing:"border-box",padding:"0",color:C.muted,outline:"none",display:"flex",alignItems:"center",justifyContent:"center",borderRadius:"6px",transition:"color .15s,border-color .15s",lineHeight:"0"});
+      _fkShotBtn.innerHTML='<svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>';
+      _setT(_fkShotBtn,"拍摄参数 Shot presets");
+      _fkShotBtn.onmouseenter=()=>{_fkShotBtn.style.color=C.text;_fkShotBtn.style.borderColor="#555";};
+      _fkShotBtn.onmouseleave=()=>{_fkShotBtn.style.color=C.muted;_fkShotBtn.style.borderColor=C.border;};
+      _fkShotBtn.onclick=function(ev){ try{ if(ev&&ev.stopPropagation) ev.stopPropagation(); }catch(_s){} _fkOpenShotPanel(); };
+      _promptCorner.append(_copyPromptBtn,_mkTrBtn(()=>promptTA,"/flux_klein/translate",true),_promptExpandBtn,_fkAuditBtn,_fkShotBtn);
       _fkCornerEl=_promptCorner;
       promptHdr.insertBefore(_promptCorner, _ulBtn);
       // ── Error panel ───────────────────────────────────────────────────────
