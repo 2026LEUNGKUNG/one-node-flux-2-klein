@@ -2,7 +2,7 @@ import { app } from "../../scripts/app.js";
 import { api } from "../../scripts/api.js";
 // Build banner — check F12 console to confirm which version the browser loaded.
 const FK_NAME = "FluxKlein";
-const FK_VERSION = "1.20.0";
+const FK_VERSION = "1.20.1";
 const FK_BUILD = FK_NAME + " v" + FK_VERSION;
 try{console.log("[FK build] "+FK_BUILD);}catch(e){}
 console.log('[FK] '+FK_BUILD);
@@ -65,12 +65,24 @@ function snapRes(v){ return Math.max(16, Math.round(v/16)*16); }
 // ── DOM helpers ───────────────────────────────────────────────────────────────
 function _fkAuditSize(text){var s=String(text||"");var zh=(s.match(/[\u3400-\u9fff]/g)||[]).length;var en=(s.replace(/[\u3400-\u9fff]/g," ").match(/[A-Za-z0-9]+/g)||[]).length;return zh+en;}
 function _fkAuditHits(text,re,max){var out=[];var m=String(text||"").match(re);if(m){for(var i=0;i<m.length&&out.length<(max||6);i++){if(out.indexOf(m[i])<0)out.push(m[i]);}}return out;}
+function _fkAuditCamTranslate(tok){var en=(_fkLang==="en");var t=String(tok||"");var m;
+  if(m=t.match(/f\/(\d+(?:\.\d+)?)/i)){var f=parseFloat(m[1]);if(f<=2.8)return en?"softly blurred background":"背景柔和虚化";if(f>=8)return en?"everything in sharp focus":"前后景清晰、全景深";return en?"gentle background blur":"适度背景虚化";}
+  if(m=t.match(/(\d{3,4})\s*K\b/i)){var k=parseInt(m[1],10);if(k<=3500)return en?"warm color tone":"暖色调";if(k<=5000)return en?"neutral natural color":"色彩中性自然";return en?"cool color tone":"冷色调";}
+  if(/白平衡/.test(t))return en?"natural color balance":"色彩自然平衡";
+  if(m=t.match(/ISO\s?(\d+)/i)){var iso=parseInt(m[1],10);if(iso<=400)return en?"clean fine detail":"画面干净细腻";if(iso>=1600)return en?"visible film grain":"明显胶片颗粒";return en?"slight grain":"轻微噪点";}
+  if(m=t.match(/1\/(\d+)\s?s?/i)){var sh=parseInt(m[1],10);if(sh>=500)return en?"frozen motion":"凝固瞬间动作";if(sh<=60)return en?"motion blur":"运动拖影";return en?"natural motion":"自然动态";}
+  if(/快门/.test(t))return en?"natural motion blur":"自然动态模糊";
+  if(/曝光补偿|动态范围/.test(t))return en?"rich tonal range":"明暗层次丰富";
+  if(/Canon|Nikon|Sony|EOS|\bA7\b/i.test(t))return null;
+  return "";
+}
+function _fkAuditCamHint(cam){var out=[];cam.forEach(function(tok){var v=_fkAuditCamTranslate(tok);if(v===null){out.push("「"+tok+"」→"+_bi("删掉型号","drop model"));}else if(v){out.push("「"+tok+"」→「"+v+"」");}});return out.length?out.join("，")+"。":"";}
 function _fkAuditCheck(text,opts){
   var LEAD=/^(画面捕捉的是|画面中|图中|照片中|这是一张|一张|整体风格[:：]?|整体是|氛围|写实摄影|电影感|柔和的|温暖的|明亮的|a photo of|the image shows|image of|photo of|an image of)/;
   var ABSTRACT=/唯美|绝美|震撼|好看|漂亮|高级感|氛围感|超清|高清|4K|8K|杰作|masterpiece|best quality|ultra detailed|award winning/i;
   var NEG=/不要|别要|别出现|禁止|不得|不能|避免|不出现|不带|没有|无(?!限|数|论|法|疑)|avoid|without|never|no more|don't/i;
   var TEXTWORD=/文字|字母|文案|标语|字样|水印|logo|typography|watermark|\btext\b|letters/i;
-  var CAMERA=/ISO\s?\d+|白平衡|\d{3,4}\s?K\b|f\/\d|快门|1\/\d+\s?s|曝光补偿|动态范围|Canon|Nikon|Sony|EOS|\bA7\b/i;
+  var CAMERA=/ISO\s?\d+|白平衡|\d{3,4}\s?K\b|f\/\d+(?:\.\d+)?|快门|1\/\d+\s?s|曝光补偿|动态范围|Canon|Nikon|Sony|EOS|\bA7\b/i;
   var GROUPS=[
     {name:_bi("写实与动漫冲突","Realistic vs anime"),a:/写实|照片|摄影|真实感|逼真|photoreal|realistic|photo/i,b:/动漫|插画|卡通|动画|二次元|漫画|anime|illustration|cartoon/i},
     {name:_bi("绘画与照片冲突","Painting vs photo"),a:/油画|水彩|素描|水粉|oil painting|watercolor|sketch/i,b:/照片|摄影|写实|photo|photoreal/i},
@@ -96,7 +108,7 @@ function _fkAuditCheck(text,opts){
   add(level,level==="ok"?_bi("长度合适","Good length"):_bi("提示词偏长","Prompt too long"),_bi("当前约 ","About ")+n+_bi(" 个信息单位；"," info units; ")+(flux?_bi("flux.2-klein 建议 80～240，超过 400 后面基本被稀释。","flux.2-klein: 80–240 recommended; past 400 the tail is diluted."):_bi("通用建议 600～1600，超过 2500 重点会被淹没。","General: 600–1600; past 2500 the key points get lost.")),"",level==="ok"?"":_bi("删掉重复修饰和空话，把主体与关键细节留在前半段。","Cut repeated modifiers and filler; keep the subject and key details in the first half."));
   var abs=_fkAuditHits(s,new RegExp(ABSTRACT.source,"g"),6);
   add(abs.length?"warn":"ok",abs.length?_bi("有无用形容","Vague words"):_bi("描述具体","Concrete description"),abs.length?_bi("这类词模型画不出来，等于白占字数。","The model can’t draw these; they just waste length."):_bi("描述都是看得见的内容。","Everything described is visible content."),abs.join("、"),abs.length?_bi("换成可见特征：例如「高级感」→「低饱和、柔和顶光、干净背景」。","Use visible traits: e.g. 「premium feel」 → 「low saturation, soft top light, clean background」."):"");
-  if(flux){var cam=_fkAuditHits(s,new RegExp(CAMERA.source,"g"),6);add(cam.length?"warn":"ok",cam.length?_bi("写了机身参数","Camera params used"):_bi("参数已译成画面","Params as visuals"),cam.length?_bi("flux 看不懂 ISO、白平衡这些数字，要写成画面效果。","flux can’t read ISO/white-balance numbers; describe the visual effect instead."):_bi("没有堆砌机身参数。","No camera-parameter stuffing."),cam.join("、"),cam.length?_bi("「5200K」→「色彩中性自然」，「f/2.0」→「背景柔和虚化」。","「5200K」 → 「neutral natural color」, 「f/2.0」 → 「softly blurred background」."):"");var tw=_fkAuditHits(s,new RegExp(TEXTWORD.source,"g"),6);add(tw.length?"warn":"ok",tw.length?_bi("有文字类要求","Text requests"):_bi("没有文字要求","No text requests"),tw.length?_bi("flux 对文字与水印类要求不可靠，写了反而容易画出来。","flux is unreliable with text/watermark; asking for it often makes it appear."):_bi("不会触发模型的文字渲染短板。","Won’t trigger the model’s weak text rendering."),tw.join("、"),tw.length?_bi("把文字需求去掉；需要文字的话后期自己加。","Drop text requests; add any text in post if needed."):"");}
+  if(flux){var cam=_fkAuditHits(s,new RegExp(CAMERA.source,"g"),6);add(cam.length?"warn":"ok",cam.length?_bi("写了机身参数","Camera params used"):_bi("参数已译成画面","Params as visuals"),cam.length?_bi("flux 看不懂 ISO、白平衡这些数字，要写成画面效果。","flux can’t read ISO/white-balance numbers; describe the visual effect instead."):_bi("没有堆砌机身参数。","No camera-parameter stuffing."),cam.join("、"),cam.length?_fkAuditCamHint(cam):"");var tw=_fkAuditHits(s,new RegExp(TEXTWORD.source,"g"),6);add(tw.length?"warn":"ok",tw.length?_bi("有文字类要求","Text requests"):_bi("没有文字要求","No text requests"),tw.length?_bi("flux 对文字与水印类要求不可靠，写了反而容易画出来。","flux is unreliable with text/watermark; asking for it often makes it appear."):_bi("不会触发模型的文字渲染短板。","Won’t trigger the model’s weak text rendering."),tw.join("、"),tw.length?_bi("把文字需求去掉；需要文字的话后期自己加。","Drop text requests; add any text in post if needed."):"");}
   var err=items.filter(function(x){return x.level==="err";}).length;
   var warn=items.filter(function(x){return x.level==="warn";}).length;
   return {mode:flux?"flux":"general",size:n,err:err,warn:warn,passed:!err&&!warn,items:items};
@@ -104,11 +116,11 @@ function _fkAuditCheck(text,opts){
 function _fkAuditFix(text,opts){
   var o=opts||{};var flux=o.mode==="flux";
   var ABSTRACT=/唯美|绝美|震撼|好看|漂亮|高级感|氛围感|超清|高清|4K|8K|杰作|masterpiece|best quality|ultra detailed|award winning/i;
-  var CAMERA=/ISO\s?\d+|白平衡|\d{3,4}\s?K\b|f\/\d|快门|1\/\d+\s?s|曝光补偿|动态范围|Canon|Nikon|Sony|EOS|\bA7\b/i;
+  var CAMERA=/ISO\s?\d+|白平衡|\d{3,4}\s?K\b|f\/\d+(?:\.\d+)?|快门|1\/\d+\s?s|曝光补偿|动态范围|Canon|Nikon|Sony|EOS|\bA7\b/i;
   var s=String(text||"").trim();if(!s)return {text:s,changes:[]};
   var changes=[];
+  if(flux){ s=s.replace(/(暖色调|冷色调|中性色温|色彩中性自然|自然色彩)[约]?\s*\d{3,4}\s?K/gi,"$1"); s=s.replace(/光圈\s*f\/\d+(?:\.\d+)?/gi,function(m){var vv=_fkAuditCamTranslate(m);if(vv){changes.push("机身参数改为画面："+m+"→"+vv);return vv;}return m;}); s=s.replace(new RegExp(CAMERA.source,"gi"),function(tok){var v=_fkAuditCamTranslate(tok);if(v===null){changes.push("删掉机身型号："+tok);return"";}if(!v)return tok;changes.push("机身参数改为画面："+tok+"→"+v);return v;}); s=s.replace(/光圈(?=背景|前后|适度)/g,"").replace(/[，,、\s]{2,}/g,"，").replace(/[，,、]+([。！？])/g,"$1").trim(); }
   var sentences=s.split(/(?<=[。！？\n；;])/).map(function(x){return x.trim();}).filter(Boolean);
-  sentences=sentences.filter(function(p){if(flux&&CAMERA.test(p)&&_fkAuditSize(p)<40){changes.push("删掉机身参数句："+p.slice(0,24));return false;}return true;});
   var cleaned=sentences.map(function(sentence){
     var tail=/[。！？\n；;]$/.test(sentence)?sentence.slice(-1):"";
     var core=tail?sentence.slice(0,-1):sentence;
@@ -416,9 +428,210 @@ const _EN = {
   "↺ 默认设署":"↺ Reset defaults",
 };
 // 拍摄参数快速设置 schema (镜头 + 可视化灯光)。每个 select 项 = [显示中文, 显示English, 提示词中文片段, 提示词English片段]; 空片段=不指定。range 字段用 fmt(v) 返回 [中文片段, English片段]。
+function _fkHexColorName(hex){
+  var m=/^#?([0-9a-f]{6})$/i.exec(String(hex||"").trim());if(!m)return null;
+  var n=parseInt(m[1],16),r=(n>>16)&255,g=(n>>8)&255,b=n&255;
+  var mx=Math.max(r,g,b),mn=Math.min(r,g,b),l=(mx+mn)/2/255;
+  if(mx-mn<20){ if(l>0.82)return["白","white"]; if(l<0.22)return["黑","dark"]; return["中性灰","neutral grey"]; }
+  var h; if(mx===r)h=((g-b)/(mx-mn))%6; else if(mx===g)h=(b-r)/(mx-mn)+2; else h=(r-g)/(mx-mn)+4; h=(h*60+360)%360;
+  if(h<15)return["红","red"]; if(h<40)return["橙","orange"]; if(h<70)return["金黄","golden"]; if(h<150)return["绿","green"]; if(h<200)return["青蓝","cyan"]; if(h<250)return["蓝","blue"]; if(h<290)return["紫","purple"]; if(h<340)return["品红","magenta"]; return["红","red"];
+}
+function _fkBallFrag(v){
+  var o; try{ o=JSON.parse(v); }catch(e){ return ["",""]; }
+  if(!o||!o.on) return ["",""];
+  var az=((+o.az||0)%360+360)%360, el=+o.el||0, c=(o.c||"").toLowerCase();
+  var dirs=[["正前方","front"],["右前方","front-right"],["右侧","right side"],["右后方","back-right"],["正后方","behind"],["左后方","back-left"],["左侧","left side"],["左前方","front-left"]];
+  var d=dirs[Math.round(az/45)%8];
+  var vert; if(el>=20)vert=["上方俯打","from above"]; else if(el<=-20)vert=["下方仰打","from below"]; else vert=["水平高度","at eye level"];
+  var zh="主光位于"+d[0]+vert[0], en="key light from the "+d[1]+", "+vert[1];
+  var info=c?_fkHexColorName(c):null; if(info){ zh+="，带"+info[0]+"色光"; en+=", "+info[1]+" colored light"; }
+  return [zh,en];
+}
+function _fkOrbit(host, st, onChange, kind){
+  var _biL=(_fkLang==="en");
+  var H=180,W=236,cx=W/2,cy=H/2+6,R=80,TILT=0.42,SIN=Math.sin(TILT),COS=Math.cos(TILT);
+  function fit(){ var cw=Math.max(180, (cv&&cv.clientWidth)?cv.clientWidth:W); W=cw; H=Math.max(170,Math.min(280,Math.round(W*0.52))); cv.width=W; cv.height=H; cv.style.height=H+"px"; cx=W/2; cy=H/2+6; R=Math.min(W,H)*0.44; }
+  var hint=mk("div",{fontSize:"11px",color:C.dim,lineHeight:"1.5",marginBottom:"6px"});
+  tx(hint,_biL?"Drag the blue handle to orbit horizontally; drag the glowing dot to change elevation (and azimuth).":"蓝柄拖=调水平方位角；发光点拖=调垂直角（也可左右转）。");
+  var wrap=mk("div",{position:"relative",width:"100%"});
+  var cv=mk("canvas",{display:"block",width:"100%",touchAction:"none",cursor:"grab",borderRadius:"8px",background:"radial-gradient(circle at 50% 42%, var(--fk-bg3), var(--fk-bg1))"});
+  cv.width=W; cv.height=H;
+  var ctx=cv.getContext("2d");
+  var readout=mk("div",{position:"absolute",right:"8px",bottom:"8px",fontSize:"11px",color:"#eef2f7",lineHeight:"1.5",background:"rgba(6,8,14,.82)",border:"1px solid "+C.border,borderRadius:"6px",padding:"4px 7px",pointerEvents:"none"});
+  wrap.append(cv,readout);
+  function unit(az,el){var a=az*Math.PI/180,e=el*Math.PI/180;return [Math.cos(e)*Math.sin(a),Math.sin(e),Math.cos(e)*Math.cos(a)];}
+  function proj(u){return {x:cx+u[0]*R, y:cy+u[2]*R*SIN-u[1]*R*COS};}
+  function ring(fn,color,wid){ctx.beginPath();for(var i=0;i<=72;i++){var p=proj(fn(i*5));if(i)ctx.lineTo(p.x,p.y);else ctx.moveTo(p.x,p.y);}ctx.closePath();ctx.strokeStyle=color;ctx.lineWidth=wid;ctx.stroke();}
+  function handle(p,color,r){ctx.shadowColor=color;ctx.shadowBlur=10;ctx.fillStyle=color;ctx.beginPath();ctx.arc(p.x,p.y,r,0,Math.PI*2);ctx.fill();ctx.shadowBlur=0;ctx.strokeStyle="rgba(255,255,255,.85)";ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(p.x,p.y,r,0,Math.PI*2);ctx.stroke();}
+  var BLUE="#4d8bff", AZR=7, DOTR=8;
+  function azHandlePos(){return proj(unit(st.az||0,0));}
+  function dotHandlePos(){return proj(unit(st.az||0,st.el||0));}
+  function draw(){
+    fit();
+    ctx.clearRect(0,0,W,H);
+    var isL=(kind==="light");
+    var col=isL?(st.c||"#ff9a3c"):"#67b0ff";
+    ring(function(a){return unit(a,0);}, "rgba(120,170,255,.30)", 1);
+    ring(function(e){return unit(st.az||0,e-90);}, "rgba(120,200,255,.22)", 1);
+    var g=proj([0,0,0]);
+    ctx.beginPath();ctx.ellipse(g.x,g.y+16,26,10,0,0,Math.PI*2);ctx.fillStyle="rgba(120,150,200,.10)";ctx.fill();ctx.strokeStyle="rgba(150,170,210,.25)";ctx.lineWidth=1;ctx.stroke();
+    ctx.fillStyle="rgba(200,210,230,.5)";ctx.fillRect(g.x-5,g.y-14,10,28);ctx.beginPath();ctx.arc(g.x,g.y-18,6,0,Math.PI*2);ctx.fill();
+    var p=dotHandlePos();
+    ctx.strokeStyle=col;ctx.globalAlpha=.7;ctx.beginPath();ctx.moveTo(g.x,g.y-4);ctx.lineTo(p.x,p.y);ctx.stroke();ctx.globalAlpha=1;
+    ctx.beginPath();ctx.moveTo(g.x,g.y);ctx.lineTo(p.x,p.y);ctx.strokeStyle="rgba(120,170,255,.25)";ctx.lineWidth=1;ctx.stroke();
+    handle(azHandlePos(),BLUE,AZR);
+    handle(p,col,DOTR);
+    ctx.fillStyle="#fff";ctx.beginPath();ctx.arc(p.x,p.y,2.6,0,Math.PI*2);ctx.fill();
+    var u=unit(st.az||0,st.el||0), rad=10;
+    tx(readout,(_biL?"X: ":"X: ")+(u[0]*rad).toFixed(2)+"\n"+(_biL?"Y: ":"Y: ")+(u[1]*rad).toFixed(2)+"\n"+(_biL?"Z: ":"Z: ")+(u[2]*rad).toFixed(2)+"\n"+(_biL?"Az: ":"水平角: ")+Math.round(((st.az||0)%360+360)%360)+"°\n"+(_biL?"El: ":"垂直角: ")+(st.el>0?"+":"")+Math.round(st.el||0)+"°");
+  }
+  var mode=null,lx=0,ly=0;
+  function local(e){var r=cv.getBoundingClientRect();return {x:e.clientX-r.left,y:e.clientY-r.top};}
+  function near(a,b,rad){return Math.hypot(a.x-b.x,a.y-b.y)<=rad;}
+  cv.onpointerdown=function(e){var pt=local(e);lx=e.clientX;ly=e.clientY;try{cv.setPointerCapture(e.pointerId);}catch(_p){}if(near(pt,dotHandlePos(),DOTR+7))mode="dot";else if(near(pt,azHandlePos(),AZR+7))mode="az";else mode="dot";cv.style.cursor="grabbing";onChange(st);};
+  cv.onpointermove=function(e){if(!mode)return;var pt=local(e);if(mode==="az"){var dx=pt.x-cx,dy=pt.y-cy;var a=Math.atan2(dx,dy/SIN)*180/Math.PI;st.az=((a%360)+360)%360;}else{var ddx=e.clientX-lx,ddy=e.clientY-ly;lx=e.clientX;ly=e.clientY;st.az=((st.az+ddx*0.8)%360+360)%360;st.el=Math.max(-90,Math.min(90,st.el-ddy*0.6));}st.on=true;draw();onChange(st);};
+  cv.onpointerup=function(){mode=null;cv.style.cursor="grab";};
+  cv.onpointercancel=function(){mode=null;cv.style.cursor="grab";};
+  host.append(hint,wrap);
+  if(typeof ResizeObserver!=="undefined"){ try{ var _ro=new ResizeObserver(function(){ draw(); }); _ro.observe(wrap); }catch(_e){} }
+  requestAnimationFrame(function(){ draw(); });
+  return {draw:draw, cv:cv};
+}
+
+function _fkComp(host, st, onChange, getDims){
+  var _biL=(_fkLang==="en");
+  var H=200,W=300,HMAX=300;
+  function gd(){ var d=(typeof getDims==="function")?getDims():null; var w=(d&&+d[0])||1024, h=(d&&+d[1])||1024; return [w,h]; }
+  function liveRatio(){ var d=gd(); if(!(d[0]>0&&d[1]>0)) return 1; return d[0]/d[1]; }
+  var RNAME=[["1:1",1],["4:3",4/3],["3:4",3/4],["16:9",16/9],["9:16",9/16],["3:2",1.5],["2:3",2/3],["21:9",21/9]];
+  function ratioLabel(r){ for(var i=0;i<RNAME.length;i++){ if(Math.abs(RNAME[i][1]-r)<0.02) return RNAME[i][0]; } var d=gd(); return (d[0]+":"+d[1]); }
+  var hint=mk("div",{fontSize:"11px",color:C.dim,lineHeight:"1.5",marginBottom:"6px"});
+  tx(hint,_biL?"Drag on empty area to draw a frame; drag to move; pull the bottom-right corner to resize; double-click the label to rename inline; click the × at the top-right to delete. The canvas follows the current output size ratio.":"空白处按住拖一下画新框；拖框移动，拉右下角改大小，双击名称直接改，点框右上角 × 删除。画幅自动跟随当前出图尺寸比例。");
+  var ratioRow=mk("div",{display:"flex",alignItems:"center",gap:"6px",marginBottom:"7px"});
+  var ratioLbl=mk("span",{fontSize:"11px",color:C.muted,fontWeight:"700",whiteSpace:"nowrap"});tx(ratioLbl,_bi("画布画幅","Canvas ratio"));
+  var ratioVal=mk("span",{fontSize:"11px",color:"var(--fk-lime-text)",fontWeight:"700"});
+  var ratioSub=mk("span",{fontSize:"11px",color:C.dim,whiteSpace:"nowrap"});tx(ratioSub,_bi("（跟随尺寸）","(follows size)"));
+  ratioRow.append(ratioLbl,ratioVal,ratioSub);
+  function syncRatio(){ var r=liveRatio(); tx(ratioVal, ratioLabel(r)); }
+  var wrap=mk("div",{position:"relative",width:"100%",display:"flex",justifyContent:"center",alignItems:"flex-start"});
+  var stage=mk("div",{position:"relative",flex:"0 0 auto"});
+  var cv=mk("canvas",{display:"block",touchAction:"none",cursor:"crosshair",borderRadius:"8px",background:"var(--fk-bg3)",border:"1px solid "+C.border});
+  cv.width=W; cv.height=H;
+  var ctx=cv.getContext("2d");
+  stage.append(cv); wrap.append(stage);
+  function fit(){ var avail=Math.max(180,(wrap.clientWidth||host.clientWidth||W)); var r=liveRatio(); var w=Math.min(avail,HMAX*r); var h=w/r; if(h>HMAX){ h=HMAX; w=h*r; } W=Math.round(w); H=Math.round(h); cv.width=W; cv.height=H; cv.style.width=W+"px"; cv.style.height=H+"px"; stage.style.width=W+"px"; stage.style.height=H+"px"; }
+  var LIMEC="#c6d92b";
+  function toPx(b){ return {x:b.x*W, y:b.y*H, w:b.w*W, h:b.h*H}; }
+  function defName(i){ return _biL?("Object "+(i+1)):("物体"+(i+1)); }
+  function draw(){
+    fit(); syncRatio();
+    ctx.clearRect(0,0,W,H);
+    ctx.strokeStyle="rgba(150,170,210,.28)"; ctx.lineWidth=1;
+    for(var i=1;i<3;i++){ ctx.beginPath(); ctx.moveTo(W*i/3,0); ctx.lineTo(W*i/3,H); ctx.stroke(); ctx.beginPath(); ctx.moveTo(0,H*i/3); ctx.lineTo(W,H*i/3); ctx.stroke(); }
+    ctx.strokeStyle="rgba(150,170,210,.5)"; ctx.strokeRect(0.5,0.5,W-1,H-1);
+    st.boxes.forEach(function(b,idx){
+      var p=toPx(b);
+      ctx.fillStyle="rgba(198,217,43,.14)"; ctx.fillRect(p.x,p.y,p.w,p.h);
+      ctx.strokeStyle=LIMEC; ctx.lineWidth=1.5; ctx.strokeRect(p.x,p.y,p.w,p.h);
+      ctx.fillStyle=LIMEC; ctx.fillRect(p.x+p.w-5,p.y+p.h-5,10,10);
+      var nm=b.n||defName(idx);
+      ctx.font="11px sans-serif";
+      ctx.textBaseline="top";
+      var tw=Math.min(ctx.measureText(nm).width+8, Math.max(0,p.w-22));
+      ctx.fillStyle="rgba(0,0,0,.5)"; ctx.fillRect(p.x+2,p.y+2,Math.max(tw,24),15);
+      ctx.fillStyle="#eaf0a6"; ctx.fillText(nm,p.x+5,p.y+4);
+      ctx.strokeStyle="rgba(255,255,255,.85)"; ctx.lineWidth=1.4;
+      var cx0=p.x+p.w-13, cy0=p.y+5; ctx.beginPath(); ctx.moveTo(cx0,cy0); ctx.lineTo(cx0+7,cy0+7); ctx.moveTo(cx0+7,cy0); ctx.lineTo(cx0,cy0+7); ctx.stroke();
+      ctx.textBaseline="alphabetic";
+    });
+  }
+  function local(e){ var r=cv.getBoundingClientRect(); return {x:e.clientX-r.left, y:e.clientY-r.top}; }
+  function nrm(e){ var pt=local(e); return {x:Math.max(0,Math.min(1,pt.x/W)), y:Math.max(0,Math.min(1,pt.y/H))}; }
+  function hitBox(nx,ny){ for(var i=st.boxes.length-1;i>=0;i--){ var b=st.boxes[i]; if(nx>=b.x&&nx<=b.x+b.w&&ny>=b.y&&ny<=b.y+b.h) return i; } return -1; }
+  function hitHandle(nx,ny){ var hw=12/W, hh=12/H; for(var i=st.boxes.length-1;i>=0;i--){ var b=st.boxes[i]; if(Math.abs(nx-(b.x+b.w))<=hw&&Math.abs(ny-(b.y+b.h))<=hh) return i; } return -1; }
+  function hitX(nx,ny){ var ww=16/W, hgt=16/H; for(var i=st.boxes.length-1;i>=0;i--){ var b=st.boxes[i]; if(nx>=(b.x+b.w)-ww&&nx<=(b.x+b.w)&&ny>=b.y&&ny<=b.y+hgt) return i; } return -1; }
+  var mode=null,sel=-1,ox=0,oy=0,tmp=null;
+  cv.onpointerdown=function(e){ var n=nrm(e); try{cv.setPointerCapture(e.pointerId);}catch(_p){}
+    var xi=hitX(n.x,n.y);
+    if(xi>=0){ st.boxes.splice(xi,1); draw(); onChange(); mode=null; return; }
+    var hi=hitHandle(n.x,n.y);
+    if(hi>=0){ mode="resize"; sel=hi; }
+    else { var bi=hitBox(n.x,n.y); if(bi>=0){ mode="move"; sel=bi; ox=n.x-st.boxes[bi].x; oy=n.y-st.boxes[bi].y; } else { mode="new"; tmp={x:n.x,y:n.y,w:0,h:0,n:""}; } }
+    st.on=true; draw();
+  };
+  cv.onpointermove=function(e){ if(!mode) return; var n=nrm(e);
+    if(mode==="new"){ tmp.w=Math.abs(n.x-tmp.x); tmp.h=Math.abs(n.y-tmp.y); tmp.x=Math.min(n.x,tmp.x); tmp.y=Math.min(n.y,tmp.y); draw(); ctx.fillStyle="rgba(198,217,43,.22)"; var pp=toPx(tmp); ctx.fillRect(pp.x,pp.y,pp.w,pp.h); ctx.strokeStyle=LIMEC; ctx.strokeRect(pp.x,pp.y,pp.w,pp.h); }
+    else if(mode==="move"){ var b=st.boxes[sel]; b.x=Math.max(0,Math.min(1-b.w,n.x-ox)); b.y=Math.max(0,Math.min(1-b.h,n.y-oy)); draw(); onChange(); }
+    else if(mode==="resize"){ var b=st.boxes[sel]; b.w=Math.max(0.04,Math.min(1-b.x,n.x-b.x)); b.h=Math.max(0.04,Math.min(1-b.y,n.y-b.y)); draw(); onChange(); }
+  };
+  cv.onpointerup=function(){ if(mode==="new"){ if(tmp&&tmp.w>0.04&&tmp.h>0.04){ tmp.n=defName(st.boxes.length); st.boxes.push(tmp); } tmp=null; draw(); onChange(); } mode=null; sel=-1; };
+  function startEdit(idx){ var b=st.boxes[idx]; var p=toPx(b);
+    var inp=mk("input",{position:"absolute",left:(p.x+3)+"px",top:(p.y+3)+"px",width:Math.max(54,Math.min(p.w-24,140))+"px",height:"15px",boxSizing:"border-box",background:"rgba(0,0,0,.72)",border:"1px solid "+LIMEC,borderRadius:"3px",color:"#eaf0a6",fontSize:"11px",padding:"0 3px",outline:"none",zIndex:5},{type:"text",value:b.n||defName(idx)});
+    stage.appendChild(inp); inp.focus(); inp.select();
+    var done=false; function finish(ok){ if(done) return; done=true; if(ok){ b.n=String(inp.value).slice(0,16); } if(inp.parentNode) inp.remove(); draw(); onChange(); }
+    inp.onblur=()=>finish(true);
+    inp.onkeydown=function(ev){ if(ev.key==="Enter"){ ev.preventDefault(); finish(true); } else if(ev.key==="Escape"){ ev.preventDefault(); finish(false); } };
+  }
+  cv.ondblclick=function(e){ var n=nrm(e); var bi=hitBox(n.x,n.y); if(bi>=0) startEdit(bi); };
+  cv.oncontextmenu=function(e){ e.preventDefault(); var n=nrm(e); var bi=hitBox(n.x,n.y); if(bi>=0){ st.boxes.splice(bi,1); draw(); onChange(); } return false; };
+  host.append(hint,ratioRow,wrap);
+  syncRatio();
+  if(typeof ResizeObserver!=="undefined"){ try{ var _ro=new ResizeObserver(function(){ draw(); }); _ro.observe(wrap); }catch(_e){} }
+  requestAnimationFrame(function(){ draw(); });
+  return {draw:draw, cv:cv};
+}
+
+function _fkCompFrag(v){
+  var o; try{ o=JSON.parse(v); }catch(e){ return ["",""]; }
+  if(!o||!o.on||!Array.isArray(o.boxes)||!o.boxes.length) return ["",""];
+  function zone(cx,cy){
+    var vx=cx<0.34?0:(cx>0.66?2:1);
+    var hz=cy<0.34?0:(cy>0.66?2:1);
+    return [hz*3+vx];
+  }
+  var zhZ=["左上","上中","右上","左中","正中","右中","左下","下中","右下"];
+  var enZ=["upper-left","top-center","upper-right","mid-left","center","mid-right","lower-left","bottom-center","lower-right"];
+  function shot(area){
+    if(area>=0.5) return [0];
+    if(area>=0.28) return [1];
+    if(area>=0.12) return [2];
+    return [3];
+  }
+  var zhS=["大特写，主体几乎占满画面","近景，主体突出占大半","中景","远景，主体较小、环境为主"];
+  var enS=["extreme close-up, subject fills the frame","close-up, subject dominates","medium shot","long shot, subject small in environment"];
+  var zp=[],ep=[];
+  o.boxes.forEach(function(b,i){
+    var cx=Math.max(0,Math.min(1,(b.x||0)+(b.w||0)/2)), cy=Math.max(0,Math.min(1,(b.y||0)+(b.h||0)/2));
+    var area=Math.max(0,Math.min(1,(b.w||0)*(b.h||0)));
+    var nm=String(b.n||("物体"+(i+1)));
+    var zi=zone(cx,cy)[0], si=shot(area)[0];
+    zp.push(nm+"位于"+zhZ[zi]+"，"+zhS[si]);
+    ep.push(nm+" placed at "+enZ[zi]+", "+enS[si]);
+  });
+  return ["构图布局："+zp.join("；")+"。", "Composition: "+ep.join("; ")+"."];
+}
+
+function _fkCamFrag(v){
+  var o;try{o=JSON.parse(v);}catch(e){return ["",""];}
+  if(!o||!o.on)return ["",""];
+  var az=((+o.az||0)%360+360)%360, el=+o.el||0;
+  var dirs=[["正前方","front"],["右前方","front-right"],["右侧","right side"],["右后方","back-right"],["正后方","behind"],["左后方","back-left"],["左侧","left side"],["左前方","front-left"]];
+  var d=dirs[Math.round(az/45)%8];
+  var vert;
+  if(el>=45)vert=["高空俯拍","high aerial top-down"];
+  else if(el>=15)vert=["上方俯视","elevated looking down"];
+  else if(el<=-45)vert=["低处仰拍","low ground looking up"];
+  else if(el<=-15)vert=["下方仰视","low angle looking up"];
+  else vert=["水平视线","at eye level"];
+  var zh="机位位于主体"+d[0]+vert[0];
+  var en="camera positioned "+d[1]+", "+vert[1];
+  return [zh,en];
+}
 const FK_SHOT_SCHEMA = {
   groups: [
     { id:"cam", title_zh:"镜头与视角", title_en:"Camera & Lens", fields: [
+      { type:"text", widget:"orbit", key:"cball", label_zh:"机位轨道（自定义相机）", label_en:"Camera orbit (custom view)", def:"", fmt:function(v){return _fkCamFrag(v);} },
+      { type:"text", widget:"comp", key:"comp", label_zh:"构图布局（拖框摆主体）", label_en:"Composition layout (drag frames)", def:"", fmt:function(v){return _fkCompFrag(v);} },
       { type:"select", key:"angle", label_zh:"机位视角", label_en:"Camera angle", def:"自动", opts: [
         ["自动","Auto","",""],
         ["平视","Eye-level","平视角度","eye-level shot"],
@@ -523,6 +736,7 @@ const FK_SHOT_SCHEMA = {
       ]}
     ]},
     { id:"light", title_zh:"灯光与氛围", title_en:"Lighting & Mood", fields: [
+      { type:"text", widget:"ball", key:"lball", label_zh:"灯光球（自定义光源）", label_en:"Light ball (custom key light)", def:"", fmt:function(v){return _fkBallFrag(v);} },
       { type:"select", key:"source", label_zh:"光源类型", label_en:"Light source", def:"自动", opts: [
         ["自动","Auto","",""],
         ["正午日光","Midday sun","正午强烈日光","bright midday sunlight"],
@@ -12456,10 +12670,13 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
         const _disp=(o)=> _en?o[1]:o[0];
         const _frag=(o)=> _en?o[3]:o[2];
         const _rfrag=(a)=> _en?a[1]:a[0];
-        const _isDefault=(f)=> f.type==="select" ? (S.shot[f.key]===f.opts[0][0]) : (f.type==="text" ? !(String(S.shot[f.key]||"").trim()) : ((+S.shot[f.key]||0)<=0));
+        const _orbitOn=(k)=>{ try{ const o=JSON.parse(S.shot[k]||""); return !!(o&&o.on); }catch(_e){ return false; } };
+        const _suppressed=(f)=> (f.key==="angle"&&_orbitOn("cball")) || (f.key==="position"&&_orbitOn("lball"));
+        const _isDefault=(f)=> _suppressed(f) ? true : (f.type==="select" ? (S.shot[f.key]===f.opts[0][0]) : (f.type==="text" ? !(String(S.shot[f.key]||"").trim()) : ((+S.shot[f.key]||0)<=0)));
         function _buildFrag(){
           const parts=[];
           FK_SHOT_SCHEMA.groups.forEach(g=>g.fields.forEach(f=>{
+            if(_suppressed(f)) return;
             if(f.type==="select"){ const o=f.opts.find(x=>x[0]===S.shot[f.key]); if(o && _frag(o)) parts.push(_frag(o)); }
             else if(f.type==="text"){ const v=String(S.shot[f.key]||"").trim(); if(v){ const r=f.fmt(v); const s=_rfrag(r); if(s) parts.push(s); } }
             else { const v=+S.shot[f.key]||0; const r=f.fmt(v); const s=_rfrag(r); if(s) parts.push(s); }
@@ -12470,6 +12687,7 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
           const g1=[], g2=[];
           FK_SHOT_SCHEMA.groups.forEach((g,gi)=>g.fields.forEach(f=>{
             let ph="";
+            if(_suppressed(f)) { if(ph) (gi===0?g1:g2).push(ph); return; }
             if(f.type==="select"){ const o=f.opts.find(x=>x[0]===S.shot[f.key]); if(o&&_frag(o)) ph=_frag(o); }
             else if(f.type==="text"){ const v=String(S.shot[f.key]||"").trim(); if(v){ ph=_rfrag(f.fmt(v)); } }
             else { const v=+S.shot[f.key]||0; if(v>0) ph=_rfrag(f.fmt(v)); }
@@ -12483,12 +12701,12 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
         }
         const ov=mk("div",{position:"fixed",top:"0",left:"0",right:"0",bottom:"0",width:"100%",height:"100%",background:"rgba(0,0,0,.55)",zIndex:FK_Z.MODAL,display:"flex",alignItems:"center",justifyContent:"center"});
         ov.id="fkShotModal";
-        const card=mk("div",{width:"min(660px,95vw)",maxHeight:"88vh",overflowY:"auto",background:"var(--fk-pop)",border:"1px solid "+C.border,borderRadius:"14px",boxShadow:"0 24px 64px rgba(0,0,0,.55)",padding:"16px 18px",boxSizing:"border-box"});
+        const card=mk("div",{width:"min(1180px,97vw)",maxHeight:"94vh",overflowY:"auto",background:"var(--fk-pop)",color:C.text,border:"1px solid "+C.border,borderRadius:"14px",boxShadow:"0 24px 64px rgba(0,0,0,.55)",padding:"14px 16px",boxSizing:"border-box"});
         const head=mk("div",{display:"flex",alignItems:"center",justifyContent:"space-between",marginBottom:"2px"});
-        const hT=mk("div",{fontSize:"14px",fontWeight:"800"});tx(hT,_bi("拍摄参数快速设置","Shot & Lighting presets"));
+        const hT=mk("div",{fontSize:"16px",fontWeight:"800",color:C.text});tx(hT,_bi("拍摄参数快速设置","Shot & Lighting presets"));
         const hX=mk("div",{width:"26px",height:"26px",display:"flex",alignItems:"center",justifyContent:"center",borderRadius:"6px",cursor:"pointer",color:C.dim,fontSize:"16px"});tx(hX,"✕");hX.onmouseenter=()=>hX.style.color=C.text;hX.onmouseleave=()=>hX.style.color=C.dim;hX.onclick=()=>ov.remove();
         head.append(hT,hX);
-        const sub=mk("div",{fontSize:"10px",color:C.dim,marginBottom:"8px"});tx(sub,_bi("可视化挑好镜头、灯光与表情 → 让 AI 据此生成完整出图提示词。","Pick camera, lighting & expression visually → let AI write the full prompt."));
+        const sub=mk("div",{fontSize:"12px",color:C.dim,marginBottom:"8px"});tx(sub,_bi("可视化挑好镜头、灯光与表情 → 让 AI 据此生成完整出图提示词。","Pick camera, lighting & expression visually → let AI write the full prompt."));
         card.appendChild(head);card.appendChild(sub);
         const _scenes=[
           { zh:"产品图", en:"Product", vals:{ angle:"平视", shot:"特写", composition:"中心对称", lens:"100mm 微距", afocus:"", dof:110, body:"Canon EOS R5", expression:"自动", source:"影棚闪光灯", position:"三点布光", softness:70, temp:5500, focus:"", fill:"柔光箱", filter:"UV保护镜", mood:"高调明亮" } },
@@ -12499,10 +12717,10 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
           { zh:"街头纪实", en:"Street", vals:{ angle:"平视", shot:"中景", composition:"三分法", lens:"35mm", afocus:"", dof:80, body:"徕卡 Leica M", expression:"平静", source:"阴天柔光", position:"正面光", softness:55, temp:5200, focus:"", fill:"自动", filter:"自动", mood:"复古胶片" } }
         ];
         const _sceneRow=mk("div",{display:"flex",alignItems:"center",gap:"6px",flexWrap:"wrap",marginBottom:"10px"});
-        const _sceneLbl=mk("span",{fontSize:"9px",color:C.muted,fontWeight:"700",whiteSpace:"nowrap"});tx(_sceneLbl,_bi("成品场景","Scenes"));
+        const _sceneLbl=mk("span",{fontSize:"11px",color:C.muted,fontWeight:"700",whiteSpace:"nowrap"});tx(_sceneLbl,_bi("成品场景","Scenes"));
         _sceneRow.appendChild(_sceneLbl);
         _scenes.forEach(sc=>{
-          const b=mk("button",{background:"none",border:"1px solid "+C.border,borderRadius:"7px",padding:"4px 10px",cursor:"pointer",color:C.text,fontSize:"10px",fontWeight:"600",transition:"border-color .15s,color .15s"});tx(b,_en?sc.en:sc.zh);
+          const b=mk("button",{background:"none",border:"1px solid "+C.border,borderRadius:"7px",padding:"4px 10px",cursor:"pointer",color:C.text,fontSize:"12px",fontWeight:"600",transition:"border-color .15s,color .15s"});tx(b,_en?sc.en:sc.zh);
           b.onmouseenter=()=>{b.style.borderColor=LIME;b.style.color="var(--fk-lime-text)";};
           b.onmouseleave=()=>{b.style.borderColor=C.border;b.style.color=C.text;};
           b.onclick=()=>{ FK_SHOT_SCHEMA.groups.forEach(g=>g.fields.forEach(f=>{ S.shot[f.key]=(sc.vals[f.key]!==undefined)?sc.vals[f.key]:_defOf(f); })); persist(); ov.remove(); _fkOpenShotPanel(); };
@@ -12510,39 +12728,122 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
         });
         card.appendChild(_sceneRow);
         const _ctl=[];
-        const _summary=mk("div",{fontSize:"10px",color:"var(--fk-lime-text)",marginBottom:"8px",minHeight:"14px",lineHeight:"1.5"});
-        const _updSummary=()=>{ const frag=_buildFrag(); const n=FK_SHOT_SCHEMA.groups.reduce((a,g)=>a+g.fields.filter(_isDefault).length,0); const tot=FK_SHOT_SCHEMA.groups.reduce((a,g)=>a+g.fields.length,0); tx(_summary, frag?(_bi("已选 ","Set ")+(tot-n)+_bi(" 项："," · ")+frag):_bi("（全部为默认 / 自动，未指定）","(all default / auto)")); };
+        const _summary=mk("textarea",{width:"100%",boxSizing:"border-box",display:"block",resize:"vertical",minHeight:"46px",maxHeight:"180px",fontSize:"13px",color:C.text,marginBottom:"8px",lineHeight:"1.6",padding:"8px 10px",borderRadius:"8px",background:"var(--fk-bg2)",border:"1px solid "+C.border,borderLeft:"3px solid "+LIME,outline:"none",fontFamily:"inherit"},{spellcheck:"false",placeholder:_bi("在此编辑提示词（与主页提示词框同步）","Edit the prompt here (synced with the main prompt box)")});
+        _summary.value=(promptTA&&promptTA.value)||S.prompt||"";
+        _summary.oninput=()=>{ try{ _chatApplyToPrompt(_summary.value); }catch(_e){} };
+        _summary.onfocus=()=>_summary.style.borderColor=LIME;
+        _summary.onblur=()=>_summary.style.borderColor=C.border;
+        const _updSummary=()=>{ const frag=_buildFrag(); const n=FK_SHOT_SCHEMA.groups.reduce((a,g)=>a+g.fields.filter(_isDefault).length,0); const tot=FK_SHOT_SCHEMA.groups.reduce((a,g)=>a+g.fields.length,0); _summary.placeholder = frag?(_bi("已选 ","Set ")+(tot-n)+_bi(" 项："," · ")+frag):_bi("（全部为默认 / 自动，未指定）","(all default / auto)"); _ctl.forEach(c=>{ try{ if(c.gray) c.gray(); }catch(_g){} }); };
+        const _cols=mk("div",{display:"flex",gap:"12px",alignItems:"flex-start",flexWrap:"wrap",marginBottom:"10px"});
+        const _vizRow=mk("div",{display:"flex",gap:"12px",alignItems:"stretch",flexWrap:"wrap",marginBottom:"12px"});
+        const _slotCball=mk("div",{flex:"1 1 0",minWidth:"240px",boxSizing:"border-box",display:"flex",flexDirection:"column"});
+        const _slotLball=mk("div",{flex:"1 1 0",minWidth:"240px",boxSizing:"border-box",display:"flex",flexDirection:"column"});
+        const _slotComp=mk("div",{flex:"1 1 0",minWidth:"240px",boxSizing:"border-box",display:"flex",flexDirection:"column"});
+        _vizRow.append(_slotCball,_slotLball,_slotComp);
+        card.appendChild(_vizRow);
         FK_SHOT_SCHEMA.groups.forEach(g=>{
-          const sec=mk("div",{border:"1px solid "+C.border,borderRadius:"10px",padding:"10px 12px",marginBottom:"10px",background:"var(--fk-bg1)"});
+          const sec=mk("div",{border:"1px solid "+C.border,borderRadius:"10px",padding:"10px 12px",background:"var(--fk-bg1)",flex:"1 1 360px",minWidth:"340px",boxSizing:"border-box"});
           const st=mk("div",{display:"flex",alignItems:"center",gap:"6px",marginBottom:"8px"});
           const bar=mk("div",{width:"3px",height:"14px",background:LIME,borderRadius:"2px"});
-          const stt=mk("span",{fontSize:"11px",fontWeight:"800"});tx(stt,_en?g.title_en:g.title_zh);
+          const stt=mk("span",{fontSize:"13px",fontWeight:"800"});tx(stt,_en?g.title_en:g.title_zh);
           st.append(bar,stt);sec.appendChild(st);
           const grid=mk("div",{display:"grid",gridTemplateColumns:"1fr 1fr",gap:"8px 12px"});
           g.fields.forEach(f=>{
             const cell=mk("div",{display:"flex",flexDirection:"column",gap:"3px",minWidth:"0"});
+            if(f.widget==="comp"){
+              const box=mk("div",{flex:"1 1 auto",border:"1px solid "+C.border,borderRadius:"10px",padding:"8px 10px",background:"var(--fk-bg2)",display:"flex",flexDirection:"column",gap:"7px",alignItems:"stretch"});
+              let cur; try{ cur=JSON.parse(S.shot[f.key]||""); }catch(e){ cur=null; }
+              if(!cur||typeof cur!=="object"||!Array.isArray(cur.boxes)) cur={on:false,boxes:[]};
+              cur.boxes.forEach(function(b){ ["x","y","w","h"].forEach(function(k){ if(typeof b[k]!=="number") b[k]=0; }); if(typeof b.n!=="string") b.n=""; });
+              const head=mk("div",{display:"flex",alignItems:"center",justifyContent:"space-between"});
+              const lb=mk("span",{fontSize:"12px",fontWeight:"700",color:C.text});tx(lb,_en?f.label_en:f.label_zh);
+              const onsw=mk("div",{display:"flex",alignItems:"center",gap:"5px",cursor:"pointer",fontSize:"11px",color:C.muted});
+              const ondot=mk("span",{width:"10px",height:"10px",borderRadius:"50%",border:"1px solid "+C.border});
+              const onlbl=mk("span");tx(onlbl,_bi("启用","On"));onsw.append(ondot,onlbl);
+              head.append(lb,onsw);
+              function syncOn(){ ondot.style.background=cur.on?LIME:"transparent"; onlbl.style.color=cur.on?"var(--fk-lime-text)":C.muted; }
+              const readout=mk("div",{fontSize:"11px",color:C.dim,lineHeight:"1.5"});
+              function syncReadout(){ const fr=_fkCompFrag(JSON.stringify(cur)); const txt=_en?fr[1]:fr[0]; tx(readout, (cur.on&&cur.boxes.length)?(txt||_bi("（拖框摆主体）","(drag frames to place subjects)")):_bi("（未启用，拖空白处画框）","(off; drag on empty area to draw a frame)")); }
+              let cp=null;
+              function commit(){ cur.on=cur.boxes.length>0; S.shot[f.key]=cur.on?JSON.stringify(cur):""; persist(); _updSummary(); syncOn(); syncReadout(); if(cp)cp.draw(); }
+              onsw.onclick=()=>{ if(cur.boxes.length){ cur.on=!cur.on; S.shot[f.key]=cur.on?JSON.stringify(cur):""; persist(); _updSummary(); syncOn(); syncReadout(); if(cp)cp.draw(); } };
+              box.appendChild(head);
+              cp=_fkComp(box, cur, commit, function(){ return [S.isCustomRes?(+S.customW||1024):(+S.resW||1024), S.isCustomRes?(+S.customH||1024):(+S.resH||1024)]; });
+              const btnRow=mk("div",{display:"flex",alignItems:"center",gap:"6px",flexWrap:"wrap"});
+              const cbtn=(t,fn)=>{ const b=mk("button",{background:"none",border:"1px solid "+C.border,borderRadius:"6px",padding:"3px 9px",cursor:"pointer",color:C.text,fontSize:"12px",fontWeight:"600"});tx(b,t);b.onmouseenter=()=>{b.style.borderColor=LIME;b.style.color="var(--fk-lime-text)";};b.onmouseleave=()=>{b.style.borderColor=C.border;b.style.color=C.text;};b.onclick=fn;return b;};
+              btnRow.append(
+                cbtn(_bi("＋加一个物体","+ Add object"),()=>{ const n=cur.boxes.length+1; cur.boxes.push({x:0.32,y:0.32,w:0.30,h:0.30,n:_bi("物体","Object ")+n}); commit(); }),
+                cbtn(_bi("恢复示例","Example"),()=>{ cur.boxes=[{x:0.08,y:0.10,w:0.34,h:0.46,n:_bi("主体","Subject")},{x:0.60,y:0.52,w:0.28,h:0.30,n:_bi("陪体","Detail")}]; commit(); }),
+                cbtn(_bi("清空","Clear"),()=>{ cur.boxes=[]; commit(); })
+              );
+              box.appendChild(btnRow); box.appendChild(readout);
+              _slotComp.appendChild(box);
+              syncOn(); syncReadout(); cp.draw();
+              _ctl.push({reset:()=>{ cur={on:false,boxes:[]}; S.shot[f.key]=""; commit(); }, gray:()=>{ box.style.opacity=cur.on?"1":".55"; }});
+              return;
+            }
+
+            if(f.widget==="ball" || f.widget==="orbit"){
+              const isLight=(f.widget==="ball");
+              const kind=isLight?"light":"cam";
+              const box=mk("div",{flex:"1 1 auto",border:"1px solid "+C.border,borderRadius:"10px",padding:"8px 10px",background:"var(--fk-bg2)",display:"flex",flexDirection:"column",gap:"7px",alignItems:"stretch"});
+              let cur; try{ cur=JSON.parse(S.shot[f.key]||""); }catch(e){ cur=null; }
+              if(!cur||typeof cur!=="object") cur=isLight?{on:false,az:45,el:20,c:"#ff9a3c"}:{on:false,az:45,el:15};
+              if(typeof cur.az!=="number")cur.az=0; if(typeof cur.el!=="number")cur.el=0; if(cur.on===undefined)cur.on=false; if(isLight&&!cur.c)cur.c="#ff9a3c";
+              const orbitHost=mk("div",{width:"100%"});
+              function commit(){ S.shot[f.key]=cur.on?JSON.stringify(cur):""; persist(); _updSummary(); }
+              const col=mk("div",{flex:"1",minWidth:"0",width:"100%",display:"flex",flexDirection:"column",gap:"7px"});
+              const head=mk("div",{display:"flex",alignItems:"center",justifyContent:"space-between"});
+              const lb=mk("span",{fontSize:"12px",fontWeight:"700",color:C.text});tx(lb,_en?f.label_en:f.label_zh);
+              const onsw=mk("div",{display:"flex",alignItems:"center",gap:"5px",cursor:"pointer",fontSize:"11px",color:C.muted});
+              const ondot=mk("span",{width:"10px",height:"10px",borderRadius:"50%",border:"1px solid "+C.border});
+              const onlbl=mk("span");tx(onlbl,_bi("启用","On"));onsw.append(ondot,onlbl);
+              head.append(lb,onsw);
+              function syncOn(){ ondot.style.background=cur.on?LIME:"transparent"; onlbl.style.color=cur.on?"var(--fk-lime-text)":C.muted; }
+              onsw.onclick=()=>{ cur.on=!cur.on; syncOn(); orb.draw(); commit(); };
+              const mkSlider=(labTxt,min,max,val,onset)=>{ const row=mk("div",{display:"flex",alignItems:"center",gap:"8px"}); const l=mk("span",{fontSize:"11px",color:C.muted,whiteSpace:"nowrap",minWidth:"42px"});tx(l,labTxt); const sl=mk("input",{flex:"1",cursor:"pointer",accentColor:LIME},{type:"range",min:String(min),max:String(max),step:"1",value:String(val)}); const n=mk("span",{fontSize:"11px",fontWeight:"700",color:"var(--fk-lime-text)",minWidth:"38px",textAlign:"right"}); sl.oninput=()=>{ onset(+sl.value); cur.on=true; syncOn(); orb.draw(); commit(); }; row.append(l,sl,n); return {row,sl,n}; };
+              const azS=mkSlider(_bi("水平角","Azimuth"),0,359,Math.round(cur.az),v=>{ cur.az=v; azS.n.textContent=Math.round(cur.az)+"°"; syncReadout(); });
+              const elS=mkSlider(_bi("垂直角","Elevation"),-90,90,Math.round(cur.el),v=>{ cur.el=v; elS.n.textContent=(cur.el>0?"+":"")+Math.round(cur.el)+"°"; syncReadout(); });
+              azS.n.textContent=Math.round(cur.az)+"°"; elS.n.textContent=(cur.el>0?"+":"")+Math.round(cur.el)+"°";
+              const qWrap=mk("div",{display:"flex",alignItems:"center",gap:"5px",flexWrap:"wrap"});
+              const qLbl=mk("span",{fontSize:"11px",color:C.muted,whiteSpace:"nowrap"});tx(qLbl,_bi("快捷","Quick"));qWrap.appendChild(qLbl);
+              const qbtn=(t,fn)=>{ const b=mk("button",{background:"none",border:"1px solid "+C.border,borderRadius:"6px",padding:"3px 8px",cursor:"pointer",color:C.text,fontSize:"12px",fontWeight:"600"});tx(b,t);b.onmouseenter=()=>{b.style.borderColor=LIME;b.style.color="var(--fk-lime-text)";};b.onmouseleave=()=>{b.style.borderColor=C.border;b.style.color=C.text;};b.onclick=()=>{ fn(); cur.on=true; azS.sl.value=String(Math.round(cur.az)); elS.sl.value=String(Math.round(cur.el)); azS.n.textContent=Math.round(cur.az)+"°"; elS.n.textContent=(cur.el>0?"+":"")+Math.round(cur.el)+"°"; syncOn(); orb.draw(); commit(); }; return b; };
+              qWrap.append(qbtn(_bi("前","Front"),()=>{cur.az=0;}), qbtn(_bi("右","Right"),()=>{cur.az=90;}), qbtn(_bi("后","Behind"),()=>{cur.az=180;}), qbtn(_bi("左","Left"),()=>{cur.az=270;}), qbtn(_bi("顶","Top"),()=>{cur.el=70;}), qbtn(_bi("底","Bottom"),()=>{cur.el=-70;}));
+              const readout=mk("div",{fontSize:"11px",color:C.dim,lineHeight:"1.5"});
+              function syncReadout(){ const fr=(isLight?_fkBallFrag:_fkCamFrag)(JSON.stringify(cur)); const txt=_en?fr[1]:fr[0]; tx(readout, cur.on?(txt||_bi("（拖拽或选快捷角度）","(drag or pick a quick angle)")):_bi("（未启用，拖拽轨道启用）","(off; drag the orbit to enable)")); }
+              let colorRow=null;
+              if(isLight){ colorRow=mk("div",{position:"absolute",top:"6px",left:"50%",transform:"translateX(-50%)",display:"flex",alignItems:"center",gap:"6px",padding:"3px 8px",background:"rgba(6,8,14,.85)",border:"1px solid "+C.border,borderRadius:"8px",zIndex:6,pointerEvents:"auto",whiteSpace:"nowrap"}); const cl=mk("span",{fontSize:"11px",color:"#dfe6ee",whiteSpace:"nowrap"});tx(cl,_bi("色光","Color")); const ci=mk("input",{width:"34px",height:"24px",padding:"0",border:"1px solid "+C.border,borderRadius:"5px",background:"transparent",cursor:"pointer"},{type:"color",value:/^#[0-9a-f]{6}$/i.test(cur.c)?cur.c:"#ff9a3c"}); const ch=mk("span",{fontSize:"11px",color:"#dfe6ee",fontFamily:"monospace"}); const cn=mk("span",{fontSize:"11px",color:"var(--fk-lime-text)"}); const syncC=()=>{ ch.textContent=(cur.c||"").toUpperCase(); const nm=_fkHexColorName(cur.c); tx(cn,nm?nm[0]:""); }; syncC(); ci.oninput=()=>{ cur.c=ci.value; cur.on=true; syncC(); syncOn(); orb.draw(); commit(); }; colorRow.append(cl,ci,ch,cn); colorRow._sync=syncC; }
+              col.append(head,azS.row,elS.row,qWrap,readout);
+              const orb=_fkOrbit(orbitHost, cur, function(st){ cur=st; azS.sl.value=String(Math.round(cur.az)); elS.sl.value=String(Math.round(cur.el)); azS.n.textContent=Math.round(cur.az)+"°"; elS.n.textContent=(cur.el>0?"+":"")+Math.round(cur.el)+"°"; syncOn(); syncReadout(); commit(); }, kind);
+              if(isLight&&colorRow){ try{ orb.cv.parentNode.appendChild(colorRow); }catch(_e){} }
+              box.append(orbitHost,col);
+              (isLight?_slotLball:_slotCball).appendChild(box);
+              syncOn(); syncReadout(); orb.draw();
+              _ctl.push({reset:()=>{ cur=isLight?{on:false,az:45,el:20,c:"#ff9a3c"}:{on:false,az:45,el:15}; S.shot[f.key]=""; azS.sl.value="45"; elS.sl.value=isLight?"20":"15"; azS.n.textContent="45°"; elS.n.textContent=isLight?"+20°":"+15°"; if(colorRow){try{colorRow.querySelector("input").value="#ff9a3c";colorRow._sync();}catch(_r){}} syncOn(); syncReadout(); orb.draw(); }, gray:()=>{ box.style.opacity=cur.on?"1":".55"; } });
+              return;
+            }
             if(f.type==="select"){
-              const lb=mk("div",{fontSize:"9px",color:C.muted});tx(lb,_en?f.label_en:f.label_zh);
+              const lb=mk("div",{fontSize:"11px",color:C.muted});tx(lb,_en?f.label_en:f.label_zh);
               const items=f.opts.map(_disp);
               const cur=_disp(f.opts.find(x=>x[0]===S.shot[f.key])||f.opts[0]);
               const dd=DD(items,cur,(disp)=>{ const o=f.opts.find(x=>_disp(x)===disp); S.shot[f.key]=o?o[0]:f.opts[0][0]; persist(); _updSummary(); },true);
               cell.append(lb,dd.el);grid.appendChild(cell);
-              _ctl.push({reset:()=>{ S.shot[f.key]=f.opts[0][0]; dd.set(_disp(f.opts[0])); }});
+              _ctl.push({reset:()=>{ S.shot[f.key]=f.opts[0][0]; dd.set(_disp(f.opts[0])); }, gray:()=>{ const sup=_suppressed(f); dd.el.style.opacity=sup?".4":"1"; dd.el.style.pointerEvents=sup?"none":""; lb.style.opacity=sup?".5":"1"; } });
             } else if(f.type==="text"){
-              const lb=mk("div",{fontSize:"9px",color:C.muted});tx(lb,_en?f.label_en:f.label_zh);
-              const inp=mk("input",{width:"100%",boxSizing:"border-box",background:C.bg3,border:"1px solid "+C.border,borderRadius:"7px",padding:"5px 8px",height:"28px",color:C.text,fontSize:"11px",outline:"none"},{type:"text",placeholder:_bi("如：眼睛 / 车轮 / 招牌…","e.g. eyes / wheels / signage…"),value:String(S.shot[f.key]||"")});
+              const lb=mk("div",{fontSize:"11px",color:C.muted});tx(lb,_en?f.label_en:f.label_zh);
+              const inp=mk("input",{width:"100%",boxSizing:"border-box",background:C.bg3,border:"1px solid "+C.border,borderRadius:"7px",padding:"5px 8px",height:"28px",color:C.text,fontSize:"13px",outline:"none"},{type:"text",placeholder:_bi("如：眼睛 / 车轮 / 招牌…","e.g. eyes / wheels / signage…"),value:String(S.shot[f.key]||"")});
               inp.onfocus=()=>inp.style.borderColor=LIME; inp.onblur=()=>{ inp.style.borderColor=C.border; persist(); };
               inp.oninput=()=>{ S.shot[f.key]=inp.value; _updSummary(); };
               cell.append(lb,inp);grid.appendChild(cell);
               _ctl.push({reset:()=>{ S.shot[f.key]=""; inp.value=""; }});
             } else {
               const top=mk("div",{display:"flex",alignItems:"center",justifyContent:"space-between"});
-              const lb=mk("span",{fontSize:"9px",color:C.muted});tx(lb,_en?f.label_en:f.label_zh);
-              const vnum=mk("span",{fontSize:"9px",fontWeight:"700",color:"var(--fk-lime-text)"});
+              const lb=mk("span",{fontSize:"11px",color:C.muted});tx(lb,_en?f.label_en:f.label_zh);
+              const vnum=mk("span",{fontSize:"11px",fontWeight:"700",color:"var(--fk-lime-text)"});
               const _fmtV=()=>{ const v=+S.shot[f.key]||0; tx(vnum, v<=0?_bi("自动","Auto"):(f.unit==="f"?("f/"+(v/10).toFixed(1)):(v+(f.unit||"")))); };
               top.append(lb,vnum);_fmtV();
               const sl=mk("input",{width:"100%",cursor:"pointer",accentColor:LIME,display:"block",height:"16px"},{type:"range",min:String(f.min),max:String(f.max),step:String(f.step),value:String(+S.shot[f.key]||0)});
-              const ends=mk("div",{display:"flex",justifyContent:"space-between",fontSize:"8px",color:C.dim});
+              const ends=mk("div",{display:"flex",justifyContent:"space-between",fontSize:"10px",color:C.dim});
               const eL=mk("span");tx(eL,_bi("自动","Auto"));const eR=mk("span");tx(eR, f.unit==="f"?_bi("f/22 全景深","f/22 deep"):f.unit==="K"?_bi("7500K 冷","7500K cool"):_bi("强","Max"));
               ends.append(eL,eR);
               sl.oninput=()=>{ S.shot[f.key]=+sl.value; _fmtV(); _updSummary(); };
@@ -12551,14 +12852,15 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
               _ctl.push({reset:()=>{ S.shot[f.key]=0; sl.value="0"; _fmtV(); }});
             }
           });
-          sec.appendChild(grid);card.appendChild(sec);
+          sec.appendChild(grid);_cols.appendChild(sec);
         });
+        card.appendChild(_cols);
         card.appendChild(_summary);_updSummary();
         const foot=mk("div",{display:"flex",alignItems:"center",gap:"8px",marginTop:"6px",flexWrap:"wrap"});
-        const rst=mk("button",{background:"none",border:"1px solid "+C.border,borderRadius:"8px",padding:"7px 12px",cursor:"pointer",color:C.muted,fontSize:"11px"});tx(rst,_bi("恢复默认","Reset"));
+        const rst=mk("button",{background:"none",border:"1px solid "+C.border,borderRadius:"8px",padding:"7px 12px",cursor:"pointer",color:C.muted,fontSize:"13px"});tx(rst,_bi("恢复默认","Reset"));
         rst.onclick=()=>{ _ctl.forEach(c=>c.reset()); persist(); _updSummary(); };
         const _shotFileInp=mk("input",{display:"none"}); _shotFileInp.type="file"; _shotFileInp.accept="application/json,.json"; document.body.appendChild(_shotFileInp);
-        const _ioBtn=(t)=>{ const b=mk("button",{background:"none",border:"1px solid "+C.border,borderRadius:"8px",padding:"7px 10px",cursor:"pointer",color:C.muted,fontSize:"10px"});tx(b,t);b.onmouseenter=()=>b.style.color=C.text;b.onmouseleave=()=>b.style.color=C.muted;return b; };
+        const _ioBtn=(t)=>{ const b=mk("button",{background:"none",border:"1px solid "+C.border,borderRadius:"8px",padding:"7px 10px",cursor:"pointer",color:C.muted,fontSize:"12px"});tx(b,t);b.onmouseenter=()=>b.style.color=C.text;b.onmouseleave=()=>b.style.color=C.muted;return b; };
         const _expShot=_ioBtn(_bi("导出参数","Export"));
         _expShot.onclick=()=>{ try{ const bundle={app:"one-node-flux-2-klein",type:"shot_presets",exportedAt:new Date().toISOString(),shot:S.shot||{}}; const blob=new Blob([JSON.stringify(bundle,null,2)],{type:"application/json"}); const url=URL.createObjectURL(blob); const a=document.createElement("a"); a.href=url; a.download="flux-klein-shot-"+new Date().toISOString().slice(0,10)+".json"; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(url),1000); _fkToast(_bi("已导出拍摄参数","Shot params exported")); }catch(e){ _fkToast(_bi("导出失败","Export failed"),true); } };
         let _shotImportMode="replace";
@@ -12571,9 +12873,9 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
           menu.style.top=(r.bottom+4)+"px";
           items.forEach(it=>{
             if(it.divider){ const d=mk("div",{height:"1px",background:C.border,margin:"4px 8px"}); menu.appendChild(d); return; }
-            const row=mk("div",{display:"flex",alignItems:"center",justifyContent:"space-between",gap:"10px",padding:"7px 12px",fontSize:"11px",cursor:"pointer",color:it.danger?"var(--fk-err)":C.text,whiteSpace:"nowrap"});
+            const row=mk("div",{display:"flex",alignItems:"center",justifyContent:"space-between",gap:"10px",padding:"7px 12px",fontSize:"13px",cursor:"pointer",color:it.danger?"var(--fk-err)":C.text,whiteSpace:"nowrap"});
             const lab=mk("span",{overflow:"hidden",textOverflow:"ellipsis"}); tx(lab,it.label); row.appendChild(lab);
-            if(it.del){ const x=mk("span",{fontSize:"12px",color:C.dim,padding:"0 2px",flexShrink:"0"}); tx(x,"✕"); x.onmouseenter=()=>x.style.color="var(--fk-err)"; x.onmouseleave=()=>x.style.color=C.dim; x.onclick=(e)=>{ e.stopPropagation(); menu.remove(); it.del(); }; row.appendChild(x); }
+            if(it.del){ const x=mk("span",{fontSize:"14px",color:C.dim,padding:"0 2px",flexShrink:"0"}); tx(x,"✕"); x.onmouseenter=()=>x.style.color="var(--fk-err)"; x.onmouseleave=()=>x.style.color=C.dim; x.onclick=(e)=>{ e.stopPropagation(); menu.remove(); it.del(); }; row.appendChild(x); }
             row.onmouseenter=()=>row.style.background=C.bg2; row.onmouseleave=()=>row.style.background="transparent";
             row.onclick=()=>{ menu.remove(); it.fn&&it.fn(); };
             menu.appendChild(row);
@@ -12604,12 +12906,12 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
           _shotMenu(_myPreset,items);
         };
         const spacer=mk("div",{flex:"1"});
-        const quickBtn=mk("button",{background:"none",border:"1px solid "+C.border,borderRadius:"8px",padding:"7px 14px",cursor:"pointer",color:C.text,fontSize:"11px",fontWeight:"700"});tx(quickBtn,_bi("快速套用","Quick apply"));
-        quickBtn.onclick=()=>{ const nat=_buildNatural(); if(!nat){ _fkToast(_bi("请先选择至少一个非默认参数","Pick at least one non-default option"),true); return; } _chatApplyToPrompt(nat); _fkToast(_bi("已套用参数到提示词","Applied to prompt")); };
-        const regenBtn=mk("button",{display:"none",background:"none",border:"1px solid "+C.border,borderRadius:"8px",padding:"7px 12px",cursor:"pointer",color:C.text,fontSize:"11px",fontWeight:"700"});tx(regenBtn,_bi("↻ 重新生成","↻ Regenerate"));
-        const aiBtn=mk("button",{background:LIME,border:"none",borderRadius:"8px",padding:"7px 16px",cursor:"pointer",color:"#111",fontSize:"11px",fontWeight:"800"});tx(aiBtn,_bi("AI 生成提示词","AI generate prompt"));
+        const quickBtn=mk("button",{background:"none",border:"1px solid "+C.border,borderRadius:"8px",padding:"7px 14px",cursor:"pointer",color:C.text,fontSize:"13px",fontWeight:"700"});tx(quickBtn,_bi("快速套用","Quick apply"));
+        quickBtn.onclick=()=>{ const nat=_buildNatural(); if(!nat){ _fkToast(_bi("请先选择至少一个非默认参数","Pick at least one non-default option"),true); return; } _chatApplyToPrompt(nat); try{ _summary.value=nat; }catch(_e){} _fkToast(_bi("已套用参数到提示词","Applied to prompt")); };
+        const regenBtn=mk("button",{display:"none",background:"none",border:"1px solid "+C.border,borderRadius:"8px",padding:"7px 12px",cursor:"pointer",color:C.text,fontSize:"13px",fontWeight:"700"});tx(regenBtn,_bi("↻ 重新生成","↻ Regenerate"));
+        const aiBtn=mk("button",{background:LIME,border:"none",borderRadius:"8px",padding:"7px 16px",cursor:"pointer",color:"#111",fontSize:"13px",fontWeight:"800"});tx(aiBtn,_bi("AI 生成提示词","AI generate prompt"));
         let _aiBusy=false, _aiCtrl=null;
-        const _aiPrev=mk("div",{display:"none",marginTop:"8px",padding:"8px 10px",borderRadius:"8px",background:"var(--fk-bg2)",border:"1px solid "+C.border,fontSize:"11px",lineHeight:"1.6",color:C.text,whiteSpace:"pre-wrap",wordBreak:"break-word",maxHeight:"150px",overflowY:"auto"});
+        const _aiPrev=mk("div",{display:"none",marginTop:"8px",padding:"8px 10px",borderRadius:"8px",background:"var(--fk-bg2)",border:"1px solid "+C.border,fontSize:"13px",lineHeight:"1.6",color:C.text,whiteSpace:"pre-wrap",wordBreak:"break-word",maxHeight:"150px",overflowY:"auto"});
         card.appendChild(_aiPrev);
         const _runGen=async()=>{
           if(_aiBusy){ if(_aiCtrl){ try{_aiCtrl.abort();}catch(_e){} } return; }
@@ -12630,7 +12932,7 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
           try{
             const res=await _chatCall([{role:"user",content:instr,images:(_hasImg?_shotImgs:undefined)}],(full,thinkFull)=>{ try{ _aiPrev.textContent=(full&&full.length)?full:(_bi("思考中…","Thinking…")+(thinkFull?(" "+thinkFull.length+"…"):"")); _aiPrev.scrollTop=_aiPrev.scrollHeight; }catch(_e){} }, _aiCtrl?_aiCtrl.signal:undefined, {temperature:0.5,num_predict:8192,num_ctx:8192,think:false});
             const txt=(_chatExtractPrompt(res.content)||_fkStripMd(res.content)||"").trim();
-            if(txt){ _chatApplyToPrompt(txt); _fkToast(_bi("AI 已生成并填入提示词","AI generated & filled the prompt")); _aiPrev.textContent=txt; regenBtn.style.display="inline-flex"; }
+            if(txt){ _chatApplyToPrompt(txt); try{ _summary.value=txt; }catch(_e){} _fkToast(_bi("AI 已生成并填入提示词","AI generated & filled the prompt")); _aiPrev.textContent=txt; regenBtn.style.display="inline-flex"; }
             else { _fkToast(_bi("AI 未返回有效提示词","AI returned no valid prompt"),true); _aiPrev.textContent=_bi("（无有效结果，可重试）","(no valid result, retry)"); regenBtn.style.display="inline-flex"; }
           }catch(e){ if(_aiCtrl&&_aiCtrl.signal&&_aiCtrl.signal.aborted){ _fkToast(_bi("已停止","Stopped")); _aiPrev.style.display="none"; } else { _fkToast(_bi("生成失败: ","Failed: ")+(e&&e.message||e),true); regenBtn.style.display="inline-flex"; } }
           _aiBusy=false; aiBtn.style.opacity="1"; tx(aiBtn,_orig); _aiCtrl=null;
@@ -16115,7 +16417,6 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
       var _chatQuoteText = "";
       var _chatCtrl=null; // 对话流式生成的中止控制器
       var _chatAttachList = [];
-      var _chatScene = "";
       // 批次BR: Flux2 Klein 专用系统提示词，强化对话出图方向
       var _chatSys = "你是 ComfyUI 单节点 FluxKlein 的出图助手，也是一个会理解需求的对话伙伴。请结合对话上下文，理解用户真正想要什么，自然地回应他。重要格式规则：当你给出用于出图的提示词正文时，必须把这段提示词正文整体用加粗包裹（即在该段文字前后各加两个星号 **），方便一键提取。整条回复里只允许这一处加粗：提示词正文之外的任何文字（包括小标题、解释、参数说明、列表项）都必须用普通文本、不得加粗，加粗段内也不要再嵌套加粗。";
       // Sessions: each holds its own history + attachment.
@@ -16366,18 +16667,7 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
       );
 
       // Scene / module selector (covers all modules)
-      const chatSceneWrap=mk("div",{display:"flex",alignItems:"center",gap:"6px",width:"100%",marginTop:"6px"});
-      const chatSceneLbl=mk("div",{fontSize:"13px",color:C.dim,flexShrink:"0"});tx(chatSceneLbl,"模块");
-      const _chatSceneNative=mk("select",{flex:"1",background:"var(--fk-bg2)",border:"1px solid "+C.border,borderRadius:"7px",color:C.text,fontSize:"11px",padding:"3px 8px",minHeight:"24px",outline:"none",cursor:"pointer",boxSizing:"border-box"});
-      (function(){
-        var opts=[["","自动跟随当前模块",""],["t2i","文生图","t2i"],["edit","多图编辑","edit"],["inpaint","单图编辑(局部重绘)","inpaint"],["paint","绘画",""],["sketch","草图",""],["outpaint","扩图",""],["depth","深度",""],["line","线条",""],["wash","洗图",""],["scene","人物迁移","scene","迁移"],["style","风格迁移","style","迁移"],["pose","姿势迁移","pose","迁移"],["faceswap","换脸","faceswap","迁移"],["product","精修","product"],["upscale","放大","upscale"],["tone","调色","tone"],["cutout","抠图",""]];
-        opts.forEach(function(o){ var op=document.createElement("option"); op.value=o[0]; op._fkSrc=o[1]; op.textContent=_T(o[1]); op._fkNavId=o[2]||""; op._fkGrp=o[3]||""; op.style.fontSize="13px"; _chatSceneNative.appendChild(op); });
-      })();
-      const chatSceneSel=DDK(_chatSceneNative,{flex:"1"});
-      function _chatSceneRebuild(){ try{ Array.prototype.forEach.call(_chatSceneNative.options,function(op){ if(op._fkNavId){ op.textContent=_T(_navLabel(op._fkNavId)); } }); chatSceneSel.refresh(); }catch(e){} }
-      chatSceneSel.onchange=function(){ _chatScene=chatSceneSel.value; };
-      chatSceneWrap.append(chatSceneLbl,chatSceneSel.el);
-      chatEmpty.append(chatSphereWrap,chatTitleBig,chatModelTag,chatActions,chatSceneWrap);
+      chatEmpty.append(chatSphereWrap,chatTitleBig,chatModelTag,chatActions);
 
       // ── Input area ─────────────────────────────────────────────────────────
       const chatInputArea=mk("div",{padding:"6px 10px 10px",flexShrink:"0",display:"flex",flexDirection:"column",gap:"8px"});
@@ -16409,8 +16699,9 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
       const chatModelSel=DDK(_chatModelNative,{flex:"1",minWidth:"0"},{bare:true,txtStyle:{fontSize:"11px",color:C.muted}});
       // 批次BR: 技能下拉——选择技能后按输入框文案执行对话
       const _chatSkillNative=mk("select",{background:"var(--fk-bg3)",border:"1px solid "+C.border,borderRadius:"7px",fontSize:"11px",color:C.text,cursor:"pointer",outline:"none",padding:"3px 8px",minHeight:"24px",maxWidth:"150px",minWidth:"0",flexShrink:"1",boxSizing:"border-box"});
-      (function(){ var _ops=[["","自由对话"],["expand","一句话扩写"],["describe","看图写提示词"],["inpaint","局部重绘"],["rewrite","改写提示词"],["optimize","按模块优化"],["translate","翻译提示词"]]; _ops.forEach(function(o){ var op=document.createElement("option"); op.value=o[0]; op._fkSrc=o[1]; op.textContent=_T(o[1]); op.style.fontSize="13px"; _chatSkillNative.appendChild(op); }); })();
+      (function(){ var _ops=[["","自由对话"],["expand","一句话扩写"],["adjust","AI 调整"],["describe","看图写提示词"],["inpaint","局部重绘"],["rewrite","改写提示词"],["optimize","按模块优化"],["translate","翻译提示词"]]; _ops.forEach(function(o){ var op=document.createElement("option"); op.value=o[0]; op._fkSrc=o[1]; op.textContent=_T(o[1]); op.style.fontSize="13px"; _chatSkillNative.appendChild(op); }); })();
       const _chatSkillSel=DDK(_chatSkillNative,{maxWidth:"150px",minWidth:"0",flexShrink:"1"}); _setT(_chatSkillSel,"选择技能后，按输入框文案进行对话");
+      _chatSkillNative.onchange=function(){ var _ph={"expand":"先写一句想法，例如「一个穿紫大衣的黑人女性」，AI 会扩写成完整提示词。","adjust":"说清楚「改成什么」：把主体换成海绵宝宝 / 光线改成雨夜霓虹 / 换成水彩画风","describe":"可补充要求（可选），或直接看图生成提示词","inpaint":"可补充要求（可选），AI 写局部重绘提示词","rewrite":"粘贴要改写的提示词","optimize":"粘贴要优化的提示词","translate":"粘贴要翻译的提示词"}; chatInput.placeholder=_ph[this.value]||"开始你的创作，或让 AI 帮你写 / 改提示词…"; };
       const chatSend=mk("button",{background:C.lime,border:"none",borderRadius:"50%",width:"32px",height:"32px",cursor:"pointer",color:"#111",display:"flex",alignItems:"center",justifyContent:"center",flexShrink:"0",marginLeft:"auto",transition:"opacity .15s"});
       chatSend.innerHTML='<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg>';
             const chatFree=mk("button",{background:"transparent",border:"none",borderRadius:"8px",width:"28px",height:"28px",cursor:"pointer",color:C.muted,display:"flex",alignItems:"center",justifyContent:"center",flexShrink:"0",transition:"background .12s, color .12s"});
@@ -16831,7 +17122,7 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
           _chatSend("帮我改写这段提示词，让它更丰富、更好出图：\n\n"+cur,null,"改写当前提示词");
         }else if(kind==="optimize"){
           if(!cur){ _chatMsg("note",_bi("当前提示词为空,先写一句再优化。","The prompt is empty; write one first, then optimize.")); return; }
-          var _fkModeMap={"t2i":"文生图","edit":"多图编辑","inpaint":"局部重绘","paint":"绘画","sketch":"草图","outpaint":"扩图","depth":"深度","line":"线条","wash":"洗图","faceswap":"换脸","scene":"人物迁移","style":"风格迁移","pose":"姿势迁移","product":"精修","upscale":"放大","tone":"调色","cutout":"抠图"}; var modHint=_fkModeMap[_chatScene||activePill]||"图像编辑";
+          var _fkModeMap={"t2i":"文生图","edit":"多图编辑","inpaint":"局部重绘","paint":"绘画","sketch":"草图","outpaint":"扩图","depth":"深度","line":"线条","wash":"洗图","faceswap":"换脸","scene":"人物迁移","style":"风格迁移","pose":"姿势迁移","product":"精修","upscale":"放大","tone":"调色","cutout":"抠图"}; var modHint=_fkModeMap[activePill]||"图像编辑";
           _chatSend("当前是「"+modHint+"」模块，帮我把下面这段提示词优化得更适合出图：\n\n"+cur,null,"按当前模块优化");
         }else if(kind==="translate"){
           if(!cur){ _chatMsg("note",_bi("当前提示词为空,先写一句再翻译。","The prompt is empty; write one first, then translate.")); return; }
@@ -16862,6 +17153,13 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
           if(cur) instr+="\n\n用户补充要求："+cur;
           _chatSend(instr,imgs,"看图写提示词"); return true;
         }
+        if(kind==="adjust"){
+          var _base=(typeof promptTA!=="undefined"&&promptTA&&promptTA.value||"").trim();
+          if(!cur){ _chatMsg("note",_bi("说清楚要「改成什么」，例如：把主体换成海绵宝宝 / 光线改成雨夜霓虹 / 换成水彩画风。","Say what to change, e.g. swap the subject to SpongeBob / make the light rainy neon / switch to watercolor.")); return false; }
+          if(!_base){ _chatMsg("note",_bi("提示词框里还没有内容，先写或生成一段提示词，再让 AI 调整。","The prompt box is empty; write or generate a prompt first, then adjust.")); return false; }
+          var _ain="下面是一段出图提示词："+String.fromCharCode(10,10)+_base+String.fromCharCode(10,10)+"请按这个要求修改："+cur+String.fromCharCode(10,10)+"要求：保持原提示词的整体结构、未涉及的细节尽量不变，只把与该要求相关的描述同步改一致（主体、场景、光线、色彩、风格等凡是受影响的地方都要相应更新，不要前后矛盾）。把整段修改后的提示词正文用 ** 加粗包裹，除正文外不要有任何其他加粗、不要解释。";
+          _chatSend(_ain,null,"AI 调整"); return true;
+        }
         if(kind==="inpaint"){
           var _iimgs=_chatCollectImgs(_chatSess());
           var _iin="我要对这张图做局部重绘（inpaint）。请先看图中可修改的主体区域，再写一段只描述该区域重绘后效果的出图提示词：包含材质、颜色、光影，以及与原图边缘的衔接；不要改动无关背景。";
@@ -16872,7 +17170,7 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
         if(!cur){ _chatMsg("note",_bi("请先在输入框填写要处理的文案。","Type the text to process in the input box first.")); return false; }
         var _fkModeMap={"t2i":"文生图","edit":"多图编辑","inpaint":"局部重绘","paint":"绘画","sketch":"草图","outpaint":"扩图","depth":"深度","line":"线条","wash":"洗图","faceswap":"换脸","scene":"人物迁移","style":"风格迁移","pose":"姿势迁移","product":"精修","upscale":"放大","tone":"调色","cutout":"抠图"};
         if(kind==="rewrite"){ _chatSend("帮我改写这段提示词，让它更丰富、更好出图：\n\n"+cur,null,"改写提示词"); return true; }
-        if(kind==="optimize"){ var modHint=_fkModeMap[_chatScene||activePill]||"图像编辑"; _chatSend("当前是「"+modHint+"」模块，帮我把下面这段提示词优化得更适合出图：\n\n"+cur,null,"按模块优化"); return true; }
+        if(kind==="optimize"){ var modHint=_fkModeMap[activePill]||"图像编辑"; _chatSend("当前是「"+modHint+"」模块，帮我把下面这段提示词优化得更适合出图：\n\n"+cur,null,"按模块优化"); return true; }
         if(kind==="translate"){ var isZh=/[\u4e00-\u9fff]/.test(cur); var target=isZh?"\u82f1\u6587":"\u4e2d\u6587"; _chatSend("\u628a\u4e0b\u9762\u8fd9\u6bb5\u63d0\u793a\u8bcd\u7ffb\u8bd1\u6210"+target+"\uff1a\n\n"+cur,null,"\u7ffb\u8bd1\u63d0\u793a\u8bcd"); return true; }
         return false;
       }
@@ -16886,7 +17184,7 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
       chatInput.addEventListener("keydown",function(e){ if(e.key==="Enter"&&!e.shiftKey){ e.preventDefault(); _chatDoSend(); } });
       function _chatFitPanel(){ try{ if(chatPanel.style.display!=="flex") return; var top=chatPanel.getBoundingClientRect().top; var h=window.innerHeight-top-16; if(h>200) chatPanel.style.maxHeight=h+"px"; }catch(e){} }
       window.addEventListener("resize",function(){ _chatFitPanel(); });
-      chatBtn.onclick=function(){ var open=chatPanel.style.display==="flex"; if(open){ chatPanel.style.display="none"; } else { chatPanel.style.display="flex"; chatSessMenu.style.display="none"; try{ _chatSceneRebuild(); }catch(e){} _chatRenderThread(); _chatFitPanel(); if(!_chatReady) _chatEnsureModel(); } };
+      chatBtn.onclick=function(){ var open=chatPanel.style.display==="flex"; if(open){ chatPanel.style.display="none"; } else { chatPanel.style.display="flex"; chatSessMenu.style.display="none"; _chatRenderThread(); _chatFitPanel(); if(!_chatReady) _chatEnsureModel(); } };
       document.addEventListener("mousedown",function(e){ if(chatSessMenu.style.display==="flex" && !chatSessMenu.contains(e.target) && !chatSessBtn.contains(e.target)) chatSessMenu.style.display="none"; });
 
       // ── left-edge width resizer (same as preview) ──────────────────────────
