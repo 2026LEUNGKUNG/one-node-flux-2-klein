@@ -2,7 +2,7 @@ import { app } from "../../scripts/app.js";
 import { api } from "../../scripts/api.js";
 // Build banner — check F12 console to confirm which version the browser loaded.
 const FK_NAME = "FluxKlein";
-const FK_VERSION = "1.20.1";
+const FK_VERSION = "1.20.2";
 const FK_BUILD = FK_NAME + " v" + FK_VERSION;
 try{console.log("[FK build] "+FK_BUILD);}catch(e){}
 console.log('[FK] '+FK_BUILD);
@@ -457,7 +457,7 @@ function _fkOrbit(host, st, onChange, kind){
   var cv=mk("canvas",{display:"block",width:"100%",touchAction:"none",cursor:"grab",borderRadius:"8px",background:"radial-gradient(circle at 50% 42%, var(--fk-bg3), var(--fk-bg1))"});
   cv.width=W; cv.height=H;
   var ctx=cv.getContext("2d");
-  var readout=mk("div",{position:"absolute",right:"8px",bottom:"8px",fontSize:"11px",color:"#eef2f7",lineHeight:"1.5",background:"rgba(6,8,14,.82)",border:"1px solid "+C.border,borderRadius:"6px",padding:"4px 7px",pointerEvents:"none"});
+  var readout=mk("div",{position:"absolute",right:"8px",bottom:"8px",fontSize:"11px",color:C.text,lineHeight:"1.5",background:"transparent",borderRadius:"6px",padding:"4px 7px",pointerEvents:"none"});
   wrap.append(cv,readout);
   function unit(az,el){var a=az*Math.PI/180,e=el*Math.PI/180;return [Math.cos(e)*Math.sin(a),Math.sin(e),Math.cos(e)*Math.cos(a)];}
   function proj(u){return {x:cx+u[0]*R, y:cy+u[2]*R*SIN-u[1]*R*COS};}
@@ -3459,8 +3459,8 @@ const helpVer=mk("span",{fontSize:"10px",fontWeight:"600",color:C.muted,marginLe
             // divider percentage math (relative to cWrap rect) keeps working while zoomed.
             cWrap.classList.add("fk-zoompan");
             let _cv={s:1,tx:0,ty:0};
-            const _cvApply=()=>{ cWrap.style.transform=`translate(${_cv.tx}px,${_cv.ty}px) scale(${_cv.s})`; cWrap.style.cursor=_cv.s>1?"grab":"col-resize"; };
-            const _cvReset=()=>{ _cv.s=1;_cv.tx=0;_cv.ty=0; cWrap.style.transform=""; cWrap.style.cursor="col-resize"; };
+            const _cvApply=()=>{ cWrap.style.transform=`translate(${_cv.tx}px,${_cv.ty}px) scale(${_cv.s})`; cLine.style.width=(2/_cv.s)+"px"; cWrap.style.cursor=_cv.s>1?"grab":"col-resize"; };
+            const _cvReset=()=>{ _cv.s=1;_cv.tx=0;_cv.ty=0; cWrap.style.transform=""; cLine.style.width="2px"; cWrap.style.cursor="col-resize"; };
             cWrap.style.transformOrigin="center center";
             cWrap.addEventListener("wheel",e=>{
               e.preventDefault(); e.stopPropagation();
@@ -12812,7 +12812,7 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
               const readout=mk("div",{fontSize:"11px",color:C.dim,lineHeight:"1.5"});
               function syncReadout(){ const fr=(isLight?_fkBallFrag:_fkCamFrag)(JSON.stringify(cur)); const txt=_en?fr[1]:fr[0]; tx(readout, cur.on?(txt||_bi("（拖拽或选快捷角度）","(drag or pick a quick angle)")):_bi("（未启用，拖拽轨道启用）","(off; drag the orbit to enable)")); }
               let colorRow=null;
-              if(isLight){ colorRow=mk("div",{position:"absolute",top:"6px",left:"50%",transform:"translateX(-50%)",display:"flex",alignItems:"center",gap:"6px",padding:"3px 8px",background:"rgba(6,8,14,.85)",border:"1px solid "+C.border,borderRadius:"8px",zIndex:6,pointerEvents:"auto",whiteSpace:"nowrap"}); const cl=mk("span",{fontSize:"11px",color:"#dfe6ee",whiteSpace:"nowrap"});tx(cl,_bi("色光","Color")); const ci=mk("input",{width:"34px",height:"24px",padding:"0",border:"1px solid "+C.border,borderRadius:"5px",background:"transparent",cursor:"pointer"},{type:"color",value:/^#[0-9a-f]{6}$/i.test(cur.c)?cur.c:"#ff9a3c"}); const ch=mk("span",{fontSize:"11px",color:"#dfe6ee",fontFamily:"monospace"}); const cn=mk("span",{fontSize:"11px",color:"var(--fk-lime-text)"}); const syncC=()=>{ ch.textContent=(cur.c||"").toUpperCase(); const nm=_fkHexColorName(cur.c); tx(cn,nm?nm[0]:""); }; syncC(); ci.oninput=()=>{ cur.c=ci.value; cur.on=true; syncC(); syncOn(); orb.draw(); commit(); }; colorRow.append(cl,ci,ch,cn); colorRow._sync=syncC; }
+              if(isLight){ colorRow=mk("div",{position:"absolute",top:"8px",right:"8px",display:"flex",alignItems:"center",gap:"6px",zIndex:6,pointerEvents:"auto",whiteSpace:"nowrap"}); const ci=mk("input",{position:"absolute",width:"1px",height:"1px",opacity:"0",pointerEvents:"none",left:"0",top:"0"},{type:"color",value:/^#[0-9a-f]{6}$/i.test(cur.c)?cur.c:"#ff9a3c"}); const lamp=mk("div",{width:"22px",height:"22px",borderRadius:"50%",cursor:"pointer",boxSizing:"border-box",border:"1px solid "+C.border}); const cn=mk("span",{fontSize:"11px",color:C.text}); const syncC=()=>{ const cc=/^#[0-9a-f]{6}$/i.test(cur.c)?cur.c:"#ff9a3c"; lamp.style.background=cc; ci.value=cc; lamp.title=_bi("点击调整光源颜色","Click to set light color"); const nm=_fkHexColorName(cur.c); tx(cn,nm?nm[0]:""); }; syncC(); lamp.onclick=()=>{ try{ci.click();}catch(_e){} }; ci.oninput=()=>{ cur.c=ci.value; cur.on=true; syncC(); syncOn(); orb.draw(); commit(); }; colorRow.append(ci,lamp,cn); colorRow._sync=syncC; }
               col.append(head,azS.row,elS.row,qWrap,readout);
               const orb=_fkOrbit(orbitHost, cur, function(st){ cur=st; azS.sl.value=String(Math.round(cur.az)); elS.sl.value=String(Math.round(cur.el)); azS.n.textContent=Math.round(cur.az)+"°"; elS.n.textContent=(cur.el>0?"+":"")+Math.round(cur.el)+"°"; syncOn(); syncReadout(); commit(); }, kind);
               if(isLight&&colorRow){ try{ orb.cv.parentNode.appendChild(colorRow); }catch(_e){} }
@@ -12950,7 +12950,28 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
       _fkShotBtn.onmouseenter=()=>{_fkShotBtn.style.color=C.text;_fkShotBtn.style.borderColor="#555";};
       _fkShotBtn.onmouseleave=()=>{_fkShotBtn.style.color=C.muted;_fkShotBtn.style.borderColor=C.border;};
       _fkShotBtn.onclick=function(ev){ try{ if(ev&&ev.stopPropagation) ev.stopPropagation(); }catch(_s){} _fkOpenShotPanel(); };
-      _promptCorner.append(_copyPromptBtn,_mkTrBtn(()=>promptTA,"/flux_klein/translate",true),_promptExpandBtn,_fkAuditBtn,_fkShotBtn);
+      const _fkBeautyBtn=mk("button",{background:"none",border:"1px solid "+C.border,cursor:"pointer",width:"24px",height:"24px",boxSizing:"border-box",padding:"0",color:C.muted,outline:"none",display:"flex",alignItems:"center",justifyContent:"center",borderRadius:"6px",transition:"color .15s,border-color .15s",lineHeight:"0"});
+      _fkBeautyBtn.innerHTML='<svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/><path d="M19 15l.7 2L22 17.7l-2 .7L19 21l-.7-2L16 17.7l2-.7z"/></svg>';
+      _setT(_fkBeautyBtn,"美学增强 Beautify prompt");
+      _fkBeautyBtn.onmouseenter=()=>{_fkBeautyBtn.style.color=C.text;_fkBeautyBtn.style.borderColor="#555";};
+      _fkBeautyBtn.onmouseleave=()=>{_fkBeautyBtn.style.color=C.muted;_fkBeautyBtn.style.borderColor=C.border;};
+      let _beautyBusy=false;
+      _fkBeautyBtn.onclick=async function(ev){ try{ if(ev&&ev.stopPropagation) ev.stopPropagation(); }catch(_s){}
+        const base=((promptTA&&promptTA.value)||"").trim();
+        if(!base){ _fkToast(_bi("请先写一句提示词（哪怕很短），再让 AI 美化","Write a prompt first (even short), then AI beautifies it"),true); return; }
+        if(_beautyBusy) return;
+        try{ const ok=await _chatEnsureModel(); if(!ok){ _fkToast(_bi("模型未就绪，无法生成","Model not ready"),true); return; } }catch(e){ _fkToast(_bi("模型检测失败","Model check failed"),true); return; }
+        _beautyBusy=true; _fkBeautyBtn.style.opacity=".55"; _fkBeautyBtn.style.pointerEvents="none";
+        const instr=(_fkLang==="en")?("Rewrite the image prompt below into a more cinematic, aesthetically refined full prompt. Keep the original subject, scene and intent fully; do NOT add unrelated objects. Naturally enrich it with lighting and mood, camera/shot/composition, color and tone, texture and detail, and overall style. Match the language of the original. Wrap ONLY the prompt body in **bold**, no other bold, no commentary.\n\nOriginal prompt:\n"+base):("请把下面这段图像提示词改写成一段更具电影感与美学质量的完整提示词正文。完整保留原主体、场景与核心意图，不要新增无关物体；在此基础上自然补充：光影氛围、镜头景别构图、色彩色调、质感细节、整体风格情绪。语言与原提示词保持一致。整段正文用 ** 加粗包裹，除正文外不要任何解释或其他加粗。\n\n原提示词：\n"+base);
+        try{
+          const res=await _chatCall([{role:"user",content:instr}],null,undefined,{temperature:0.6,num_predict:8192,think:false});
+          const txt=(_chatExtractPrompt(res.content)||_fkStripMd(res.content)||"").trim();
+          if(txt){ _chatApplyToPrompt(txt); _fkToast(_bi("已美化提示词","Prompt beautified")); }
+          else { _fkToast(_bi("AI 未返回有效提示词","AI returned no valid prompt"),true); }
+        }catch(e){ _fkToast(_bi("美化失败: ","Beautify failed: ")+(e&&e.message||e),true); }
+        _beautyBusy=false; _fkBeautyBtn.style.opacity="1"; _fkBeautyBtn.style.pointerEvents="";
+      };
+      _promptCorner.append(_copyPromptBtn,_mkTrBtn(()=>promptTA,"/flux_klein/translate",true),_promptExpandBtn,_fkAuditBtn,_fkShotBtn,_fkBeautyBtn);
       _fkCornerEl=_promptCorner;
       promptHdr.insertBefore(_promptCorner, _ulBtn);
       // ── Error panel ───────────────────────────────────────────────────────
@@ -13474,8 +13495,8 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
       const _pvCmp=()=>(comparerWrap.style.display!=="none"&&comparerWrap.style.display!=="");
       const _pvTarget=()=>_pvCmp()?comparerWrap:finalImg;
       const _pvVisible=()=>(finalImg.style.display!=="none")||_pvCmp();
-      const _pvApply=()=>{ const t=_pvTarget(); t.style.transform=`translate(${_pvView.tx}px,${_pvView.ty}px) scale(${_pvView.s})`; previewBox.style.cursor=_pvView.s>1?"grab":""; if(_pvCmp()){ comparerWrap.style.cursor=_pvPan?"grabbing":(_pvView.s>1?"grab":"col-resize"); } };
-      const _pvReset=()=>{ _pvView.s=1;_pvView.tx=0;_pvView.ty=0; finalImg.style.transform=""; comparerWrap.style.transform=""; previewBox.style.cursor=_batchImgs.length>1?"pointer":""; comparerWrap.style.cursor="col-resize"; comparerBase.style.opacity="1"; };
+      const _pvApply=()=>{ const t=_pvTarget(); t.style.transform=`translate(${_pvView.tx}px,${_pvView.ty}px) scale(${_pvView.s})`; previewBox.style.cursor=_pvView.s>1?"grab":""; if(_pvCmp()){ comparerLine.style.width=(2/_pvView.s)+"px"; comparerWrap.style.cursor=_pvPan?"grabbing":(_pvView.s>1?"grab":"col-resize"); } };
+      const _pvReset=()=>{ _pvView.s=1;_pvView.tx=0;_pvView.ty=0; finalImg.style.transform=""; comparerWrap.style.transform=""; comparerLine.style.width="2px"; previewBox.style.cursor=_batchImgs.length>1?"pointer":""; comparerWrap.style.cursor="col-resize"; comparerBase.style.opacity="1"; };
       previewBox.addEventListener("wheel",(e)=>{
         if(!_pvVisible()) return;
         e.preventDefault(); e.stopPropagation();
@@ -16461,7 +16482,7 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
         try{
           var t=document.createElement("div");
           t.textContent=msg;
-          t.style.cssText="position:fixed;left:50%;bottom:34px;transform:translateX(-50%);z-index:99999;padding:8px 14px;border-radius:8px;font-size:12px;max-width:80vw;box-shadow:0 4px 16px rgba(0,0,0,.28);transition:opacity .4s;opacity:1;color:#fff;background:"+(isErr?"#c0392b":"#2c3e50");
+          t.style.cssText="position:fixed;left:50%;bottom:34px;transform:translateX(-50%);z-index:2147483000;padding:8px 14px;border-radius:8px;font-size:12px;max-width:80vw;box-shadow:0 4px 16px rgba(0,0,0,.28);transition:opacity .4s;opacity:1;color:#fff;background:"+(isErr?"#c0392b":"#2c3e50");
           document.body.appendChild(t);
           setTimeout(function(){ t.style.opacity="0"; setTimeout(function(){ if(t.parentNode) t.parentNode.removeChild(t); },450); },3000);
         }catch(_e){}
