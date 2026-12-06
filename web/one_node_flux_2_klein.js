@@ -2,7 +2,7 @@ import { app } from "../../scripts/app.js";
 import { api } from "../../scripts/api.js";
 // Build banner — check F12 console to confirm which version the browser loaded.
 const FK_NAME = "FluxKlein";
-const FK_VERSION = "1.20.2";
+const FK_VERSION = "1.20.3";
 const FK_BUILD = FK_NAME + " v" + FK_VERSION;
 try{console.log("[FK build] "+FK_BUILD);}catch(e){}
 console.log('[FK] '+FK_BUILD);
@@ -450,11 +450,11 @@ function _fkBallFrag(v){
 function _fkOrbit(host, st, onChange, kind){
   var _biL=(_fkLang==="en");
   var H=180,W=236,cx=W/2,cy=H/2+6,R=80,TILT=0.42,SIN=Math.sin(TILT),COS=Math.cos(TILT);
-  function fit(){ var cw=Math.max(180, (cv&&cv.clientWidth)?cv.clientWidth:W); W=cw; H=Math.max(170,Math.min(280,Math.round(W*0.52))); cv.width=W; cv.height=H; cv.style.height=H+"px"; cx=W/2; cy=H/2+6; R=Math.min(W,H)*0.44; }
+  function fit(){ var cw=Math.max(180,(wrap&&wrap.clientWidth)?wrap.clientWidth:W); var ch=Math.max(170,(wrap&&wrap.clientHeight)?wrap.clientHeight:Math.round(cw*0.52)); W=cw; H=ch; cv.width=W; cv.height=H; cx=W/2; cy=H/2+6; R=Math.min(W,H)*0.44; }
   var hint=mk("div",{fontSize:"11px",color:C.dim,lineHeight:"1.5",marginBottom:"6px"});
   tx(hint,_biL?"Drag the blue handle to orbit horizontally; drag the glowing dot to change elevation (and azimuth).":"蓝柄拖=调水平方位角；发光点拖=调垂直角（也可左右转）。");
-  var wrap=mk("div",{position:"relative",width:"100%"});
-  var cv=mk("canvas",{display:"block",width:"100%",touchAction:"none",cursor:"grab",borderRadius:"8px",background:"radial-gradient(circle at 50% 42%, var(--fk-bg3), var(--fk-bg1))"});
+  var wrap=mk("div",{position:"relative",width:"100%",flex:"1 1 auto",minHeight:"0"});
+  var cv=mk("canvas",{display:"block",width:"100%",height:"100%",touchAction:"none",cursor:"grab",borderRadius:"8px",background:"radial-gradient(circle at 50% 42%, var(--fk-bg3), var(--fk-bg1))"});
   cv.width=W; cv.height=H;
   var ctx=cv.getContext("2d");
   var readout=mk("div",{position:"absolute",right:"8px",bottom:"8px",fontSize:"11px",color:C.text,lineHeight:"1.5",background:"transparent",borderRadius:"6px",padding:"4px 7px",pointerEvents:"none"});
@@ -2072,6 +2072,9 @@ app.registerExtension({
           washRefsByMode: (saved.washRefsByMode&&typeof saved.washRefsByMode==="object")?saved.washRefsByMode:{},
           promptTone: saved.promptTone||"",
           toneBlend: (saved.toneBlend!==undefined?+saved.toneBlend:0.5),
+          toneColorMode: (saved.toneColorMode==="color"?"color":"ai"),
+          toneRef: saved.toneRef||null,
+          toneStrength: (saved.toneStrength!==undefined?+saved.toneStrength:1),
           // Prompt — shared (active pill's value) + per-pill storage
           prompt:       saved.prompt||"",
           promptT2i:    saved.promptT2i!==undefined?saved.promptT2i:((!saved.pill||saved.pill==="t2i")?saved.prompt||"":""),
@@ -2157,7 +2160,7 @@ app.registerExtension({
           upscaleFactor:S.upscaleFactor, upEngine:S.upEngine, upCreativity:S.upCreativity, upKsrPrec:S.upKsrPrec, upKsrOverlap:S.upKsrOverlap, _upKsrDefault:S._upKsrDefault, upscalePreLonger:S.upscalePreLonger, upscaleTile:S.upscaleTile,
           quickUpscaleFactor:S.quickUpscaleFactor,
           cutoutImage:S.cutoutImage, cutoutInvert:S.cutoutInvert, cutoutEdge:S.cutoutEdge, cutoutRefine:S.cutoutRefine, cutoutAdv:S.cutoutAdv, cutoutBgMode:S.cutoutBgMode, cutoutBgColor:S.cutoutBgColor, cutoutEdgeShrink:S.cutoutEdgeShrink, cutoutEdgeFeather:S.cutoutEdgeFeather, cutoutPaintMask:S.cutoutPaintMask,
-          toneOriginal:S.toneOriginal, promptTone:S.promptTone, toneBlend:S.toneBlend, washRefs:S.washRefs, washRefsByMode:S.washRefsByMode,
+          toneOriginal:S.toneOriginal, promptTone:S.promptTone, toneBlend:S.toneBlend, toneColorMode:S.toneColorMode, toneRef:S.toneRef, toneStrength:S.toneStrength, washRefs:S.washRefs, washRefsByMode:S.washRefsByMode,
           prompt:S.prompt, promptT2i:S.promptT2i, promptEdit:S.promptEdit, promptFull:S.promptFull, promptDepth:S.promptDepth, promptWash:S.promptWash, promptLine:S.promptLine, paintImgPaint:S.paintImgPaint, paintImgDepth:S.paintImgDepth, paintImgWash:S.paintImgWash, paintImgLine:S.paintImgLine, paintImgSketch:S.paintImgSketch, paintImgOutpaint:S.paintImgOutpaint, paintImgInpaint:S.paintImgInpaint,
           promptPaint:S.promptPaint, promptSketch:S.promptSketch, promptOutpaint:S.promptOutpaint, promptFs:S.promptFs, promptPose:S.promptPose, promptProduct:S.promptProduct, promptScene:S.promptScene, promptStyle:S.promptStyle, promptCutout:S.promptCutout,
           inpaintDenoise:S.inpaintDenoise, sketchDenoise:S.sketchDenoise, productDenoise:S.productDenoise, _fkProdDenoiseMigrated:S._fkProdDenoiseMigrated, _fkProdSharpenMigrated:S._fkProdSharpenMigrated, inpColorMatch:S.inpColorMatch, inpFeather:S.inpFeather, inpMaskGrow:S.inpMaskGrow, inpSharpen:S.inpSharpen,
@@ -3616,6 +3619,25 @@ const helpVer=mk("span",{fontSize:"10px",fontWeight:"600",color:C.muted,marginLe
         row._set=(v)=>{ current=v; paint(v); };
         return row;
       };
+      // Shared strength-slider row: identical look everywhere (label + lime slider + grey % box).
+      const _mkStrengthRow=(labelText, initPct, onSetPct, opts)=>{
+        opts=opts||{};
+        const row=mk("div",{display:(opts.display||"flex"),alignItems:"center",gap:"6px",width:(opts.width||"100%"),boxSizing:"border-box",border:"1px solid "+C.border,borderRadius:"6px",padding:"5px 10px",background:C.bg1,marginTop:(opts.marginTop||"0px")});
+        const lbl=mk("span",{fontSize:"9px",fontWeight:"600",color:C.muted,whiteSpace:"nowrap",height:"18px",lineHeight:"18px",alignSelf:"center"}); tx(lbl,labelText);
+        const slider=mk("input",{flex:"1 1 0",minWidth:"0",accentColor:LIME,height:"18px",margin:"0",alignSelf:"center"},{type:"range",min:"0",max:"100",step:"1",value:String(initPct)});
+        const val=mk("input",{fontSize:"9px",color:"var(--fk-lime-text)",fontWeight:"700",width:"42px",textAlign:"center",background:C.bg2,border:"1px solid "+C.border,borderRadius:"4px",padding:"0 4px",outline:"none",flexShrink:"0",alignSelf:"center",height:"18px",boxSizing:"border-box",lineHeight:"16px"},{type:"text",inputMode:"decimal"});
+        const fmt=()=>{ val.value=String(Math.round(parseInt(slider.value)||0))+"%"; };
+        const set=(pct)=>{ pct=Math.max(0,Math.min(100,pct)); slider.value=String(Math.round(pct)); fmt(); };
+        const apply=(pct)=>{ set(pct); onSetPct(Math.round(parseInt(slider.value)||0)); };
+        slider.oninput=()=>{ onSetPct(parseInt(slider.value)||0); fmt(); };
+        slider.addEventListener("wheel",(e)=>{ e.preventDefault(); e.stopPropagation(); apply((parseInt(slider.value)||0)+(e.deltaY<0?1:-1)); },{passive:false});
+        val.onchange=()=>{ const n=parseFloat(String(val.value).replace("%","")); if(isFinite(n)) apply(n); else fmt(); };
+        val.addEventListener("keydown",e=>{ if(e.key==="Enter"){ e.preventDefault(); val.blur(); }});
+        val.addEventListener("wheel",e=>e.stopPropagation(),{passive:true});
+        row.append(lbl,slider,val);
+        fmt();
+        return {row, slider, val, set, fmt};
+      };
       const editPanel=mk("div",{display:"flex",flexDirection:"column",gap:"6px"});
       const imgSlotsRow=mk("div",{display:"flex",flexWrap:"wrap",gap:"10px",alignItems:"flex-start",position:"relative"});
       // Track which image is the "use size" source: null | "img1" | "img2"
@@ -3955,16 +3977,10 @@ const helpVer=mk("span",{fontSize:"10px",fontWeight:"600",color:C.muted,marginLe
       _lineUpRow.style.display="none";
       _depthPanel.append(_depthHdr,_linePreRow,_depthRow,_lineUpRow,_depthRevToggle.el,_depthOnlyRevToggle.el,_depthRevBox);
       // WASH reference-strength slider (shown only in the Wash sub-mode).
-      const _washRow=mk("div",{display:"none",alignItems:"center",gap:"6px",border:"1px solid "+C.border,borderRadius:"6px",padding:"5px 10px",background:C.bg1});
-      const _washLbl=mk("span",{fontSize:"9px",fontWeight:"600",color:C.muted,whiteSpace:"nowrap"});tx(_washLbl,"Reference strength");
       if(S.washStrength===undefined) S.washStrength=1.0;
       S.washStrength=Math.max(0,Math.min(1,+S.washStrength));
-      const _washSlider=mk("input",{flex:"1 1 0",minWidth:"0",accentColor:LIME},{type:"range",min:"0",max:"100",step:"1",value:String(Math.round(S.washStrength*100))});
-      const _washVal=mkPctInp(p=>_washSet(p),Math.round(S.washStrength*100),36);
-      const _washSet=(pct)=>{pct=Math.max(0,Math.min(100,pct));S.washStrength=pct/100;_washSlider.value=String(pct);_washVal.value=String(pct);persist();};
-      _washSlider.oninput=()=>_washSet(parseInt(_washSlider.value)||0);
-      _washSlider.addEventListener("wheel",(e)=>{e.preventDefault();e.stopPropagation();_washSet(parseInt(_washSlider.value)+(e.deltaY<0?1:-1));},{passive:false});
-      _washRow.append(_washLbl,_washSlider,_washVal);
+      const _washObj=_mkStrengthRow("Reference strength", Math.round(S.washStrength*100), (pct)=>{ S.washStrength=pct/100; persist(); }, {display:"none"});
+      const _washRow=_washObj.row; const _washSlider=_washObj.slider; const _washVal=_washObj.val; const _washSet=_washObj.set;
       // Wash extra reference images (multi-ref): chain ReferenceLatent per image.
       const _washRefRow=mk("div",{display:"none",flexWrap:"wrap",gap:"8px",alignItems:"flex-start",marginTop:"2px"});
       const _washRefSlots=[];
@@ -9827,16 +9843,10 @@ width:"34px",background:C.bg2,border:`1px solid ${C.border}`,borderRadius:"4px",
       _prodSlotRow.append(_prodSlotCard);
       productPanel.append(_prodSlotRow);
       // 精修重绘强度: 控制 FKP2:ks 的 denoise(默认 0.9)。100%=完全重绘, 越低越保留原图。
-      const _prodStrengthRow=mk("div",{display:"none",alignItems:"center",gap:"6px",border:"1px solid "+C.border,borderRadius:"6px",padding:"5px 10px",background:C.bg1,marginTop:"4px"});
-      const _prodStrengthLbl=mk("span",{fontSize:"9px",fontWeight:"600",color:C.muted,whiteSpace:"nowrap"});tx(_prodStrengthLbl,"Strength");
       if(S.productDenoise===undefined) S.productDenoise=0.45;
       S.productDenoise=Math.max(0,Math.min(1,+S.productDenoise));
-      const _prodStrengthSlider=mk("input",{flex:"1 1 0",minWidth:"0",accentColor:LIME},{type:"range",min:"0",max:"100",step:"1",value:String(Math.round(S.productDenoise*100))});
-      const _prodStrengthVal=mkPctInp(p=>_prodStrengthSet(p),Math.round(S.productDenoise*100),36);
-      const _prodStrengthSet=(pct)=>{pct=Math.max(0,Math.min(100,pct));_prodStrengthSlider.value=String(pct);S.productDenoise=pct/100;_prodStrengthVal.value=String(pct);persist();};
-      _prodStrengthSlider.oninput=()=>_prodStrengthSet(parseInt(_prodStrengthSlider.value));
-      _prodStrengthSlider.addEventListener("wheel",(e)=>{e.preventDefault();e.stopPropagation();_prodStrengthSet(parseInt(_prodStrengthSlider.value)+(e.deltaY<0?1:-1));},{passive:false});
-      _prodStrengthRow.append(_prodStrengthLbl,_prodStrengthSlider,_prodStrengthVal);
+      const _prodObj=_mkStrengthRow("Strength", Math.round(S.productDenoise*100), (pct)=>{ S.productDenoise=pct/100; persist(); }, {display:"none", marginTop:"4px"});
+      const _prodStrengthRow=_prodObj.row; const _prodStrengthSlider=_prodObj.slider; const _prodStrengthVal=_prodObj.val; const _prodStrengthSet=_prodObj.set;
       productPanel.append(_prodStrengthRow);
       // 精修锐化 (USM): 消除 Kontext 重绘+放大回原尺寸留下的软边。0=关。
       if(S.prodSharpen===undefined || +S.prodSharpen>1.5) S.prodSharpen=0.15;
@@ -9871,9 +9881,9 @@ width:"34px",background:C.bg2,border:`1px solid ${C.border}`,borderRadius:"4px",
       const tonePanel=mk("div",{display:"none",flexDirection:"column",gap:"6px"});
       const _toneNote=mk("div",{fontSize:"9px",color:C.muted,lineHeight:"1.45",whiteSpace:"normal"});
       tx(_toneNote,"用下方文字描述目标风格，AI 整图重绘并尽量保留原图构图（两段采样 + 潜变量回混）。需要先在设置里选模型；输出尺寸≈原图。");
-      const _toneRow=mk("div",{display:"flex",gap:"12px",alignItems:"flex-start"});
-      const _toneOrigCard=mk("div",{display:"flex",flexDirection:"column",gap:"3px",alignItems:"center"});
-      const _toneOrigLbl=mk("div",{fontSize:"8px",fontWeight:"700",color:C.muted,textTransform:"uppercase",letterSpacing:".07em"});
+      const _toneRow=mk("div",{display:"flex",gap:"12px",alignItems:"center"});
+      const _toneOrigCard=mk("div",{display:"flex",flexDirection:"column",gap:"3px",alignItems:"center",width:"64px",boxSizing:"border-box"});
+      const _toneOrigLbl=mk("div",{fontSize:"8px",fontWeight:"700",color:C.muted,textTransform:"uppercase",letterSpacing:".07em",width:"100%",textAlign:"center",boxSizing:"border-box"});
       tx(_toneOrigLbl,"原图");
       let _toneOrigW=0,_toneOrigH=0;
       const _toneOrigDims=mk("div",{fontSize:"9px",fontWeight:"700",color:"var(--fk-lime-text)",background:"rgba(240,255,65,.13)",border:"1px solid rgba(240,255,65,.5)",borderRadius:"5px",padding:"2px 6px"});
@@ -9881,17 +9891,79 @@ width:"34px",background:C.bg2,border:`1px solid ${C.border}`,borderRadius:"4px",
       const _toneOrigSlot=ImgSlot(false,(name)=>{ S.toneOriginal=name||null; if(name){ _toneOrigSlot.el.style.borderColor=""; tx(_toneOrigLbl,"原图"); _toneOrigLbl.style.color=C.muted; } persist(); },(w,h)=>{ _toneOrigW=w;_toneOrigH=h; if(w&&h){ tx(_toneOrigDims,w+"×"+h); _toneOrigDims.style.display="block"; } else { _toneOrigDims.style.display="none"; } });
       _toneOrigCard.append(_toneOrigSlot.el,_toneOrigLbl,_toneOrigDims);
       _toneRow.append(_toneOrigCard);
-      const _toneBlendLbl=mk("div",{fontSize:"9px",fontWeight:"700",color:C.muted,letterSpacing:".06em",marginTop:"3px"});
-      tx(_toneBlendLbl,"保留原图度");
-      const _toneBlendInp=mk("div",{display:"flex",alignItems:"center",gap:"8px",width:"100%",boxSizing:"border-box",border:"1px solid "+C.border,borderRadius:"6px",padding:"5px 10px",background:C.bg1});
-      const _toneBlendSlider=mk("input",{flex:"1 1 0",minWidth:"0",accentColor:LIME},{type:"range",min:"0",max:"100",step:"1",value:String(Math.round((S.toneBlend!==undefined?+S.toneBlend:0.5)*100))});
-      const _toneBlendVal=mkPctInp(p=>_toneBlendSet(p),Math.round((S.toneBlend!==undefined?+S.toneBlend:0.5)*100),36);
-      const _toneBlendSet=(pct)=>{pct=Math.max(0,Math.min(100,pct));S.toneBlend=pct/100;_toneBlendSlider.value=String(pct);_toneBlendVal.value=String(pct);persist();};
-      _toneBlendVal.value=String(Math.round((S.toneBlend!==undefined?+S.toneBlend:0.5)*100));
-      _toneBlendSlider.oninput=()=>_toneBlendSet(parseInt(_toneBlendSlider.value)||0);
-      _toneBlendSlider.addEventListener("wheel",(e)=>{e.preventDefault();e.stopPropagation();_toneBlendSet(parseInt(_toneBlendSlider.value)+(e.deltaY<0?1:-1));},{passive:false});
-      _toneBlendInp.append(_toneBlendSlider,_toneBlendVal);
-      tonePanel.append(_toneRow,_toneBlendLbl,_toneBlendInp);
+      const _toneRefCard=mk("div",{display:"flex",flexDirection:"column",gap:"3px",alignItems:"center",width:"64px",boxSizing:"border-box"});
+      const _toneRefLbl=mk("div",{fontSize:"8px",fontWeight:"700",color:C.muted,textTransform:"uppercase",letterSpacing:".07em",width:"100%",textAlign:"center",boxSizing:"border-box"});
+      tx(_toneRefLbl,"参考图");
+      const _toneRefSlot=ImgSlot(false,(name)=>{ S.toneRef=name||null; if(name){ _toneRefSlot.el.style.borderColor=""; tx(_toneRefLbl,"参考图"); _toneRefLbl.style.color=C.muted; } persist(); });
+      _toneRefCard.append(_toneRefSlot.el,_toneRefLbl);
+      _toneRow.append(_toneRefCard);
+      const _toneBlendObj=_mkStrengthRow("保留原图度", Math.round((S.toneBlend!==undefined?+S.toneBlend:0.5)*100), (pct)=>{ S.toneBlend=pct/100; persist(); }, {display:"flex", marginTop:"4px"});
+      const _toneBlendInp=_toneBlendObj.row; const _toneBlendSlider=_toneBlendObj.slider; const _toneBlendVal=_toneBlendObj.val; const _toneBlendSet=_toneBlendObj.set;
+      const _toneSeg=_mkSubModeSeg(_bi("模式","Mode"),[{v:"ai",t:_bi("风格重绘","Restyle")},{v:"color",t:_bi("色彩迁移","Color transfer")}],(S.toneColorMode==="color"?"color":"ai"),(v)=>{ S.toneColorMode=v; persist(); _toneModeSync(); });
+      tonePanel.append(_toneSeg,_toneRow,_toneBlendInp);
+      function _toneModeSync(){ const col=(S.toneColorMode==="color"); _toneRefCard.style.display=col?"flex":"none"; _toneBlendInp.style.display=col?"none":"flex"; _toneStrInp.style.display=col?"flex":"none"; _toneAnalyzeBtn.style.display=col?"":"none"; try{ _toneNote.style.display=col?"none":""; }catch(_e){} _toneSeg._set(col?"color":"ai"); }
+      const _toneStrObj=_mkStrengthRow(_bi("迁移强度","Transfer strength"), Math.round((S.toneStrength!==undefined?+S.toneStrength:1)*100), (pct)=>{ S.toneStrength=pct/100; persist(); }, {display:"flex", marginTop:"4px"});
+      const _toneStrInp=_toneStrObj.row; const _toneStrSlider=_toneStrObj.slider; const _toneStrVal=_toneStrObj.val; const _toneStrSet=_toneStrObj.set;
+      tonePanel.append(_toneStrInp);
+      const _toneAnalyzeBtn=mk("button",{marginTop:"6px",padding:"6px 12px",borderRadius:"7px",cursor:"pointer",fontSize:"11px",fontWeight:"700",border:"1px solid var(--fk-lime)",background:"rgba(240,255,65,.10)",color:"var(--fk-lime-text)",alignSelf:"flex-start"});
+      tx(_toneAnalyzeBtn,_bi("◐ 参考图色彩迁移（秒级·不改画风）","◐ Color transfer (instant, keeps style)"));
+      let _toneAnalyzeBusy=false;
+      _toneAnalyzeBtn.onclick=async function(){
+        if(_toneAnalyzeBusy) return;
+        if(!_toneOrigSlot.hasFile()){ _slotErr(_toneOrigSlot,_toneOrigLbl); return; }
+        if(!_toneRefSlot.hasFile()){ _slotErr(_toneRefSlot,_toneRefLbl); return; }
+        const oImg=_toneOrigSlot.el.querySelector("img");
+        const rImg=_toneRefSlot.el.querySelector("img");
+        if(!oImg||!oImg.naturalWidth||!rImg||!rImg.naturalWidth){ _fkToast(_bi("原图或参考图未能读取，请重新上传","Could not read images, re-upload"),true); return; }
+        _toneAnalyzeBusy=true; _toneAnalyzeBtn.style.opacity=".6"; _toneAnalyzeBtn.style.pointerEvents="none";
+        try{
+          const s2l=new Float32Array(256);
+          for(let i=0;i<256;i++){ let c=i/255; s2l[i]= c<=0.04045? c/12.92 : Math.pow((c+0.055)/1.055,2.4); }
+          const Xn=0.95047, Yn=1.0, Zn=1.08883;
+          const f1=(t)=> t>0.008856? Math.cbrt(t) : (7.787*t+16/116);
+          const f2=(t)=>{ const t3=t*t*t; return t3>0.008856? t3 : (t-16/116)/7.787; };
+          const l2s=(v)=>{ let c=v<=0.0031308? v*12.92 : 1.055*Math.pow(v,1/2.4)-0.055; return c<0?0:(c>1?255:Math.round(c*255)); };
+          const _drawCanvas=(img,maxSide)=>{ const w=img.naturalWidth,h=img.naturalHeight; const sc=Math.min(1,maxSide/Math.max(w,h)); const cv=document.createElement("canvas"); cv.width=Math.max(1,Math.round(w*sc)); cv.height=Math.max(1,Math.round(h*sc)); const cx=cv.getContext("2d"); cx.drawImage(img,0,0,cv.width,cv.height); return cv; };
+          const _stats=(imgdata,step)=>{ const d=imgdata.data; let n=0,sL=0,sA=0,sB=0,qL=0,qA=0,qB=0;
+            for(let i=0;i<d.length;i+=4*step){ const lr=s2l[d[i]],lg=s2l[d[i+1]],lb=s2l[d[i+2]];
+              const x=lr*0.4124564+lg*0.3575761+lb*0.1804375, y=lr*0.2126729+lg*0.7151522+lb*0.0721750, z=lr*0.0193339+lg*0.1191920+lb*0.9503041;
+              const fx=f1(x/Xn),fy=f1(y/Yn),fz=f1(z/Zn); const L=116*fy-16,A=500*(fx-fy),B=200*(fy-fz);
+              sL+=L;sA+=A;sB+=B;qL+=L*L;qA+=A*A;qB+=B*B;n++; }
+            const mL=sL/n,mA=sA/n,mB=sB/n;
+            const vL=Math.max(1e-3,Math.sqrt(Math.max(0,qL/n-mL*mL))); const vA=Math.max(1e-2,Math.sqrt(Math.max(0,qA/n-mA*mA))); const vB=Math.max(1e-2,Math.sqrt(Math.max(0,qB/n-mB*mB)));
+            return {mL,mA,mB,vL,vA,vB}; };
+          const oCv=document.createElement("canvas"); oCv.width=oImg.naturalWidth; oCv.height=oImg.naturalHeight;
+          const oCx=oCv.getContext("2d",{willReadFrequently:true}); oCx.drawImage(oImg,0,0);
+          const oData=oCx.getImageData(0,0,oCv.width,oCv.height);
+          const rCv=_drawCanvas(rImg,256); const rCx=rCv.getContext("2d",{willReadFrequently:true}); const rData=rCx.getImageData(0,0,rCv.width,rCv.height);
+          const oS=_stats(oData,2), rS=_stats(rData,1);
+          const d=oData.data; const STR=(S.toneStrength!==undefined?+S.toneStrength:1);
+          for(let i=0;i<d.length;i+=4){
+            const lr=s2l[d[i]],lg=s2l[d[i+1]],lb=s2l[d[i+2]];
+            const x=lr*0.4124564+lg*0.3575761+lb*0.1804375, y=lr*0.2126729+lg*0.7151522+lb*0.0721750, z=lr*0.0193339+lg*0.1191920+lb*0.9503041;
+            const fx=f1(x/Xn),fy=f1(y/Yn),fz=f1(z/Zn); let L=116*fy-16,A=500*(fx-fy),B=200*(fy-fz);
+            let Lp=(L-oS.mL)/oS.vL*rS.vL+rS.mL; let Ap=(A-oS.mA)/oS.vA*rS.vA+rS.mA; let Bp=(B-oS.mB)/oS.vB*rS.vB+rS.mB;
+            L=L+(Lp-L)*STR; A=A+(Ap-A)*STR; B=B+(Bp-B)*STR;
+            if(L<0)L=0; else if(L>100)L=100; if(A<-110)A=-110; else if(A>110)A=110; if(B<-110)B=-110; else if(B>110)B=110;
+            const fy2=(L+16)/116, fx2=fy2+A/500, fz2=fy2-B/200;
+            const rx=Xn*f2(fx2), ry=Yn*f2(fy2), rz=Zn*f2(fz2);
+            let R=rx*3.2404542+ry*-1.5371385+rz*-0.4985314, G=rx*-0.9692660+ry*1.8760108+rz*0.0415560, Bb=rx*0.0556434+ry*-0.2040259+rz*1.0572252;
+            if(R<0)R=0; else if(R>1)R=1; if(G<0)G=0; else if(G>1)G=1; if(Bb<0)Bb=0; else if(Bb>1)Bb=1;
+            d[i]=l2s(R); d[i+1]=l2s(G); d[i+2]=l2s(Bb);
+          }
+          oCx.putImageData(oData,0,0);
+          const blob=await new Promise((res,rej)=>oCv.toBlob(bb=>bb?res(bb):rej(new Error("toBlob null")),"image/png"));
+          const fd=new FormData(); const fname="fk_tone_"+Date.now()+".png";
+          fd.append("image",blob,fname); fd.append("overwrite","true");
+          const ur=await api.fetchApi("/upload/image",{method:"POST",body:fd}); const ud=await ur.json();
+          const afterUrl=api.apiURL("/view?filename="+encodeURIComponent(ud.name||fname)+"&type=input&subfolder="+encodeURIComponent(ud.subfolder||""));
+          const shown=_applyComparer(afterUrl,"tone",_toneOrigSlot.name);
+          if(!shown){ finalImg.src=afterUrl; finalImg.style.display="block"; }
+          _fkToast(_bi("色彩迁移完成（画风不变）","Color transfer done (style preserved)"));
+        }catch(e){ _fkToast(_bi("色彩迁移失败: ","Color transfer failed: ")+(e&&e.message||e),true); }
+        _toneAnalyzeBusy=false; _toneAnalyzeBtn.style.opacity="1"; _toneAnalyzeBtn.style.pointerEvents="";
+      };
+      _toneModeSync();
       // Shared submit plumbing: wire the _active* handlers, flip the button to
       // "调色中…", snapshot the gallery, then POST the given prompt graph.
       const _toneSubmit=async(p,saveId,origName,refName)=>{
@@ -10205,6 +10277,7 @@ width:"34px",background:C.bg2,border:`1px solid ${C.border}`,borderRadius:"4px",
       upscalePanel.append(_upSlotRow,_upUseOrigNote,_upResizeRow);
       if(S.upscaleImage) _upSlot._restorePreview(S.upscaleImage);
       if(S.toneOriginal) _toneOrigSlot._restorePreview(S.toneOriginal);
+      if(S.toneRef) _toneRefSlot._restorePreview(S.toneRef);
       _upApplyPreState();
       _upRefreshPreview();
 
@@ -10217,13 +10290,13 @@ width:"34px",background:C.bg2,border:`1px solid ${C.border}`,borderRadius:"4px",
         display:"none",alignItems:"center",gap:"6px",
         border:"1px solid "+C.border,borderRadius:"6px",padding:"5px 10px",background:C.bg1,
       });
-      const _skDenMainLbl=mk("span",{fontSize:"9px",fontWeight:"600",color:C.muted,whiteSpace:"nowrap"});
+      const _skDenMainLbl=mk("span",{fontSize:"9px",fontWeight:"600",color:C.muted,whiteSpace:"nowrap",height:"18px",lineHeight:"18px",alignSelf:"center"});
       tx(_skDenMainLbl,"Strength");
       if(S.sketchDenoise===undefined) S.sketchDenoise=1.0;
       S.sketchDenoise=Math.max(0,Math.min(1,+S.sketchDenoise));
-      const _skDenMainSlider=mk("input",{flex:"1 1 0",minWidth:"0",accentColor:LIME},
+      const _skDenMainSlider=mk("input",{flex:"1 1 0",minWidth:"0",accentColor:LIME,height:"18px",margin:"0",alignSelf:"center"},
         {type:"range",min:"0",max:"100",step:"1",value:String(Math.round(S.sketchDenoise*100))});
-      const _skDenMainVal=mk("input",{fontSize:"9px",color:"var(--fk-lime-text)",fontWeight:"700",width:"42px",textAlign:"center",background:C.bg2,border:"1px solid "+C.border,borderRadius:"4px",padding:"1px 2px",outline:"none",flexShrink:"0"},{type:"text",inputMode:"decimal"});
+      const _skDenMainVal=mk("input",{fontSize:"9px",color:"var(--fk-lime-text)",fontWeight:"700",width:"42px",textAlign:"center",background:C.bg2,border:"1px solid "+C.border,borderRadius:"4px",padding:"0 4px",outline:"none",flexShrink:"0",alignSelf:"center",height:"18px",boxSizing:"border-box",lineHeight:"16px"},{type:"text",inputMode:"decimal"});
       const _skDenCurGet=()=>(_paintMode==="inpaint")?(S.inpaintDenoise!==undefined?+S.inpaintDenoise:1):(+S.sketchDenoise);
       const _skDenSet=(pct)=>{ pct=Math.max(0,Math.min(100,pct)); const _dv=pct/100; if(_paintMode==="inpaint")S.inpaintDenoise=_dv; else S.sketchDenoise=_dv; if(_skDenMainSlider)_skDenMainSlider.value=String(Math.round(_dv*100)); _skDenMainVal.value=String(Math.round(_dv*100))+"%"; persist(); };
       const _skDenMainFmt=()=>{ _skDenMainVal.value=String(Math.round(_skDenCurGet()*100))+"%"; };
@@ -12790,9 +12863,9 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
               let cur; try{ cur=JSON.parse(S.shot[f.key]||""); }catch(e){ cur=null; }
               if(!cur||typeof cur!=="object") cur=isLight?{on:false,az:45,el:20,c:"#ff9a3c"}:{on:false,az:45,el:15};
               if(typeof cur.az!=="number")cur.az=0; if(typeof cur.el!=="number")cur.el=0; if(cur.on===undefined)cur.on=false; if(isLight&&!cur.c)cur.c="#ff9a3c";
-              const orbitHost=mk("div",{width:"100%"});
+              const orbitHost=mk("div",{width:"100%",flex:"1 1 auto",minHeight:"0",display:"flex",flexDirection:"column"});
               function commit(){ S.shot[f.key]=cur.on?JSON.stringify(cur):""; persist(); _updSummary(); }
-              const col=mk("div",{flex:"1",minWidth:"0",width:"100%",display:"flex",flexDirection:"column",gap:"7px"});
+              const col=mk("div",{flex:"0 0 auto",minWidth:"0",width:"100%",display:"flex",flexDirection:"column",gap:"7px"});
               const head=mk("div",{display:"flex",alignItems:"center",justifyContent:"space-between"});
               const lb=mk("span",{fontSize:"12px",fontWeight:"700",color:C.text});tx(lb,_en?f.label_en:f.label_zh);
               const onsw=mk("div",{display:"flex",alignItems:"center",gap:"5px",cursor:"pointer",fontSize:"11px",color:C.muted});
@@ -12956,20 +13029,25 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
       _fkBeautyBtn.onmouseenter=()=>{_fkBeautyBtn.style.color=C.text;_fkBeautyBtn.style.borderColor="#555";};
       _fkBeautyBtn.onmouseleave=()=>{_fkBeautyBtn.style.color=C.muted;_fkBeautyBtn.style.borderColor=C.border;};
       let _beautyBusy=false;
+      let _beautyCtrl=null;
+      const _beautySvg=_fkBeautyBtn.innerHTML;
+      const _beautyStopSvg='<svg viewBox="0 0 24 24" width="12" height="12" fill="currentColor" stroke="none"><rect x="7" y="7" width="10" height="10" rx="2"/></svg>';
       _fkBeautyBtn.onclick=async function(ev){ try{ if(ev&&ev.stopPropagation) ev.stopPropagation(); }catch(_s){}
+        if(_beautyBusy){ if(_beautyCtrl){ try{_beautyCtrl.abort();}catch(_e){} } _fkToast(_bi("正在停止…","Stopping...")); return; }
         const base=((promptTA&&promptTA.value)||"").trim();
         if(!base){ _fkToast(_bi("请先写一句提示词（哪怕很短），再让 AI 美化","Write a prompt first (even short), then AI beautifies it"),true); return; }
         if(_beautyBusy) return;
         try{ const ok=await _chatEnsureModel(); if(!ok){ _fkToast(_bi("模型未就绪，无法生成","Model not ready"),true); return; } }catch(e){ _fkToast(_bi("模型检测失败","Model check failed"),true); return; }
-        _beautyBusy=true; _fkBeautyBtn.style.opacity=".55"; _fkBeautyBtn.style.pointerEvents="none";
+        _beautyBusy=true; _fkBeautyBtn.style.opacity=".9"; _fkBeautyBtn.style.color="#e05555"; _fkBeautyBtn.innerHTML=_beautyStopSvg;
+        _beautyCtrl=(typeof AbortController!=="undefined")?new AbortController():null;
         const instr=(_fkLang==="en")?("Rewrite the image prompt below into a more cinematic, aesthetically refined full prompt. Keep the original subject, scene and intent fully; do NOT add unrelated objects. Naturally enrich it with lighting and mood, camera/shot/composition, color and tone, texture and detail, and overall style. Match the language of the original. Wrap ONLY the prompt body in **bold**, no other bold, no commentary.\n\nOriginal prompt:\n"+base):("请把下面这段图像提示词改写成一段更具电影感与美学质量的完整提示词正文。完整保留原主体、场景与核心意图，不要新增无关物体；在此基础上自然补充：光影氛围、镜头景别构图、色彩色调、质感细节、整体风格情绪。语言与原提示词保持一致。整段正文用 ** 加粗包裹，除正文外不要任何解释或其他加粗。\n\n原提示词：\n"+base);
         try{
-          const res=await _chatCall([{role:"user",content:instr}],null,undefined,{temperature:0.6,num_predict:8192,think:false});
+          const res=await _chatCall([{role:"user",content:instr}],null,(_beautyCtrl?_beautyCtrl.signal:undefined),{temperature:0.6,num_predict:8192,think:false});
           const txt=(_chatExtractPrompt(res.content)||_fkStripMd(res.content)||"").trim();
           if(txt){ _chatApplyToPrompt(txt); _fkToast(_bi("已美化提示词","Prompt beautified")); }
           else { _fkToast(_bi("AI 未返回有效提示词","AI returned no valid prompt"),true); }
-        }catch(e){ _fkToast(_bi("美化失败: ","Beautify failed: ")+(e&&e.message||e),true); }
-        _beautyBusy=false; _fkBeautyBtn.style.opacity="1"; _fkBeautyBtn.style.pointerEvents="";
+        }catch(e){ if(e&&e.name==="AbortError"){ _fkToast(_bi("已停止美化","Stopped")); } else { _fkToast(_bi("美化失败: ","Beautify failed: ")+(e&&e.message||e),true); } }
+        _beautyBusy=false; _fkBeautyBtn.style.opacity="1"; _fkBeautyBtn.style.color=""; _fkBeautyBtn.innerHTML=_beautySvg; _beautyCtrl=null;
       };
       _promptCorner.append(_copyPromptBtn,_mkTrBtn(()=>promptTA,"/flux_klein/translate",true),_promptExpandBtn,_fkAuditBtn,_fkShotBtn,_fkBeautyBtn);
       _fkCornerEl=_promptCorner;
@@ -13613,7 +13691,7 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
       };
       const _slotErr=(slot,lbl)=>{ slot.el.style.borderColor="#e05555"; tx(lbl,"Required!"); lbl.style.color="#e05555"; };
       genBtn.onclick=async()=>{
-        if(activePill==="tone"){ _toneAiRun(); return; }
+        if(activePill==="tone"){ if(S.toneColorMode==="color"){ _toneAnalyzeBtn.click(); } else { _toneAiRun(); } return; }
         // 全局统一：提示词为空时点生成先提示（放大模式无提示词概念，跳过）
         if(activePill!=="upscale"&&activePill!=="faceswap"&&activePill!=="cutout"&&!(activePill==="inpaint"&&(S.paintSubMode==="depth"||S.paintSubMode==="line"))){
           const _pv=(_promptTARef?String(_promptTARef.value||""):(S.prompt||"")).trim();
