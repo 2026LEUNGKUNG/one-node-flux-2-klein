@@ -1289,13 +1289,116 @@ async def _tr_ollama(chunk, to):
     return out
 
 
+# ---- Hy-MT3-1.8B local GGUF translator (llama.cpp): primary offline engine ----
+import threading as _threading
+
+_HYMT3_PATH = os.environ.get(
+    "FLUX_KLEIN_MT_MODEL",
+    os.path.join(folder_paths.models_dir, "LLM", "Hy-MT3-1.8B-Q4_K_M.gguf"))
+_HYMT3_LOCK = _threading.Lock()
+_HYMT3_LLM = None
+_HYMT3_LAST_USED = 0.0
+_HYMT3_KEEP_ALIVE = float(os.environ.get("FLUX_KLEIN_MT_KEEP_ALIVE", "300"))
+_HYMT3_REAPER = None
+
+
+def _hymt3_unload():
+    global _HYMT3_LLM
+    with _HYMT3_LOCK:
+        llm = _HYMT3_LLM
+        _HYMT3_LLM = None
+    if llm is not None:
+        try:
+            del llm
+        except Exception:
+            pass
+        try:
+            import gc
+            gc.collect()
+            import torch
+            if torch.cuda.is_available():
+                torch.cuda.empty_cache()
+        except Exception:
+            pass
+        print("[FluxKlein] Hy-MT3 unloaded (VRAM released)")
+    return True
+
+
+def _hymt3_reaper():
+    # Polls only while the model is resident. On release (idle timeout or a
+    # manual VRAM purge) it exits and clears its own handle, so it is not a
+    # perpetual background poller.
+    global _HYMT3_REAPER
+    me = _threading.current_thread()
+    while True:
+        _threading.Event().wait(30)
+        with _HYMT3_LOCK:
+            if _HYMT3_LLM is None:
+                idle = True
+            else:
+                idle = (_time.time() - _HYMT3_LAST_USED) > _HYMT3_KEEP_ALIVE
+        if idle:
+            _hymt3_unload()
+            with _HYMT3_LOCK:
+                if _HYMT3_REAPER is me:
+                    _HYMT3_REAPER = None
+            return
+
+def _hymt3_prompt(chunk, to):
+    # Hy-MT3 default translation prompt (full language name, no system prompt).
+    if to == "en":
+        return ("Translate the following text into English. Note that you should "
+                "only output the translated result without any additional explanation:\n\n" + chunk)
+    return ("将以下文本翻译为 简体中文，注意只需要输出翻译后的结果，不要额外解释：\n\n" + chunk)
+
+
+def _hymt3_get_llm():
+    global _HYMT3_LLM, _HYMT3_LAST_USED, _HYMT3_REAPER
+    with _HYMT3_LOCK:
+        if _HYMT3_LLM is None:
+            from llama_cpp import Llama
+            _HYMT3_LLM = Llama(model_path=_HYMT3_PATH, n_ctx=8192,
+                               n_gpu_layers=-1, verbose=False)
+        _HYMT3_LAST_USED = _time.time()
+        if _HYMT3_REAPER is None:
+            _HYMT3_REAPER = _threading.Thread(target=_hymt3_reaper, daemon=True)
+            _HYMT3_REAPER.start()
+    return _HYMT3_LLM
+
+
+def _hymt3_translate_sync(chunk, to):
+    llm = _hymt3_get_llm()
+    prompt = _hymt3_prompt(chunk, to)
+    params = {"temperature": 0.7, "top_p": 0.6, "top_k": 20,
+              "repeat_penalty": 1.05, "max_tokens": 4096}
+    try:
+        out = llm.create_chat_completion(
+            messages=[{"role": "user", "content": prompt}], **params)
+        text = out["choices"][0]["message"]["content"]
+    except Exception:
+        res = llm(prompt, **params)
+        text = res["choices"][0]["text"]
+    return (text or "").strip()
+
+
+async def _tr_hymt3(chunk, to):
+    global _HYMT3_LAST_USED
+    if not os.path.isfile(_HYMT3_PATH):
+        raise RuntimeError("hymt3 model not found")
+    loop = _asyncio.get_running_loop()
+    out = await loop.run_in_executor(None, _hymt3_translate_sync, chunk, to)
+    if not out:
+        raise RuntimeError("hymt3 empty")
+    _HYMT3_LAST_USED = _time.time()
+    return out
+
 async def _translate_text(text, to):
     chunks = _tr_chunks(text)
     outs = []
     for ch in chunks:
         piece = None
         # 在线引擎优先(快)，本地 thinking 模型兜底(离线可用)
-        for provider in (_tr_mymemory, _tr_google, _tr_ollama):
+        for provider in (_tr_hymt3, _tr_mymemory, _tr_google, _tr_ollama):
             try:
                 piece = await provider(ch, to)
                 break
@@ -1331,6 +1434,93 @@ async def _translate_route(request):
 
 PromptServer.instance.routes.post("/flux_klein/translate")(_translate_route)
 
+# ---- Ollama reverse-prompt route (replaces the llama.cpp GGUF VLM in depth mode) ----
+import re as _fk_re
+import base64 as _fk_b64
+
+_DEPTH_INSTR = {
+    "Normal - Describe": "请用中文客观描述这张图片的主体、场景、构图、光影与氛围，作为AI出图提示词，控制在200字以内，不要总结。",
+    "Prompt Style - Tags": "请用中文以逗号分隔的关键词形式描述这张图片的主体、服装、动作、场景、构图、光影、氛围，作为AI出图提示词，控制在200字以内，不要总结。",
+    "Prompt Style - Simple": "请用中文简洁描述这张图片的主要内容与氛围，作为AI出图提示词，控制在80字以内，不要总结。",
+    "Prompt Style - Detailed": "请用中文详细描述这张图片的主体、服装、动作、前景、背景、构图、光影与氛围，作为AI出图提示词，控制在300字以内，不要总结。",
+    "Prompt Style - Extreme Detailed": "你是一位专业的AI图像生成提示词工程师。请详细描述这张图像主体、服装、动作、前景、中景、背景、构图、视觉引导、光影氛围等细节并创作出具有深度、氛围和艺术感的中文图像提示词。要求：中文提示词，不出现对水印的描述，不出现无关的文字符号，不需要总结，限制在800字以内。",
+    "Prompt Style - Cinematic": "请用中文以电影感的语言描述这张图片的镜头、构图、光影、色调与氛围，作为AI出图提示词，控制在300字以内，不要总结。",
+    "Creative - Detailed Analysis": "请用中文详细分析这张图片的主体、场景、构图、色彩、光影与情绪，并据此创作一段富有细节的AI出图提示词，控制在400字以内，不要总结。",
+    "Creative - Short Story": "请用中文根据这张图片创作一段简短的画面描述（像一个小故事的开场），作为AI出图提示词，控制在200字以内，不要总结。",
+    "Creative - Refine & Expand Prompt": "请用中文观察这张图片，创作一段精炼且富有画面感的AI出图提示词，适当扩展细节，控制在300字以内，不要总结。",
+}
+_DEPTH_DEFAULT_INSTR = "请用中文详细描述这张图片的主体、服装、动作、构图、光影与氛围，作为AI出图提示词，控制在200字以内，不要总结。"
+
+
+def _fk_extract_caption(msg):
+    # qwen3-vl:8b-thinking puts the final answer in content once it finishes
+    # thinking; if content is empty (truncated), fall back to the thinking
+    # text with any  tags stripped.
+    content = (msg.get("content") or "").strip()
+    if content:
+        return content
+    tk = msg.get("thinking") or ""
+    tk = _fk_re.sub(r"</?think>", "", tk).strip()
+    return tk
+
+
+async def _reverse_prompt_route(request):
+    import aiohttp
+    try:
+        body = await request.json()
+    except Exception:
+        return web.json_response({"error": "invalid JSON body"}, status=400)
+    body = body or {}
+    filename = (body.get("image") or "").strip()
+    if not filename:
+        return web.json_response({"error": "no image"}, status=400)
+    src = _resolve_image_file(filename, "", "input") or _resolve_image_file(filename, "", "output")
+    if not src:
+        return web.json_response({"error": "image not found: %s" % filename}, status=404)
+    try:
+        raw = _fk_io.open(src, "rb").read()
+    except Exception as e:
+        return web.json_response({"error": "read failed: %s" % e}, status=500)
+    b64 = _fk_b64.b64encode(raw).decode("ascii")
+    preset = (body.get("preset") or "").strip()
+    instr = _DEPTH_INSTR.get(preset) or _DEPTH_DEFAULT_INSTR
+    model = (body.get("model") or _CHAT_DEFAULT_MODEL).strip()
+    think = bool(body.get("think", False))
+    try:
+        mt = int(body.get("max_tokens") or 256)
+    except Exception:
+        mt = 256
+    try:
+        temp = float(body.get("temperature"))
+    except Exception:
+        temp = 0.8
+    num_predict = max(3000, mt * 4)
+    payload = {
+        "model": model,
+        "messages": [{"role": "user", "content": instr, "images": [b64]}],
+        "stream": False,
+        "think": think,
+        "options": {"temperature": temp, "num_predict": num_predict, "num_ctx": 8192},
+        "keep_alive": os.environ.get("FLUX_KLEIN_KEEP_ALIVE", "5m"),
+    }
+    try:
+        async with aiohttp.ClientSession(trust_env=False) as sess:
+            async with sess.post(_OLLAMA_BASE + "/api/chat", json=payload,
+                                 timeout=aiohttp.ClientTimeout(total=300)) as resp:
+                if resp.status != 200:
+                    txt = await resp.text()
+                    return web.json_response({"error": "ollama %s: %s" % (resp.status, txt[:300])}, status=502)
+                data = await resp.json()
+        msg = data.get("message") or {}
+        caption = _fk_extract_caption(msg)
+        return web.json_response({"caption": caption, "model": model})
+    except aiohttp.ClientError as e:
+        return web.json_response({"error": "ollama unreachable: %s" % e, "offline": True}, status=503)
+    except Exception as e:
+        return web.json_response({"error": str(e)}, status=500)
+
+
+PromptServer.instance.routes.post("/flux_klein/reverse_prompt")(_reverse_prompt_route)
 
 
 
@@ -1797,6 +1987,9 @@ async def _free_vram_route(request):
     """Unload every model Ollama keeps resident so ComfyUI gets the VRAM back."""
     import aiohttp
     freed, ps_ok = await _ollama_unload_all()
+    if _HYMT3_LLM is not None:
+        _hymt3_unload()
+        freed.append("Hy-MT3")
     return web.json_response({"ok": True, "freed": freed,
                               "ollama_ps_ok": ps_ok, "error": ""})
 
@@ -1837,6 +2030,9 @@ async def _purge_vram_route(request):
     freed_ollama, ollama_ps_ok = await _ollama_unload_all()
     if freed_ollama:
         steps.append("ollama.unload(%s)" % ", ".join(freed_ollama))
+    if _HYMT3_LLM is not None:
+        _hymt3_unload()
+        steps.append("hymt3.unload")
     await _asyncio.sleep(0.6)
     after = _vram_stat()
     freed_mb = None

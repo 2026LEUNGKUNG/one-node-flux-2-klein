@@ -2,7 +2,7 @@ import { app } from "../../scripts/app.js";
 import { api } from "../../scripts/api.js";
 // Build banner — check F12 console to confirm which version the browser loaded.
 const FK_NAME = "FluxKlein";
-const FK_VERSION = "1.20.3";
+const FK_VERSION = "1.20.4";
 const FK_BUILD = FK_NAME + " v" + FK_VERSION;
 try{console.log("[FK build] "+FK_BUILD);}catch(e){}
 console.log('[FK] '+FK_BUILD);
@@ -14178,7 +14178,11 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
                 const _needUp=(S.lineAutoUp!==false)&&(Math.max(_ow,_oh)>_capL)&&S.upscaleModel&&S.upscaleVae; // 批次BR: 去掉editUseOrigSize门槛，未激活时同样封顶+自动放大
                 let _sw=_ow,_sh=_oh;
                 if(_needUp){ const _ssc=_capL/Math.max(_ow,_oh); _sw=Math.round(_ow*_ssc/16)*16; _sh=Math.round(_oh*_ssc/16)*16; }
-                prompt[PFX+":edit"].inputs.width=Math.max(64,Math.min(4096,_sw)); prompt[PFX+":edit"].inputs.height=Math.max(64,Math.min(4096,_sh));
+                // PainterFluxImageEdit requires width/height >= 512 (step 8); for small
+                // source images scale BOTH sides up proportionally to clear the floor.
+                let _ew=_sw, _eh=_sh;
+                { const _mn=Math.min(_ew,_eh); if(_mn<512){ const _f=512/_mn; _ew=Math.round(_ew*_f/8)*8; _eh=Math.round(_eh*_f/8)*8; } }
+                prompt[PFX+":edit"].inputs.width=Math.max(512,Math.min(4096,_ew)); prompt[PFX+":edit"].inputs.height=Math.max(512,Math.min(4096,_eh));
                 if(_needUp){
                   // Inline SeedVR2: sample small (fast), then upscale the decoded result back to the original size.
                   const _t=Math.max(128,Math.min(1024,parseInt(S.upscaleTile)||512));
@@ -14197,6 +14201,22 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
             }
             if(_editSub==="line"&&prompt[PFX+":depth"]) set(PFX+":depth","preprocessor",S.linePre||"LineArtPreprocessor");
             set(PFX+":ks","denoise",(S.depthDenoise!==undefined?+S.depthDenoise:1));
+            if(S.depthReverse!==false && prompt[PFX+":vlm"]){
+              // Reverse-prompt now runs through Ollama (no llama.cpp GGUF nodes).
+              let _revCap="";
+              try{
+                const _rr=await api.fetchApi("/flux_klein/reverse_prompt",{method:"POST",headers:{"Content-Type":"application/json"},
+                  body:JSON.stringify({image:img,preset:(S.depthPreset||"Prompt Style - Tags"),temperature:(S.depthTemp!==undefined?+S.depthTemp:0.8),max_tokens:(+S.depthMaxTokens||256),think:(S.depthThinking!==false)})});
+                const _rd=await _rr.json();
+                if(_rd.error) throw new Error(_rd.error);
+                _revCap=(_rd.caption||"").trim();
+              }catch(_re){ showError("反推提示词失败（Ollama）："+fmtErr(_re)); resetBtn(); return; }
+              if(S.generating===false){ resetBtn(); return; }
+              if(_activeVlmTextEl && _revCap){ _activeVlmTextEl.value=_revCap; }
+              ["FKD:llm","FKD:params","FKD:vlm","FKD:concat","FKD:extra","FKD:vlmtext"].forEach(_nid=>{ delete prompt[_nid]; });
+              if(prompt[PFX+":edit"]){ const _tl=_effectivePrompt.trim(); prompt[PFX+":edit"].inputs.prompt=_revCap?(_revCap+(_tl?(", "+_tl):"")):_effectivePrompt; }
+              if(S.depthOnlyRev===true){ resetBtn(); return; }
+            }
             if(S.depthReverse===false){
               // No VLM: feed the user prompt straight into the edit node, bypass the concat.
               if(prompt[PFX+":edit"]) prompt[PFX+":edit"].inputs.prompt=_effectivePrompt;
