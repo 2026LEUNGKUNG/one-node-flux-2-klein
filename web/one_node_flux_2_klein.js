@@ -2,7 +2,7 @@ import { app } from "../../scripts/app.js";
 import { api } from "../../scripts/api.js";
 // Build banner — check F12 console to confirm which version the browser loaded.
 const FK_NAME = "FluxKlein";
-const FK_VERSION = "1.20.5";
+const FK_VERSION = "1.20.6";
 const FK_BUILD = FK_NAME + " v" + FK_VERSION;
 try{console.log("[FK build] "+FK_BUILD);}catch(e){}
 console.log('[FK] '+FK_BUILD);
@@ -14207,7 +14207,7 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
               let _revCap="";
               try{
                 const _rr=await api.fetchApi("/flux_klein/reverse_prompt",{method:"POST",headers:{"Content-Type":"application/json"},
-                  body:JSON.stringify({image:img,preset:(S.depthPreset||"Prompt Style - Tags"),temperature:(S.depthTemp!==undefined?+S.depthTemp:0.8),max_tokens:(+S.depthMaxTokens||256),think:(S.depthThinking===true)})});
+                  body:JSON.stringify({image:img,preset:(S.depthPreset||"Prompt Style - Tags"),temperature:(S.depthTemp!==undefined?+S.depthTemp:0.8),max_tokens:(+S.depthMaxTokens||256),think:(S.depthThinking===true),model:((typeof _chatModel!=="undefined"&&_chatModel!=="__cloud__"&&_chatModel)?_chatModel:"")})});
                 const _rd=await _rr.json();
                 if(_rd.error) throw new Error(_rd.error);
                 _revCap=(_rd.caption||"").trim();

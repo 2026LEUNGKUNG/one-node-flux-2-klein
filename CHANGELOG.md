@@ -3,6 +3,15 @@
 本项目遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，
 版本号遵循 [语义化版本](https://semver.org/lang/zh-CN/)。
 
+## [1.20.6] - 2026-12-08
+
+深度反推改为直接跟随 AI 助手的模型选择，取消深度面板独立的模型下拉与一键拉取。
+
+### 变更 Changed
+- 深度反推调用 reverse_prompt 时带上 AI 助手当前选中的模型（_chatModel），AI 助手选什么模型，深度反推就用什么模型。
+- AI 助手未就绪、处于云端模式或模型为空时，回退到默认模型 qwen3-vl:8b-thinking。
+- 移除深度面板的 Model 下拉与一键拉取按钮，模型统一由 AI 助手面板管理。
+
 ## [1.20.5] - 2026-12-08
 
 修复深度反推超时与 workflow 加载报错文案误导。
