@@ -1494,7 +1494,7 @@ async def _reverse_prompt_route(request):
         temp = float(body.get("temperature"))
     except Exception:
         temp = 0.8
-    num_predict = max(3000, mt * 4)
+    num_predict = max(1200, mt * 3)
     payload = {
         "model": model,
         "messages": [{"role": "user", "content": instr, "images": [b64]}],
@@ -1506,7 +1506,7 @@ async def _reverse_prompt_route(request):
     try:
         async with aiohttp.ClientSession(trust_env=False) as sess:
             async with sess.post(_OLLAMA_BASE + "/api/chat", json=payload,
-                                 timeout=aiohttp.ClientTimeout(total=300)) as resp:
+                                 timeout=aiohttp.ClientTimeout(total=180)) as resp:
                 if resp.status != 200:
                     txt = await resp.text()
                     return web.json_response({"error": "ollama %s: %s" % (resp.status, txt[:300])}, status=502)
@@ -1517,7 +1517,7 @@ async def _reverse_prompt_route(request):
     except aiohttp.ClientError as e:
         return web.json_response({"error": "ollama unreachable: %s" % e, "offline": True}, status=503)
     except Exception as e:
-        return web.json_response({"error": str(e)}, status=500)
+        return web.json_response({"error": "%s: %s" % (type(e).__name__, e)}, status=500)
 
 
 PromptServer.instance.routes.post("/flux_klein/reverse_prompt")(_reverse_prompt_route)

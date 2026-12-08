@@ -2,7 +2,7 @@ import { app } from "../../scripts/app.js";
 import { api } from "../../scripts/api.js";
 // Build banner — check F12 console to confirm which version the browser loaded.
 const FK_NAME = "FluxKlein";
-const FK_VERSION = "1.20.4";
+const FK_VERSION = "1.20.5";
 const FK_BUILD = FK_NAME + " v" + FK_VERSION;
 try{console.log("[FK build] "+FK_BUILD);}catch(e){}
 console.log('[FK] '+FK_BUILD);
@@ -13917,10 +13917,11 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
         let wfData;
         try{
           const r=await api.fetchApi(wfUrl);
-          if(!r.ok) throw new Error("HTTP "+r.status);
+          if(!r.ok) throw new Error("HTTP "+r.status+" "+wfUrl);
           wfData=await r.json();
         }catch(e){
-          showError("Could not load workflow (HTTP 404 = restart ComfyUI): "+fmtErr(e));resetBtn();return;
+          const _em=fmtErr(e); const _net=(typeof _em==="string"&&_em.indexOf("Failed to fetch")>=0);
+          showError(_net?"Workflow load failed: network error - check ComfyUI server and restart it":"Could not load workflow ("+_em+"): check the server log and restart ComfyUI");resetBtn();return;
         }
         const prompt=JSON.parse(JSON.stringify(wfData));
         const set=(id,key,val)=>{ if(prompt[id]) prompt[id].inputs[key]=val; };
@@ -14206,7 +14207,7 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
               let _revCap="";
               try{
                 const _rr=await api.fetchApi("/flux_klein/reverse_prompt",{method:"POST",headers:{"Content-Type":"application/json"},
-                  body:JSON.stringify({image:img,preset:(S.depthPreset||"Prompt Style - Tags"),temperature:(S.depthTemp!==undefined?+S.depthTemp:0.8),max_tokens:(+S.depthMaxTokens||256),think:(S.depthThinking!==false)})});
+                  body:JSON.stringify({image:img,preset:(S.depthPreset||"Prompt Style - Tags"),temperature:(S.depthTemp!==undefined?+S.depthTemp:0.8),max_tokens:(+S.depthMaxTokens||256),think:(S.depthThinking===true)})});
                 const _rd=await _rr.json();
                 if(_rd.error) throw new Error(_rd.error);
                 _revCap=(_rd.caption||"").trim();
