@@ -3,6 +3,17 @@
 本项目遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，
 版本号遵循 [语义化版本](https://semver.org/lang/zh-CN/)。
 
+## [1.20.8] - 2026-12-09
+
+便携包加固：ComfyUI 启动自检，修复解包不完整导致的 comfy_api.input 缺失。
+
+### 新增 Added
+- 根目录新增 _fk_fixcheck.ps1 自检脚本与 comfy_api_input_backup 备份，Start_All.bat 启动前自动检查并补回缺失的 comfy_api\input 模块。
+- 更新包脚本 make_update.ps1 自动打包自检脚本与备份目录。
+
+### 修复 Fixed
+- 修复 U 盘整包解包不完整时 ComfyUI 启动报 ModuleNotFoundError: No module named 'comfy_api.input' 的问题。
+
 ## [1.20.7] - 2026-12-09
 
 修复重绘/扩图模式下批量下拉框误导：设 ×N 只出 1 张且无任何提示。
