@@ -2,7 +2,7 @@ import { app } from "../../scripts/app.js";
 import { api } from "../../scripts/api.js";
 // Build banner — check F12 console to confirm which version the browser loaded.
 const FK_NAME = "FluxKlein";
-const FK_VERSION = "1.20.6";
+const FK_VERSION = "1.20.7";
 const FK_BUILD = FK_NAME + " v" + FK_VERSION;
 try{console.log("[FK build] "+FK_BUILD);}catch(e){}
 console.log('[FK] '+FK_BUILD);
@@ -4299,6 +4299,7 @@ const _paintSubSeg=_mkSubModeSeg("Mode",[{v:"sketch",t:"Sketch"},{v:"outpaint",t
           const sub=S.paintSubMode||"paint";
           if(sub==="depth"||sub==="line") return false;
           if(sub==="wash") return true;
+          // sketch can batch; inpaint/outpaint run one image at a time (single-stitcher limit)
           return _paintMode==="sketch";
         }
         return true;
@@ -4420,8 +4421,13 @@ const _paintSubSeg=_mkSubModeSeg("Mode",[{v:"sketch",t:"Sketch"},{v:"outpaint",t
       });
       tx(_paintBatchNote,"Batch is available only in Sketch. Inpaint & Outpaint run one image at a time.");
       const _refreshPaintBatchNote=()=>{
-        // Show whenever in PAINT mode with ×N > 1 — regardless of sketch/inpaint/outpaint sub-mode.
-        _paintBatchNote.style.display=(activePill==="inpaint"&&(S.paintSubMode||"paint")!=="depth"&&(S.paintSubMode||"paint")!=="line"&&(S.paintSubMode||"paint")!=="wash"&&(+S.batchCount||1)>1)?"block":"none";
+        // PAINT mode: show note when ×N > 1, but for inpaint/outpaint (which silently cap to 1)
+        // always show it so the user knows why only one image comes out.
+        const sub=(S.paintSubMode||"paint");
+        const isPaintMode=activePill==="inpaint"&&sub!=="depth"&&sub!=="line"&&sub!=="wash";
+        const bn=+S.batchCount||1;
+        const batchable=_canBatch();
+        _paintBatchNote.style.display=isPaintMode&&bn>1&&!batchable?"block":"none";
       };
       inpaintPanel.append(_paintSubSeg,_paintTopRow,_paintBatchNote,_editResizeRow,_washRow,_depthPanel);
       // ── SKETCH OVERLAY (inside root, full node area) ──────────────────────
@@ -9163,7 +9169,15 @@ width:"34px",background:C.bg2,border:`1px solid ${C.border}`,borderRadius:"4px",
       const _batchSel=DDK(_batchNative,{flexShrink:"0"},{lime:true});
       _setT(_batchSel,"Number of images per generation");
       _batchSel.onchange=()=>{
-        S.batchCount=Math.max(1,Math.min(4,+_batchSel.value||1));
+        const n=Math.max(1,Math.min(4,+_batchSel.value||1));
+        // Inpaint/outpaint silently cap to 1 image; nudge the user back when they pick >1 there.
+        if(n>1&&!_canBatch()){
+          S.batchCount=1; _batchNative.value="1"; persist();
+          try{ _paintBatchNote.textContent="重绘/扩图一次只能出 1 张图；Sketch、Wash 模式才支持批量。"; _paintBatchNote.style.display="block"; }catch(e){}
+          setTimeout(()=>{ if(typeof _refreshPaintBatchNote==="function") _refreshPaintBatchNote(); },3500);
+          return;
+        }
+        S.batchCount=n;
         persist();
         if(typeof _refreshPaintBatchNote==="function") _refreshPaintBatchNote();
       };
@@ -15168,6 +15182,9 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
         // Batch split-button: shown in every mode (it starts hidden), dimmed in UPSCALE.
         // Depth sub-mode cannot batch (its path ignores batch_size), so hide the xN selector there.
         _batchWrap.style.display=_canBatch()?"block":"none";
+        // Dim + disable the xN dropdown in modes that cannot batch, so the control is visible
+        // (layout stays identical) but visibly inactive.
+        (function(){ _batchNative.disabled=!_canBatch(); _batchNative.style.opacity=_canBatch()?"":"0.4"; _batchNative.style.cursor=_canBatch()?"pointer":"not-allowed"; })();
         _setUpscaleDisabled(isUpscale||isCutout);
         if(!S.generating) tx(genBtn,isUpscale?"Upscale":isCutout?"Cutout":"Generate");
         // Mirror _advRefresh()'s rules (advanced panel is dimmed, not hidden, in UPSCALE).
