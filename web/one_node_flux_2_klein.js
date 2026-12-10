@@ -2,7 +2,7 @@ import { app } from "../../scripts/app.js";
 import { api } from "../../scripts/api.js";
 // Build banner — check F12 console to confirm which version the browser loaded.
 const FK_NAME = "FluxKlein";
-const FK_VERSION = "1.20.8";
+const FK_VERSION = "1.20.9";
 const FK_BUILD = FK_NAME + " v" + FK_VERSION;
 try{console.log("[FK build] "+FK_BUILD);}catch(e){}
 console.log('[FK] '+FK_BUILD);
@@ -234,7 +234,6 @@ const _ZH = {
   "Generating…":"生成中…","Upscaling…":"放大中…","Uploading…":"上传中…","Removing…":"移除中…","■ Stop":"■ 停止",
   "Generation error":"生成出错","⚠ Error":"错误","⚠ ":"警告 ","Seed is locked — you left it fixed.":"种子已锁定 — 你保留了固定值。",
   "Set to random":"设为随机","Number of images per generation":"每次生成的图片数量",
-  "Batch is available only in Sketch. Inpaint & Outpaint run one image at a time.":"批量仅在草图可用。局部重绘与扩图每次只出一张。",
   "Check the console log for details and make sure the correct models are selected in Settings.":"请查看控制台日志，并确认在设置里选择了正确的模型。",
   "↻  Refresh models":"↻  刷新模型","↻  Refreshing…":"↻  刷新中…","↺ Refresh":"↺ 刷新","Refresh model list":"刷新模型列表",
   "⚙ Base model detected. Settings adjusted for base model.":"⚙ 检测到 base 模型，已为 base 模型调整设置。",
@@ -285,6 +284,11 @@ const _ZH = {
   "px":"px",
   "0%":"0%",
   "The key is saved only in this machine's config file and is never bundled into shared content. Leave both blank and press OK to clear stored credentials (recommended before sharing). The standard tier is free (1M characters/month after verification).":"密钥仅保存在本机配置文件,不会打包进分享内容。两项都留空点确定=清除已存凭据(分享社区前推荐清除)。标准版免费(实名后每月100万字符)。",
+  "Kandinsky SR: 0 = faithful to the source (no color/saturation shift), 8 = the model invents more detail. 0 is the default.":"Kandinsky 超分：0=忠实原图（颜色/饱和度不变），8=模型脑补更多细节。默认 0。",
+  "SeedVR2: invents fine detail, best on small inputs; needs an upscale model + VAE.\nVOSR2: one-step super-resolution, faster and lighter; uses its own bundled model (no separate picks).\nKandinsky: single-pass super-resolution with a Creativity slider (0 = faithful, 8 = more invented detail); uses its own fixed model + the FLUX.1 ae VAE. Default: Kandinsky.":"SeedVR2：擅长凭空补出细节，小图效果最好；需另选放大模型 + VAE。\nVOSR2：单步超分，更快更省；用自带模型（无需另选）。\nKandinsky：单步超分，带「创意度」滑块（0=忠实原图，8=更多脑补细节）；用自带固定模型 + FLUX.1 的 ae VAE。默认是 Kandinsky。",
+  "The image is encoded and decoded in square tiles instead of all at once. Smaller tiles use less VRAM but are a bit slower. Drop to 256 or 128 if the upscale runs out of memory. This also applies to the Upscale button in the other modes.":"图像按方形分块逐块编码解码，而不是一次性处理整张。分块越小越省显存，但稍慢。放大时爆显存就降到 256 或 128。此项也作用于其它模式里的放大按钮。",
+  "Kandinsky model precision. FP8 (default): lighter on VRAM, runs on more cards. BF16: full precision, sharper detail but needs more VRAM - switch to it if you have headroom and want the best quality.":"Kandinsky 模型精度。FP8（默认）：更省显存，多数显卡都能跑。BF16：全精度，细节更锐利但更吃显存——显存有余、追求最佳画质时切换。",
+  "How much neighbouring tiles overlap when Kandinsky processes a large image in tiles. Higher blends the seams better but is slower. 0.25 is the reference default; raise to 0.4 or 0.6 if you see a visible grid on big upscales.":"Kandinsky 分块处理大图时相邻瓦片的重叠比例。越高越能融合接缝，但更慢。0.25 为参考默认；大图出现网格状接缝时提到 0.4 或 0.6。",
 };
 // Chinese-source tooltip -> English counterpart, so _TT can show "中文  English".
 const _EN = {
@@ -2046,7 +2050,7 @@ app.registerExtension({
           upscaleFactor: saved.upscaleFactor||2,   // 2 | 4 | 6 | 8 (UPSCALE pill)
           upEngine:      (saved._upKsrDefault ? ((saved.upEngine==="seedvr2"||saved.upEngine==="vosr2"||saved.upEngine==="ksr")?saved.upEngine:"ksr") : ((saved.upEngine==="vosr2"||saved.upEngine==="ksr")?saved.upEngine:"ksr")), // upscale engine: seedvr2 | vosr2 | ksr (default Kandinsky)
           _upKsrDefault: true, // marks this build defaults to Kandinsky; after the user picks an engine once, their choice is kept
-          upCreativity: (saved.upCreativity===undefined||saved.upCreativity===null)?4:Math.max(0,Math.min(8,+saved.upCreativity||0)), // Kandinsky SR creativity 0-8
+          upCreativity: (saved.upCreativity===undefined||saved.upCreativity===null)?0:Math.max(0,Math.min(8,+saved.upCreativity||0)), // Kandinsky SR creativity 0-8; 0=faithful to source (no saturation boost)
           upKsrPrec:     (saved.upKsrPrec==="bf16")?"bf16":"fp8", // Kandinsky SR precision: bf16 (sharper, more VRAM) | fp8 (default, lighter)
           upKsrOverlap:  (saved.upKsrOverlap===undefined||isNaN(+saved.upKsrOverlap))?0.25:Math.max(0,Math.min(0.75,+saved.upKsrOverlap)), // Kandinsky SR tile overlap 0-0.75
           upscaleTile:   saved.upscaleTile||512,   // VAE tile size: 512 | 256 | 128 (lower = less VRAM)
@@ -2210,7 +2214,7 @@ app.registerExtension({
           if(lbl._w) return lbl._w;
           return _slotNaturalDims(_useSizeSource).w||S.resW;
         }
-        if(activePill==="inpaint"&&(S.paintSubMode==="depth"||S.paintSubMode==="line"||S.paintSubMode==="wash")){ if(_paintDimsW) return _paintDimsW; }
+        if(activePill==="inpaint"&&(S.paintSubMode==="depth"||S.paintSubMode==="line"||S.paintSubMode==="wash")){ if(_paintDimsW){ if(S.paintSubMode==="wash"&&!S.editUseOrigSize&&(+S.editResizeLonger||0)>0){ const _sc=(+S.editResizeLonger)/Math.max(_paintDimsW,_paintDimsH); return snapRes(Math.round(_paintDimsW*_sc)); } return S.paintSubMode==="wash"?snapRes(_paintDimsW):_paintDimsW; } }
         if(activePill==="product"){
           try{ const d=_prodDims._getDims(); if(d.w&&d.h&&!S.editUseOrigSize&&S.editResizeLonger>0) return Math.round(d.w*(S.editResizeLonger/Math.max(d.w,d.h))/16)*16; if(d.w) return d.w; }catch(ex){}
         }
@@ -2248,7 +2252,7 @@ app.registerExtension({
           if(lbl._h) return lbl._h;
           return _slotNaturalDims(_useSizeSource).h||S.resH;
         }
-        if(activePill==="inpaint"&&(S.paintSubMode==="depth"||S.paintSubMode==="line"||S.paintSubMode==="wash")){ if(_paintDimsH) return _paintDimsH; }
+        if(activePill==="inpaint"&&(S.paintSubMode==="depth"||S.paintSubMode==="line"||S.paintSubMode==="wash")){ if(_paintDimsH){ if(S.paintSubMode==="wash"&&!S.editUseOrigSize&&(+S.editResizeLonger||0)>0){ const _sc=(+S.editResizeLonger)/Math.max(_paintDimsW,_paintDimsH); return snapRes(Math.round(_paintDimsH*_sc)); } return S.paintSubMode==="wash"?snapRes(_paintDimsH):_paintDimsH; } }
         if(activePill==="product"){
           try{ const d=_prodDims._getDims(); if(d.w&&d.h&&!S.editUseOrigSize&&S.editResizeLonger>0) return Math.round(d.h*(S.editResizeLonger/Math.max(d.w,d.h))/16)*16; if(d.h) return d.h; }catch(ex){}
         }
@@ -4298,7 +4302,7 @@ const _paintSubSeg=_mkSubModeSeg("Mode",[{v:"sketch",t:"Sketch"},{v:"outpaint",t
         if(activePill==="inpaint"){
           const sub=S.paintSubMode||"paint";
           if(sub==="depth"||sub==="line") return false;
-          if(sub==="wash") return true;
+          if(sub==="wash") return false; // 洗图不支持批量：一次只出一张（按用户要求移除 ×N）
           // sketch can batch; inpaint/outpaint run one image at a time (single-stitcher limit)
           return _paintMode==="sketch";
         }
@@ -4411,25 +4415,8 @@ const _paintSubSeg=_mkSubModeSeg("Mode",[{v:"sketch",t:"Sketch"},{v:"outpaint",t
       const _paintHInp=NI("h",S.customH||1024,64,4096,8,()=>{},"80px");
       _paintCustomRow.append(_paintWInp,_paintHInp);
       const _paintUpdateSizeNote=()=>{}; // no-op — no visible note
-      // Note shown under the image slot whenever ×N > 1 in PAINT mode — batch only works in
-      // Sketch; inpaint/outpaint build a single-image, mask-bound latent that can't be batched.
-      const _paintBatchNote=mk("div",{
-        display:"none",fontSize:"9px",color:"#e0b050",fontWeight:"600",
-        letterSpacing:".02em",padding:"4px 8px",lineHeight:"1.4",
-        background:"rgba(224,176,80,.08)",border:"1px solid rgba(224,176,80,.28)",
-        borderRadius:"6px",marginTop:"2px",
-      });
-      tx(_paintBatchNote,"Batch is available only in Sketch. Inpaint & Outpaint run one image at a time.");
-      const _refreshPaintBatchNote=()=>{
-        // PAINT mode: show note when ×N > 1, but for inpaint/outpaint (which silently cap to 1)
-        // always show it so the user knows why only one image comes out.
-        const sub=(S.paintSubMode||"paint");
-        const isPaintMode=activePill==="inpaint"&&sub!=="depth"&&sub!=="line"&&sub!=="wash";
-        const bn=+S.batchCount||1;
-        const batchable=_canBatch();
-        _paintBatchNote.style.display=isPaintMode&&bn>1&&!batchable?"block":"none";
-      };
-      inpaintPanel.append(_paintSubSeg,_paintTopRow,_paintBatchNote,_editResizeRow,_washRow,_depthPanel);
+      const _refreshPaintBatchNote=()=>{}; // 批量提示条已移除（用户要求去除该行提示）
+      inpaintPanel.append(_paintSubSeg,_paintTopRow,_editResizeRow,_washRow,_depthPanel);
       // ── SKETCH OVERLAY (inside root, full node area) ──────────────────────
       const _sketchOv=mk("div",{
         position:"absolute",inset:"0",zIndex:"270",background:C.bg0,
@@ -9173,8 +9160,6 @@ width:"34px",background:C.bg2,border:`1px solid ${C.border}`,borderRadius:"4px",
         // Inpaint/outpaint silently cap to 1 image; nudge the user back when they pick >1 there.
         if(n>1&&!_canBatch()){
           S.batchCount=1; _batchNative.value="1"; persist();
-          try{ _paintBatchNote.textContent="重绘/扩图一次只能出 1 张图；Sketch、Wash 模式才支持批量。"; _paintBatchNote.style.display="block"; }catch(e){}
-          setTimeout(()=>{ if(typeof _refreshPaintBatchNote==="function") _refreshPaintBatchNote(); },3500);
           return;
         }
         S.batchCount=n;
@@ -10180,7 +10165,7 @@ width:"34px",background:C.bg2,border:`1px solid ${C.border}`,borderRadius:"4px",
       const _upCreativityNI=NI("",Math.max(0,Math.min(8,S.upCreativity===undefined?4:(+S.upCreativity||0))),0,8,1,(v)=>{
         S.upCreativity=Math.max(0,Math.min(8,Math.round(v)||0)); persist();
       },"60px");
-      _upCreativityRow.append(_upCreativityLbl,_upCreativityNI,mkInfoBtn("Kandinsky SR: 0 = faithful to the source, 8 = the model invents more detail. 4 is the balanced default."));
+      _upCreativityRow.append(_upCreativityLbl,_upCreativityNI,mkInfoBtn("Kandinsky SR: 0 = faithful to the source (no color/saturation shift), 8 = the model invents more detail. 0 is the default."));
       const _upPrecRow=mk("div",{display:"none",alignItems:"center",gap:"6px"});
       const _upPrecLbl=mk("span",{fontSize:"9px",fontWeight:"600",color:C.muted,whiteSpace:"nowrap",width:_UP_LBL_W,flexShrink:"0"});
       tx(_upPrecLbl,"Precision");
@@ -13246,7 +13231,8 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
           ? api.apiURL(`/view?filename=${encodeURIComponent(src.filename)}&type=${encodeURIComponent(src.type||"output")}&subfolder=${encodeURIComponent(src.subfolder||"")}&t=${Date.now()}`)
           : "";
         if(!url){ tx(quickUpDims,""); return; }
-        const f=Math.max(1,Math.min(8,+S.quickUpscaleFactor||2));
+        // Kandinsky 只支持 2x/4x（>=3 视为 4x），其余引擎保持 1-8x，保证读数与提交一致
+        const f=(S.upEngine==="ksr")?((+S.quickUpscaleFactor>=3)?4:2):Math.max(1,Math.min(8,+S.quickUpscaleFactor||2));
         const seq=++_quickUpProbeSeq;
         const probe=new Image();
         probe.onload=()=>{
@@ -13464,7 +13450,7 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
           f=(+S.quickUpscaleFactor>=3)?4:2;
           p["FKK:img"].inputs.image=inputName;
           p["FKK:up"].inputs.upscale_factor=String(f);
-          p["FKK:up"].inputs.creativity=Math.max(0,Math.min(8,+S.upCreativity||4));
+          p["FKK:up"].inputs.creativity=Math.max(0,Math.min(8,+S.upCreativity||0));
           p["FKK:up"].inputs.overlap=Math.max(0,Math.min(0.75,+S.upKsrOverlap||0.25));
           p["FKK:up"].inputs.tile_batch_size=1;
           p["FKK:loader"].inputs.weight_dtype=(S.upKsrPrec==="bf16")?"default":"fp8_e4m3fn";
@@ -14262,9 +14248,16 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
           for(const _wk in prompt) delete prompt[_wk];
           const _wImg=(_paintSlot.name||"example.png");
           const _wD={w:_paintDimsW,h:_paintDimsH};
-          const _wRL=(_wD.w&&_wD.h)?Math.max(_wD.w,_wD.h):Math.max(0,(+S.editResizeLonger||1280));
+          // 洗图输出尺寸跟随“按长边缩放”开关：开启时用原图尺寸，关闭时按设定长边等比缩放（与 depth 分支一致）
+          const _wRL=(S.editUseOrigSize&&_wD.w&&_wD.h)?Math.max(_wD.w,_wD.h):Math.max(0,(+S.editResizeLonger||1280));
+          let _ww,_wh;
+          // Flux2 latent 以 16 像素为最小单位，非 16 倍数会被后端 //16 向下截断；
+          // 这里用最近 16 对齐，保证提交值==后端实际输出，避免尺寸被悄悄改小。
+          if(S.editUseOrigSize&&_wD.w&&_wD.h){ _ww=snapRes(_wD.w); _wh=snapRes(_wD.h); }
+          else if(_wRL>0&&_wD.w&&_wD.h){ const _sc=_wRL/Math.max(_wD.w,_wD.h); _ww=snapRes(Math.round(_wD.w*_sc)); _wh=snapRes(Math.round(_wD.h*_sc)); }
+          else { _ww=Math.max(16,_wRL||1024); _wh=Math.max(16,_wRL||1024); }
           prompt["FKW:load"]={class_type:"LoadImage",inputs:{image:_wImg},_meta:{title:"Input Image"}};
-          prompt["FKW:scale"]={class_type:"LayerUtility: ImageScaleByAspectRatio V2",inputs:{image:["FKW:load",0],aspect_ratio:"original",proportional_width:1,proportional_height:1,fit:"crop",method:"lanczos",round_to_multiple:"16",scale_to_side:(_wRL>0?"longest":"None"),scale_to_length:(_wRL>0?_wRL:8),background_color:"#000000"},_meta:{title:"Scale (longer side)"}};
+          prompt["FKW:scale"]={class_type:"ImageScale",inputs:{image:["FKW:load",0],upscale_method:"lanczos",width:_ww,height:_wh,crop:"center"},_meta:{title:"Scale (target size)"}};
           prompt["FKW:unet"]={class_type:"UNETLoader",inputs:{unet_name:S.model||"flux-2-klein-9b-fp8.safetensors",weight_dtype:"default"},_meta:{title:"UNet"}};
           prompt["FKW:clip"]={class_type:"CLIPLoader",inputs:{clip_name:S.textEncoder||"qwen_3_8b_fp8mixed.safetensors",type:"flux2",device:"default"},_meta:{title:"CLIP"}};
           prompt["FKW:vae"]={class_type:"VAELoader",inputs:{vae_name:S.vae||"flux2-vae.safetensors"},_meta:{title:"VAE"}};
@@ -14276,17 +14269,24 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
           prompt["FKW:guider"]={class_type:"CFGGuider",inputs:{model:["FKW:unet",0],positive:["FKW:refp",0],negative:["FKW:refn",0],cfg:1},_meta:{title:"CFG Guider"}};
           prompt["FKW:samp"]={class_type:"KSamplerSelect",inputs:{sampler_name:"euler"},_meta:{title:"Sampler"}};
           prompt["FKW:noise"]={class_type:"RandomNoise",inputs:{noise_seed:0},_meta:{title:"Noise"}};
-          prompt["FKW:sched"]={class_type:"Flux2Scheduler",inputs:{steps:4,width:["FKW:scale",3],height:["FKW:scale",4]},_meta:{title:"Scheduler"}};
-          prompt["FKW:latent"]={class_type:"EmptyFlux2LatentImage",inputs:{width:["FKW:scale",3],height:["FKW:scale",4],batch_size:1},_meta:{title:"Empty Latent"}};
+          prompt["FKW:sched"]={class_type:"Flux2Scheduler",inputs:{steps:4,width:_ww,height:_wh},_meta:{title:"Scheduler"}};
+          prompt["FKW:latent"]={class_type:"EmptyFlux2LatentImage",inputs:{width:_ww,height:_wh,batch_size:1},_meta:{title:"Empty Latent"}};
           prompt["FKW:ks"]={class_type:"SamplerCustomAdvanced",inputs:{noise:["FKW:noise",0],guider:["FKW:guider",0],sampler:["FKW:samp",0],sigmas:["FKW:sched",0],latent_image:["FKW:latent",0]},_meta:{title:"Sampler (advanced)"}};
           prompt["FKW:dec"]={class_type:"VAEDecode",inputs:{samples:["FKW:ks",0],vae:["FKW:vae",0]},_meta:{title:"Decode"}};
           prompt["FKW:save"]={class_type:"SaveImage",inputs:{images:["FKW:dec",0],filename_prefix:"one-node-flux-2-klein/FK"},_meta:{title:"Save"}};
-          // Wash mask: composite the washed result only inside the drawn mask;
-          if(_maskName && _maskName!=="__outpaint__"){
-            prompt["FKW:maskload"]={class_type:"LoadImage",inputs:{image:_maskName},_meta:{title:"Wash Mask"}};
-            prompt["FKW:maskscale"]={class_type:"ImageScale",inputs:{image:["FKW:maskload",0],width:["FKW:scale",3],height:["FKW:scale",4],upscale_method:"nearest-exact",crop:"center"},_meta:{title:"Resize Mask"}};
-            prompt["FKW:maskto"]={class_type:"ImageToMask",inputs:{image:["FKW:maskscale",0],channel:"red"},_meta:{title:"To Mask"}};
-            prompt["FKW:comp"]={class_type:"ImageCompositeMasked",inputs:{destination:["FKW:scale",0],source:["FKW:dec",0],x:0,y:0,resize_source:false,mask:["FKW:maskto",0]},_meta:{title:"Composite Masked"}};
+          // 洗图统一走合成链：destination=原图按目标尺寸缩放（开长边缩放时为缩放尺寸），生成结果缩放对齐，蒙版外保留原像素
+          { const _oW=_ww, _oH=_wh;
+            prompt["FKW:orig"]={class_type:"ImageScale",inputs:{image:["FKW:load",0],upscale_method:"lanczos",width:_oW,height:_oH,crop:"disabled"},_meta:{title:"Original Size"}};
+            prompt["FKW:compback"]={class_type:"ImageScale",inputs:{image:["FKW:dec",0],upscale_method:"lanczos",width:_oW,height:_oH,crop:"disabled"},_meta:{title:"Match Original Size"}};
+            if(_maskName && _maskName!=="__outpaint__"){
+              prompt["FKW:maskload"]={class_type:"LoadImage",inputs:{image:_maskName},_meta:{title:"Wash Mask"}};
+              prompt["FKW:maskscale"]={class_type:"ImageScale",inputs:{image:["FKW:maskload",0],width:_oW,height:_oH,upscale_method:"nearest-exact",crop:"disabled"},_meta:{title:"Resize Mask"}};
+              prompt["FKW:maskto"]={class_type:"ImageToMask",inputs:{image:["FKW:maskscale",0],channel:"red"},_meta:{title:"To Mask"}};
+            } else {
+              // 无蒙版：SolidMask 直接输出 MASK 类型，整图替换，同样走合成逻辑
+              prompt["FKW:maskto"]={class_type:"SolidMask",inputs:{width:_oW,height:_oH,value:1.0},_meta:{title:"Full Mask"}};
+            }
+            prompt["FKW:comp"]={class_type:"ImageCompositeMasked",inputs:{destination:["FKW:orig",0],source:["FKW:compback",0],x:0,y:0,resize_source:false,mask:["FKW:maskto",0]},_meta:{title:"Composite Masked"}};
             prompt["FKW:save"].inputs.images=["FKW:comp",0];
           }
           prompt["FKW:avg"]={class_type:"ConditioningAverage",inputs:{conditioning_to:["FKW:refp",0],conditioning_from:["FKW:txt",0],conditioning_to_strength:(S.washStrength!==undefined?+S.washStrength:1)},_meta:{title:"Reference Strength"}};
@@ -14358,7 +14358,7 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
             const _kf=(+S.upscaleFactor>=3)?4:2;
             set("FKK:img","image",_upSlot.name||"example.png");
             set("FKK:up","upscale_factor",String(_kf));
-            set("FKK:up","creativity",Math.max(0,Math.min(8,+S.upCreativity||4)));
+            set("FKK:up","creativity",Math.max(0,Math.min(8,+S.upCreativity||0)));
             set("FKK:up","overlap",Math.max(0,Math.min(0.75,+S.upKsrOverlap||0.25)));
             set("FKK:up","tile_batch_size",1);
             set("FKK:loader","weight_dtype",S.upKsrPrec==="bf16"?"default":"fp8_e4m3fn");
