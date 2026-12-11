@@ -3,6 +3,13 @@
 本项目遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，
 版本号遵循 [语义化版本](https://semver.org/lang/zh-CN/)。
 
+## [1.20.11] - 2026-12-11
+
+修复 v1.20.10 引入的 ComfyUI 启动失败。
+
+### 修复 Fixed
+- 启动崩溃：/flux_klein/color_transfer 路由被装饰器与显式注册重复注册两次，aiohttp 报 "Added route will never be executed, method POST is already registered" 导致 ComfyUI 无法启动；已删除重复注册，仅保留装饰器注册。
+
 ## [1.20.10] - 2026-12-11
 
 色彩迁移改为后端色度分块迁移，保留原图光影与立体感；修复自动更新包缺失。

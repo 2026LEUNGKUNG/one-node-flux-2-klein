@@ -2390,6 +2390,3 @@ async def _color_transfer_route(request):
         print("[FluxKlein] color_transfer error: %s" % e)
         return web.json_response({"ok": False, "error": str(e)}, status=500)
 
-
-PromptServer.instance.routes.post("/flux_klein/color_transfer")(_color_transfer_route)
-
