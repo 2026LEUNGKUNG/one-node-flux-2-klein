@@ -1,4 +1,4 @@
-﻿import os
+import os
 import json
 import glob
 import time
@@ -2278,11 +2278,11 @@ PromptServer.instance.routes.post("/flux_klein/apply_update")(_apply_update_rout
 
 @PromptServer.instance.routes.post("/flux_klein/color_transfer")
 async def _color_transfer_route(request):
-    """参考图色彩迁移：色度（a/b）分块均值迁移，亮度（L）完全保留。
-    旧的全局 Reinhard 统计匹配连亮度一起做 std 迁移，结果像蒙了一层颜色、
-    丢失对比与立体感；这里只迁移色度倾向（参考图的色温/色调），亮度通道原样
-    保留，因此原图的光影、对比、立体感不变，仅色彩风格跟随参考图。
-    色度按块计算均值差并双线性插值，使色温随参考图区域自然过渡。"""
+    """参考图色彩迁移：全局饱和比例 + 色温偏移，亮度（L）完全保留。
+    迁移"参考图相对原图的饱和比例"与"全局 a/b 均值差（色温/色调）"，
+    亮度通道原样保留，因此原图的光影、对比、立体感不变，仅色彩风格跟随参考图。
+    旧的分块色度差迁移对低饱和原图会把颜色洗掉（发灰），饱和比例法不会。
+    strength 为 0~1：0 保持原样，1 完全按参考图比例。"""
     try:
         import numpy as np, cv2
         data = await request.post()
@@ -2320,55 +2320,39 @@ async def _color_transfer_route(request):
         # RGB -> LAB (float32)
         orig_lab = cv2.cvtColor(orig, cv2.COLOR_BGR2LAB).astype(np.float32)
         ref_lab = cv2.cvtColor(ref, cv2.COLOR_BGR2LAB).astype(np.float32)
-        H, W = orig_lab.shape[:2]
-        rh, rw = ref_lab.shape[:2]
 
-        # 分块：块越小局部性越强；至少 2x2 块
-        gx = max(2, min(8, W // 96))
-        gy = max(2, min(8, H // 96))
-        bh_o = int(np.ceil(H / gy)); bw_o = int(np.ceil(W / gx))
-        bh_r = int(np.ceil(rh / gy)); bw_r = int(np.ceil(rw / gx))
+        # 全局统计：色度（a/b 相对中性的距离均值）与 a/b 均值（色温/色调）
+        def _chroma_map(lab):
+            return np.sqrt((lab[:, :, 1] - 128.0) ** 2 + (lab[:, :, 2] - 128.0) ** 2)
+        oc = float(_chroma_map(orig_lab).mean())
+        rc = float(_chroma_map(ref_lab).mean())
+        # 饱和比例：参考图比原图艳多少倍；限幅防过艳
+        sat_ratio = min(rc / max(oc, 1e-6), 2.2)
+        # 色温/色调偏移：参考图 a/b 均值减原图 a/b 均值
+        da = float(ref_lab[:, :, 1].mean()) - float(orig_lab[:, :, 1].mean())
+        db = float(ref_lab[:, :, 2].mean()) - float(orig_lab[:, :, 2].mean())
 
-        # 每块计算原图与参考图的 a/b 均值（色度），空块用全局均值兜底
-        oa_g = float(orig_lab[:, :, 1].mean()); ob_g = float(orig_lab[:, :, 2].mean())
-        ra_g = float(ref_lab[:, :, 1].mean()); rb_g = float(ref_lab[:, :, 2].mean())
-        os_a = np.zeros((gy, gx), np.float32); os_b = np.zeros((gy, gx), np.float32)
-        rs_a = np.zeros((gy, gx), np.float32); rs_b = np.zeros((gy, gx), np.float32)
-        for iy in range(gy):
-            for ix in range(gx):
-                # 原图块
-                y0 = iy * bh_o; y1 = min((iy + 1) * bh_o, H)
-                x0 = ix * bw_o; x1 = min((ix + 1) * bw_o, W)
-                if y1 > y0 and x1 > x0:
-                    ob_ = orig_lab[y0:y1, x0:x1]
-                    os_a[iy, ix] = float(ob_[:, :, 1].mean()); os_b[iy, ix] = float(ob_[:, :, 2].mean())
-                else:
-                    os_a[iy, ix] = oa_g; os_b[iy, ix] = ob_g
-                # 参考图块
-                y0 = iy * bh_r; y1 = min((iy + 1) * bh_r, rh)
-                x0 = ix * bw_r; x1 = min((ix + 1) * bw_r, rw)
-                if y1 > y0 and x1 > x0:
-                    rb_ = ref_lab[y0:y1, x0:x1]
-                    rs_a[iy, ix] = float(rb_[:, :, 1].mean()); rs_b[iy, ix] = float(rb_[:, :, 2].mean())
-                else:
-                    rs_a[iy, ix] = ra_g; rs_b[iy, ix] = rb_g
-
-        # 块统计双线性插值成逐像素图（平滑过渡）
-        oa_up = cv2.resize(os_a, (W, H), interpolation=cv2.INTER_LINEAR)
-        ob_up = cv2.resize(os_b, (W, H), interpolation=cv2.INTER_LINEAR)
-        ra_up = cv2.resize(rs_a, (W, H), interpolation=cv2.INTER_LINEAR)
-        rb_up = cv2.resize(rs_b, (W, H), interpolation=cv2.INTER_LINEAR)
-
-        # 逐像素：色度差 = 参考块色度均值 - 原图块色度均值，迁移这个差
+        # 亮度浓度修正：参考图暗部色度浓、亮部色度淡，按亮度分段把这种
+        # "浓度曲线"叠加到饱和比例上（限幅 ±30%×0.5 权重，防过艳/发灰）
         L = orig_lab[:, :, 0]
-        A = orig_lab[:, :, 1]
-        B = orig_lab[:, :, 2]
-        da = ra_up - oa_up
-        db = rb_up - ob_up
-        Ap = A + da * strength
-        Bp = B + db * strength
-        A = np.clip(A, -127, 127)
-        B = np.clip(B, -127, 127)
+        NB = 16
+        edges = np.linspace(0, 255, NB + 1)
+        rc_band = np.zeros(NB, np.float32)
+        for i in range(NB):
+            m = (ref_lab[:, :, 0] >= edges[i]) & (ref_lab[:, :, 0] < edges[i + 1])
+            rc_band[i] = float(_chroma_map(ref_lab)[m].mean()) if int(m.sum()) > 200 else 0.0
+        conc = np.clip(rc_band / max(rc, 1e-6), 0.7, 1.3)
+        band_idx = np.clip(np.digitize(L, edges[1:-1]), 0, NB - 1)
+        conc_pix = conc[band_idx]
+
+        # 逐像素：色度按饱和比例×浓度修正缩放（保留原图色相结构与局部对比），
+        # 再叠加全局色温偏移；亮度通道 L 原样保留
+        A = orig_lab[:, :, 1] - 128.0
+        B = orig_lab[:, :, 2] - 128.0
+        ratio = sat_ratio * (1.0 + 0.5 * (conc_pix - 1.0))
+        ratio = 1.0 + (ratio - 1.0) * strength
+        Ap = np.clip(128.0 + A * ratio + da * strength, -127, 127)
+        Bp = np.clip(128.0 + B * ratio + db * strength, -127, 127)
 
         out_lab = np.stack([L, Ap, Bp], axis=-1).astype(np.float32)
         out_lab = np.clip(out_lab, 0, 255)
