@@ -2275,3 +2275,121 @@ async def _apply_update_route(request):
 
 
 PromptServer.instance.routes.post("/flux_klein/apply_update")(_apply_update_route)
+
+@PromptServer.instance.routes.post("/flux_klein/color_transfer")
+async def _color_transfer_route(request):
+    """参考图色彩迁移：色度（a/b）分块均值迁移，亮度（L）完全保留。
+    旧的全局 Reinhard 统计匹配连亮度一起做 std 迁移，结果像蒙了一层颜色、
+    丢失对比与立体感；这里只迁移色度倾向（参考图的色温/色调），亮度通道原样
+    保留，因此原图的光影、对比、立体感不变，仅色彩风格跟随参考图。
+    色度按块计算均值差并双线性插值，使色温随参考图区域自然过渡。"""
+    try:
+        import numpy as np, cv2
+        data = await request.post()
+        orig_file = data.get("original")
+        ref_file = data.get("reference")
+        try:
+            strength = float(data.get("strength", 1))
+        except Exception:
+            strength = 1.0
+        strength = max(0.0, min(1.0, strength))
+        if orig_file is None or ref_file is None:
+            return web.json_response({"ok": False, "error": "missing original/reference"}, status=400)
+
+        def _read_upload(f):
+            raw = f.file.read() if hasattr(f, "file") else f.body
+            arr = np.frombuffer(raw, np.uint8)
+            img = cv2.imdecode(arr, cv2.IMREAD_COLOR)
+            if img is None:
+                raise ValueError("decode failed")
+            return img
+
+        orig = _read_upload(orig_file)
+        ref = _read_upload(ref_file)
+
+        # 统一最长边，避免超大图拖慢
+        def _cap(img, max_side=1600):
+            h, w = img.shape[:2]
+            sc = min(1.0, max_side / float(max(h, w)))
+            if sc < 1.0:
+                img = cv2.resize(img, (max(1, int(round(w * sc))), max(1, int(round(h * sc)))), interpolation=cv2.INTER_AREA)
+            return img
+        orig = _cap(orig)
+        ref = _cap(ref)
+
+        # RGB -> LAB (float32)
+        orig_lab = cv2.cvtColor(orig, cv2.COLOR_BGR2LAB).astype(np.float32)
+        ref_lab = cv2.cvtColor(ref, cv2.COLOR_BGR2LAB).astype(np.float32)
+        H, W = orig_lab.shape[:2]
+        rh, rw = ref_lab.shape[:2]
+
+        # 分块：块越小局部性越强；至少 2x2 块
+        gx = max(2, min(8, W // 96))
+        gy = max(2, min(8, H // 96))
+        bh_o = int(np.ceil(H / gy)); bw_o = int(np.ceil(W / gx))
+        bh_r = int(np.ceil(rh / gy)); bw_r = int(np.ceil(rw / gx))
+
+        # 每块计算原图与参考图的 a/b 均值（色度），空块用全局均值兜底
+        oa_g = float(orig_lab[:, :, 1].mean()); ob_g = float(orig_lab[:, :, 2].mean())
+        ra_g = float(ref_lab[:, :, 1].mean()); rb_g = float(ref_lab[:, :, 2].mean())
+        os_a = np.zeros((gy, gx), np.float32); os_b = np.zeros((gy, gx), np.float32)
+        rs_a = np.zeros((gy, gx), np.float32); rs_b = np.zeros((gy, gx), np.float32)
+        for iy in range(gy):
+            for ix in range(gx):
+                # 原图块
+                y0 = iy * bh_o; y1 = min((iy + 1) * bh_o, H)
+                x0 = ix * bw_o; x1 = min((ix + 1) * bw_o, W)
+                if y1 > y0 and x1 > x0:
+                    ob_ = orig_lab[y0:y1, x0:x1]
+                    os_a[iy, ix] = float(ob_[:, :, 1].mean()); os_b[iy, ix] = float(ob_[:, :, 2].mean())
+                else:
+                    os_a[iy, ix] = oa_g; os_b[iy, ix] = ob_g
+                # 参考图块
+                y0 = iy * bh_r; y1 = min((iy + 1) * bh_r, rh)
+                x0 = ix * bw_r; x1 = min((ix + 1) * bw_r, rw)
+                if y1 > y0 and x1 > x0:
+                    rb_ = ref_lab[y0:y1, x0:x1]
+                    rs_a[iy, ix] = float(rb_[:, :, 1].mean()); rs_b[iy, ix] = float(rb_[:, :, 2].mean())
+                else:
+                    rs_a[iy, ix] = ra_g; rs_b[iy, ix] = rb_g
+
+        # 块统计双线性插值成逐像素图（平滑过渡）
+        oa_up = cv2.resize(os_a, (W, H), interpolation=cv2.INTER_LINEAR)
+        ob_up = cv2.resize(os_b, (W, H), interpolation=cv2.INTER_LINEAR)
+        ra_up = cv2.resize(rs_a, (W, H), interpolation=cv2.INTER_LINEAR)
+        rb_up = cv2.resize(rs_b, (W, H), interpolation=cv2.INTER_LINEAR)
+
+        # 逐像素：色度差 = 参考块色度均值 - 原图块色度均值，迁移这个差
+        L = orig_lab[:, :, 0]
+        A = orig_lab[:, :, 1]
+        B = orig_lab[:, :, 2]
+        da = ra_up - oa_up
+        db = rb_up - ob_up
+        Ap = A + da * strength
+        Bp = B + db * strength
+        A = np.clip(A, -127, 127)
+        B = np.clip(B, -127, 127)
+
+        out_lab = np.stack([L, Ap, Bp], axis=-1).astype(np.float32)
+        out_lab = np.clip(out_lab, 0, 255)
+        out_bgr = cv2.cvtColor(out_lab.astype(np.uint8), cv2.COLOR_LAB2BGR)
+
+        ok, buf = cv2.imencode(".png", out_bgr)
+        if not ok:
+            return web.json_response({"ok": False, "error": "encode failed"}, status=500)
+        png_bytes = buf.tobytes()
+
+        # 保存到 input 目录，返回 /view URL
+        input_dir = Path(folder_paths.get_input_directory()).resolve()
+        os.makedirs(str(input_dir), exist_ok=True)
+        name = "fk_tone_%s.png" % uuid.uuid4().hex[:12]
+        with open(str(input_dir / name), "wb") as fh:
+            fh.write(png_bytes)
+        return web.json_response({"ok": True, "name": name, "subfolder": ""})
+    except Exception as e:
+        print("[FluxKlein] color_transfer error: %s" % e)
+        return web.json_response({"ok": False, "error": str(e)}, status=500)
+
+
+PromptServer.instance.routes.post("/flux_klein/color_transfer")(_color_transfer_route)
+

@@ -2,7 +2,7 @@ import { app } from "../../scripts/app.js";
 import { api } from "../../scripts/api.js";
 // Build banner — check F12 console to confirm which version the browser loaded.
 const FK_NAME = "FluxKlein";
-const FK_VERSION = "1.20.9";
+const FK_VERSION = "1.20.10";
 const FK_BUILD = FK_NAME + " v" + FK_VERSION;
 try{console.log("[FK build] "+FK_BUILD);}catch(e){}
 console.log('[FK] '+FK_BUILD);
@@ -9916,49 +9916,25 @@ width:"34px",background:C.bg2,border:`1px solid ${C.border}`,borderRadius:"4px",
         if(!oImg||!oImg.naturalWidth||!rImg||!rImg.naturalWidth){ _fkToast(_bi("原图或参考图未能读取，请重新上传","Could not read images, re-upload"),true); return; }
         _toneAnalyzeBusy=true; _toneAnalyzeBtn.style.opacity=".6"; _toneAnalyzeBtn.style.pointerEvents="none";
         try{
-          const s2l=new Float32Array(256);
-          for(let i=0;i<256;i++){ let c=i/255; s2l[i]= c<=0.04045? c/12.92 : Math.pow((c+0.055)/1.055,2.4); }
-          const Xn=0.95047, Yn=1.0, Zn=1.08883;
-          const f1=(t)=> t>0.008856? Math.cbrt(t) : (7.787*t+16/116);
-          const f2=(t)=>{ const t3=t*t*t; return t3>0.008856? t3 : (t-16/116)/7.787; };
-          const l2s=(v)=>{ let c=v<=0.0031308? v*12.92 : 1.055*Math.pow(v,1/2.4)-0.055; return c<0?0:(c>1?255:Math.round(c*255)); };
-          const _drawCanvas=(img,maxSide)=>{ const w=img.naturalWidth,h=img.naturalHeight; const sc=Math.min(1,maxSide/Math.max(w,h)); const cv=document.createElement("canvas"); cv.width=Math.max(1,Math.round(w*sc)); cv.height=Math.max(1,Math.round(h*sc)); const cx=cv.getContext("2d"); cx.drawImage(img,0,0,cv.width,cv.height); return cv; };
-          const _stats=(imgdata,step)=>{ const d=imgdata.data; let n=0,sL=0,sA=0,sB=0,qL=0,qA=0,qB=0;
-            for(let i=0;i<d.length;i+=4*step){ const lr=s2l[d[i]],lg=s2l[d[i+1]],lb=s2l[d[i+2]];
-              const x=lr*0.4124564+lg*0.3575761+lb*0.1804375, y=lr*0.2126729+lg*0.7151522+lb*0.0721750, z=lr*0.0193339+lg*0.1191920+lb*0.9503041;
-              const fx=f1(x/Xn),fy=f1(y/Yn),fz=f1(z/Zn); const L=116*fy-16,A=500*(fx-fy),B=200*(fy-fz);
-              sL+=L;sA+=A;sB+=B;qL+=L*L;qA+=A*A;qB+=B*B;n++; }
-            const mL=sL/n,mA=sA/n,mB=sB/n;
-            const vL=Math.max(1e-3,Math.sqrt(Math.max(0,qL/n-mL*mL))); const vA=Math.max(1e-2,Math.sqrt(Math.max(0,qA/n-mA*mA))); const vB=Math.max(1e-2,Math.sqrt(Math.max(0,qB/n-mB*mB)));
-            return {mL,mA,mB,vL,vA,vB}; };
-          const oCv=document.createElement("canvas"); oCv.width=oImg.naturalWidth; oCv.height=oImg.naturalHeight;
-          const oCx=oCv.getContext("2d",{willReadFrequently:true}); oCx.drawImage(oImg,0,0);
-          const oData=oCx.getImageData(0,0,oCv.width,oCv.height);
-          const rCv=_drawCanvas(rImg,256); const rCx=rCv.getContext("2d",{willReadFrequently:true}); const rData=rCx.getImageData(0,0,rCv.width,rCv.height);
-          const oS=_stats(oData,2), rS=_stats(rData,1);
-          const d=oData.data; const STR=(S.toneStrength!==undefined?+S.toneStrength:1);
-          for(let i=0;i<d.length;i+=4){
-            const lr=s2l[d[i]],lg=s2l[d[i+1]],lb=s2l[d[i+2]];
-            const x=lr*0.4124564+lg*0.3575761+lb*0.1804375, y=lr*0.2126729+lg*0.7151522+lb*0.0721750, z=lr*0.0193339+lg*0.1191920+lb*0.9503041;
-            const fx=f1(x/Xn),fy=f1(y/Yn),fz=f1(z/Zn); let L=116*fy-16,A=500*(fx-fy),B=200*(fy-fz);
-            let Lp=(L-oS.mL)/oS.vL*rS.vL+rS.mL; let Ap=(A-oS.mA)/oS.vA*rS.vA+rS.mA; let Bp=(B-oS.mB)/oS.vB*rS.vB+rS.mB;
-            L=L+(Lp-L)*STR; A=A+(Ap-A)*STR; B=B+(Bp-B)*STR;
-            if(L<0)L=0; else if(L>100)L=100; if(A<-110)A=-110; else if(A>110)A=110; if(B<-110)B=-110; else if(B>110)B=110;
-            const fy2=(L+16)/116, fx2=fy2+A/500, fz2=fy2-B/200;
-            const rx=Xn*f2(fx2), ry=Yn*f2(fy2), rz=Zn*f2(fz2);
-            let R=rx*3.2404542+ry*-1.5371385+rz*-0.4985314, G=rx*-0.9692660+ry*1.8760108+rz*0.0415560, Bb=rx*0.0556434+ry*-0.2040259+rz*1.0572252;
-            if(R<0)R=0; else if(R>1)R=1; if(G<0)G=0; else if(G>1)G=1; if(Bb<0)Bb=0; else if(Bb>1)Bb=1;
-            d[i]=l2s(R); d[i+1]=l2s(G); d[i+2]=l2s(Bb);
-          }
-          oCx.putImageData(oData,0,0);
-          const blob=await new Promise((res,rej)=>oCv.toBlob(bb=>bb?res(bb):rej(new Error("toBlob null")),"image/png"));
-          const fd=new FormData(); const fname="fk_tone_"+Date.now()+".png";
-          fd.append("image",blob,fname); fd.append("overwrite","true");
-          const ur=await api.fetchApi("/upload/image",{method:"POST",body:fd}); const ud=await ur.json();
-          const afterUrl=api.apiURL("/view?filename="+encodeURIComponent(ud.name||fname)+"&type=input&subfolder="+encodeURIComponent(ud.subfolder||""));
+          // 把原图与参考图编码成 blob，交给后端做色度分块迁移（亮度/对比/立体感保留）
+          const _cvBlob=async(img)=>{
+            const cv=document.createElement("canvas"); cv.width=img.naturalWidth; cv.height=img.naturalHeight;
+            const cx=cv.getContext("2d"); cx.drawImage(img,0,0);
+            return await new Promise((res,rej)=>cv.toBlob(bb=>bb?res(bb):rej(new Error("toBlob null")),"image/png"));
+          };
+          const oBlob=await _cvBlob(oImg);
+          const rBlob=await _cvBlob(rImg);
+          const fd=new FormData();
+          fd.append("original",oBlob,"fk_orig.png");
+          fd.append("reference",rBlob,"fk_ref.png");
+          fd.append("strength",String(S.toneStrength!==undefined?+S.toneStrength:1));
+          const ur=await api.fetchApi("/flux_klein/color_transfer",{method:"POST",body:fd});
+          const ud=await ur.json();
+          if(!ud.ok){ throw new Error(ud.error||"transfer failed"); }
+          const afterUrl=api.apiURL("/view?filename="+encodeURIComponent(ud.name)+"&type=input&subfolder="+encodeURIComponent(ud.subfolder||""));
           const shown=_applyComparer(afterUrl,"tone",_toneOrigSlot.name);
           if(!shown){ finalImg.src=afterUrl; finalImg.style.display="block"; }
-          _fkToast(_bi("色彩迁移完成（画风不变）","Color transfer done (style preserved)"));
+          _fkToast(_bi("色彩迁移完成（保留原图光影立体感）","Color transfer done (lighting & depth preserved)"));
         }catch(e){ _fkToast(_bi("色彩迁移失败: ","Color transfer failed: ")+(e&&e.message||e),true); }
         _toneAnalyzeBusy=false; _toneAnalyzeBtn.style.opacity="1"; _toneAnalyzeBtn.style.pointerEvents="";
       };
