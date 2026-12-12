@@ -2278,11 +2278,10 @@ PromptServer.instance.routes.post("/flux_klein/apply_update")(_apply_update_rout
 
 @PromptServer.instance.routes.post("/flux_klein/color_transfer")
 async def _color_transfer_route(request):
-    """参考图色彩迁移：全局饱和比例 + 色温偏移，亮度（L）完全保留。
-    迁移"参考图相对原图的饱和比例"与"全局 a/b 均值差（色温/色调）"，
-    亮度通道原样保留，因此原图的光影、对比、立体感不变，仅色彩风格跟随参考图。
-    旧的分块色度差迁移对低饱和原图会把颜色洗掉（发灰），饱和比例法不会。
-    strength 为 0~1：0 保持原样，1 完全按参考图比例。"""
+    """参考图色彩迁移：Reinhard 统计迁移，亮度（L）完全保留。
+    LAB 空间中 a/b 通道的均值和标准差对齐到参考图，L 原样保留。
+    这样色彩真正跟随参考图（统计分布对齐），而光影结构不变。
+    strength 为 0~1：0 保持原样，1 完全按参考图统计量迁移。"""
     try:
         import numpy as np, cv2
         data = await request.post()
@@ -2332,27 +2331,28 @@ async def _color_transfer_route(request):
         da = float(ref_lab[:, :, 1].mean()) - float(orig_lab[:, :, 1].mean())
         db = float(ref_lab[:, :, 2].mean()) - float(orig_lab[:, :, 2].mean())
 
-        # 亮度浓度修正：参考图暗部色度浓、亮部色度淡，按亮度分段把这种
-        # "浓度曲线"叠加到饱和比例上（限幅 ±30%×0.5 权重，防过艳/发灰）
+        # ===== Reinhard 统计迁移：a/b 通道对齐参考图均值和标准差 =====
         L = orig_lab[:, :, 0]
-        NB = 16
-        edges = np.linspace(0, 255, NB + 1)
-        rc_band = np.zeros(NB, np.float32)
-        for i in range(NB):
-            m = (ref_lab[:, :, 0] >= edges[i]) & (ref_lab[:, :, 0] < edges[i + 1])
-            rc_band[i] = float(_chroma_map(ref_lab)[m].mean()) if int(m.sum()) > 200 else 0.0
-        conc = np.clip(rc_band / max(rc, 1e-6), 0.7, 1.3)
-        band_idx = np.clip(np.digitize(L, edges[1:-1]), 0, NB - 1)
-        conc_pix = conc[band_idx]
+        A = orig_lab[:, :, 1]
+        B = orig_lab[:, :, 2]
+        rA = ref_lab[:, :, 1]
+        rB = ref_lab[:, :, 2]
 
-        # 逐像素：色度按饱和比例×浓度修正缩放（保留原图色相结构与局部对比），
-        # 再叠加全局色温偏移；亮度通道 L 原样保留
-        A = orig_lab[:, :, 1] - 128.0
-        B = orig_lab[:, :, 2] - 128.0
-        ratio = sat_ratio * (1.0 + 0.5 * (conc_pix - 1.0))
-        ratio = 1.0 + (ratio - 1.0) * strength
-        Ap = np.clip(128.0 + A * ratio + da * strength, -127, 127)
-        Bp = np.clip(128.0 + B * ratio + db * strength, -127, 127)
+        # 统计量
+        A_o, A_os = A.mean(), max(A.std(), 1e-6)
+        B_o, B_os = B.mean(), max(B.std(), 1e-6)
+        A_r, A_rs = rA.mean(), rA.std()
+        B_r, B_rs = rB.mean(), rB.std()
+
+        # 映射：均值对齐 + 标准差对齐，strength 插值
+        A_mapped = (A - A_o) * (A_rs / A_os) + A_r
+        B_mapped = (B - B_o) * (B_rs / B_os) + B_r
+        A_new = A * (1.0 - strength) + A_mapped * strength
+        B_new = B * (1.0 - strength) + B_mapped * strength
+
+        # clip 到 LAB 范围 [0, 255]
+        Ap = np.clip(A_new, 0, 255)
+        Bp = np.clip(B_new, 0, 255)
 
         out_lab = np.stack([L, Ap, Bp], axis=-1).astype(np.float32)
         out_lab = np.clip(out_lab, 0, 255)

@@ -65,7 +65,6 @@ The author and the maintainer disclaim all liability for any unlawful or harmful
 - 活力网TV — Flux2 klein 洗图 / 一键渲染 / 风格转换
 - 蓝色多脑盒 — klein 调色
 - 初级AAA — 人物场景迁移；万物精修
-- wuli大雄oO — 万物真实 LoRA；万物迁移 LoRA（光线/画风/装修）
 - 每日提钢小助手5号 — 多功能工作流（电商）
 - the-aSak — Kandinsky ImageSR 2.0 放大节点（ComfyUI-KSR-Unofficial）；模型来自 hmdlsk/Kandinsky-ImageSR-2.0-ComfyUI
 
