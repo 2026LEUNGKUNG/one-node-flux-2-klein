@@ -2,7 +2,7 @@ import { app } from "../../scripts/app.js";
 import { api } from "../../scripts/api.js";
 // Build banner — check F12 console to confirm which version the browser loaded.
 const FK_NAME = "FluxKlein";
-const FK_VERSION = "1.20.13";
+const FK_VERSION = "1.20.14";
 const FK_BUILD = FK_NAME + " v" + FK_VERSION;
 try{console.log("[FK build] "+FK_BUILD);}catch(e){}
 console.log('[FK] '+FK_BUILD);
@@ -842,6 +842,10 @@ const _TT = (s) => _T(s); // single-language: Chinese mode -> Chinese, English m
 const _setT = (el, s) => { if (el) { el._fkTitle = s; el.title = _TT(s); } return el; };
 // Bilingual literal picker: returns English when the UI language is English, else Chinese.
 function _bi(zh,en){ return (_fkLang === "en") ? en : zh; }
+// 预设库双语字段解析：英文模式优先取 *_en 字段，缺失时回退当前语言字段
+function _fkPLabel(it){ return (_fkLang==="en" && it && it.label_en) ? it.label_en : (it ? it.label : ""); }
+function _fkPPrompt(it){ return (_fkLang==="en" && it && it.prompt_en) ? it.prompt_en : (it ? it.prompt : ""); }
+function _fkPCat(c){ return (_fkLang==="en" && c && c.cat_en) ? c.cat_en : (c ? c.cat : ""); }
 // ── Theme-aware modal dialogs (replace native alert/confirm/prompt) ──
 function fkModal(opts){
   return new Promise(function(resolve){
@@ -2602,6 +2606,8 @@ app.registerExtension({
         try{ localStorage.setItem(_ZH_KEY,code); }catch(e){}
         _fkRetranslate();
         _langUpdate();
+        // 语言切换后重渲染已打开的预设库，使预设分类/标签/提示词按新语言显示
+        try{ if(_inspireOverlay && _inspireOverlay.style.display!=="none") _buildInspireBody(); }catch(e){}
       };
       _langUpdate();
       _langRow.append(_langLbl,_langSeg);
@@ -9900,7 +9906,7 @@ width:"34px",background:C.bg2,border:`1px solid ${C.border}`,borderRadius:"4px",
       const _toneBlendInp=_toneBlendObj.row; const _toneBlendSlider=_toneBlendObj.slider; const _toneBlendVal=_toneBlendObj.val; const _toneBlendSet=_toneBlendObj.set;
       const _toneSeg=_mkSubModeSeg(_bi("模式","Mode"),[{v:"ai",t:_bi("风格重绘","Restyle")},{v:"color",t:_bi("色彩迁移","Color transfer")}],(S.toneColorMode==="color"?"color":"ai"),(v)=>{ S.toneColorMode=v; persist(); _toneModeSync(); });
       tonePanel.append(_toneSeg,_toneRow,_toneBlendInp);
-      function _toneModeSync(){ const col=(S.toneColorMode==="color"); _toneRefCard.style.display=col?"flex":"none"; _toneBlendInp.style.display=col?"none":"flex"; _toneStrInp.style.display=col?"flex":"none"; _toneAnalyzeBtn.style.display=col?"":"none"; try{ _toneNote.style.display=col?"none":""; }catch(_e){} _toneSeg._set(col?"color":"ai"); }
+      function _toneModeSync(){ const col=(S.toneColorMode==="color"); _toneRefCard.style.display=col?"flex":"none"; _toneBlendInp.style.display=col?"none":"flex"; _toneStrInp.style.display=col?"flex":"none"; _toneAnalyzeBtn.style.display=col?"":"none"; try{ _toneNote.style.display=col?"none":""; }catch(_e){} _toneSeg._set(col?"color":"ai"); if(typeof _applyTonePromptLock==="function"){ try{ _applyTonePromptLock(); }catch(_e){} } }
       const _toneStrObj=_mkStrengthRow(_bi("迁移强度","Transfer strength"), Math.round((S.toneStrength!==undefined?+S.toneStrength:1)*100), (pct)=>{ S.toneStrength=pct/100; persist(); }, {display:"flex", marginTop:"4px"});
       const _toneStrInp=_toneStrObj.row; const _toneStrSlider=_toneStrObj.slider; const _toneStrVal=_toneStrObj.val; const _toneStrSet=_toneStrObj.set;
       tonePanel.append(_toneStrInp);
@@ -11465,44 +11471,29 @@ width:"34px",background:C.bg2,border:`1px solid ${C.border}`,borderRadius:"4px",
       // INSPIRE_BY_PILL is loaded from config.json on first Discover open.
       // This object serves as the default — written to config.json if discover_prompts is empty.
       let INSPIRE_BY_PILL={
-        t2i:{
-          categories:[],
-        },
-        edit:{
-          categories:[
-            {cat:"ANGLES",items:[
-              {label:"Close-up",prompt:"Shift to a tight close-up on the subject. Crop the frame closely to focus on the main details while keeping the background sharp and visible. Ensure all colors, textures, and environmental elements from the original scene remain identical and perfectly clear, simply viewed from a much shorter camera distance."},
-              {label:"Wide-angle",prompt:"Switch to a wide-angle lens while keeping the subject at the center. Reveal more of the existing environment, ensuring the architecture, lighting, and background elements remain identical to the original scene."},
-            ]},
-            {cat:"RELIGHT",items:[
-              {label:"Neutral Studio Soft",prompt:"relight with soft neutral white studio lighting from the top left, source out of frame"},
-              {label:"Golden Rim Halo",prompt:"add a strong golden hour backlight, creating a glowing outline, source off-camera"},
-              {label:"Teal-Orange Mix",prompt:"relight with a teal ambient fill and a warm orange key light from the opposite side, classic cinematic color grade, source out of frame."},
-            ]},
-            {cat:"STYLES",items:[
-              {label:"35mm",prompt:"Change style to a grainy 35mm film photograph, shot on Kodak Portra 400, vintage aesthetic, natural colors."},
-              {label:"Oil Paint",prompt:"Change style to a classical oil painting, thick impasto brushstrokes, rich canvas texture, dramatic chiaroscuro."},
-              {label:"Watercolor",prompt:"Change style to a delicate watercolor painting, soft pigment bleeds, wet-on-wet technique, hand-painted on cold-press paper."},
-            ]},
-            {cat:"OTHER",items:[
-              {label:"Enhance",prompt:"Enhance the overall image quality by restoring fine details and sharpening the focus. Remove all types of blur, including motion and lens blur, while preserving the original features, textures, and likeness. Increase clarity and micro-contrast without introducing artifacts, ensuring a clean, high-definition result that stays true to the source."},
-              {label:"Text edit",prompt:"Replace the existing text \"[OLD TEXT]\" with the new text \"[NEW TEXT]\" in the image. Replicate the exact typography, font family, letter shapes, color palette, effects, and texturing of the original text perfectly. Maintain the exact same position, scale, and alignment within the scene."},
-              {label:"Try-on",prompt:"Using Image 1 as the subject reference and Image 2 as the outfit reference: Modify only the clothing of the person from Image 1, completely replacing it with the exact outfit, style, textures, materials, and colors shown in Image 2. Retain the exact face, identity, hair, expression, pose, and background from Image 1. Conform the new clothing from Image 2 realistically to the subject's body shape and the lighting environment of Image 1. Maintain the original camera framing.",dual:true},
-            ]},
-          ],
-        },
+        t2i:{categories:[]},
+        edit:{categories:[
+          {cat:"多图编辑",cat_en:"Collage Edit",items:[{label:"拼贴到场景",label_en:"Collage to scene",prompt:"将这幅图像拼贴转化为一个连贯、完整且统一的场景。将所有不同的元素无缝融合为单一、逻辑自洽的风格，严格保持原始拼贴的确切空间布局与相对构图，同时通过逻辑生成缺失的环境、阴影与背景，从而自然地连接所有物体。场景描述：[具体说明整体艺术风格或写实程度、新的特定光照条件、背景环境设定以及整体氛围]",prompt_en:"Transform this image collage into a cohesive, fully realized and unified scene. Seamlessly blend all the disparate elements into a singular, logical style, strictly maintaining the exact spatial arrangement and relative composition of the original collage while logically generating the missing environment, shadows, and context to naturally connect all objects. Scene Description: [Specify the overall art style or level of realism, the new specific lighting conditions, background environment setting, and overall mood here]"}]},
+        ]},
         inpaint:{categories:[
-          {cat:"SKETCH",items:[{label:"Sketch to photo",prompt:"Transform this sketch into a hyper-realistic photographic scene. Interpret the lines as real-world objects with high-quality textures, cinematic lighting, and natural shadows. Maintain the original composition while adding depth, realistic materials, and 8k resolution details."}]},
-          {cat:"COLLAGE",items:[{label:"Collage to scene",prompt:"Transform this image collage into a cohesive, fully realized and unified scene. Seamlessly blend all the disparate elements into a singular, logical style, strictly maintaining the exact spatial arrangement and relative composition of the original collage while logically generating the missing environment, shadows, and context to naturally connect all objects. Scene Description: [Specify the overall art style or level of realism, the new specific lighting conditions, background environment setting, and overall mood here]"}]},
-          {cat:"INPAINT",items:[{label:"Edit masked area",prompt:"Edit the masked area: [DESCRIBE THE CHANGE — add, remove, replace, or modify the content]. Seamlessly blend with the surrounding scene, preserving the original lighting, shadows, depth of field, and photo grain."}]},
-          {cat:"OUTPAINT",items:[{label:"Extend composition",prompt:"Extend the composition of this image. Replace all black or empty spaces with a logical continuation of the background and foreground. Ensure the transition is invisible and the new elements perfectly match the perspective and color palette of the original image. Scene description: [briefly describe what should appear in the expanded areas]"}]},
+          {cat:"草图",cat_en:"Sketch",items:[{label:"草图到照片",label_en:"Sketch to photo",prompt:"将这幅草图转化为超写实摄影场景。将线条诠释为具有高品质纹理、电影级光照与自然阴影的实体物件。在保留原始构图的同时，增添深度、真实材质以及8k分辨率细节。",prompt_en:"Transform this sketch into a hyper-realistic photographic scene. Interpret the lines as real-world objects with high-quality textures, cinematic lighting, and natural shadows. Maintain the original composition while adding depth, realistic materials, and 8k resolution details."}]},
+          {cat:"重绘",cat_en:"Inpaint",items:[{label:"编辑遮罩区域",label_en:"Edit masked area",prompt:"编辑遮罩区域：[描述修改内容 — 添加、移除、替换或修改内容]。与周围场景无缝融合，保留原有的光照、阴影、景深和照片颗粒感。",prompt_en:"Edit the masked area: [DESCRIBE THE CHANGE — add, remove, replace, or modify the content]. Seamlessly blend with the surrounding scene, preserving the original lighting, shadows, depth of field, and photo grain."}]},
+          {cat:"扩图",cat_en:"Outpaint",items:[{label:"扩展组合",label_en:"Extend composition",prompt:"扩展此图像的构图。将所有黑色或空白区域替换为背景与前景的合乎逻辑的延续部分。确保过渡效果不可见，新元素完全契合原图的透视与色彩调色板。场景描述：[简要说明在扩展区域内应呈现的内容]",prompt_en:"Extend the composition of this image. Replace all black or empty spaces with a logical continuation of the background and foreground. Ensure the transition is invisible and the new elements perfectly match the perspective and color palette of the original image. Scene description: [briefly describe what should appear in the expanded areas]"}]},
         ]},
         faceswap:{categories:[
-          {cat:"FACE SWAP (make sure you have a Faceswap LoRA selected in Settings)",items:[{label:"Head swap",prompt:"Replace the head in image 1 with the head from image 2, adapting the facial features to match the artistic style, focus, and environmental lighting of the image 1."}]},
+          {cat:"换脸",cat_en:"Face swap",items:[{label:"换脸",label_en:"Head swap",prompt:"用图像2中的头部替换图1中的头部，调整面部特征以契合图1的艺术风格、焦点和环境光照。",prompt_en:"Replace the head in image 1 with the head from image 2, adapting the facial features to match the artistic style, focus, and environmental lighting of image 1."}]},
         ]},
         pose:{categories:[
-          {cat:"POSE",items:[{label:"Apply pose",prompt:"apply pose from image 1 with reference from image 2"}]},
+          {cat:"骨架",cat_en:"Pose",items:[{label:"应用姿势",label_en:"Apply pose",prompt:"以图像2为参考，应用来自图像1的姿态",prompt_en:"Apply pose from image 1 with reference from image 2"}]},
+          {cat:"迁移",cat_en:"Transfer",items:[{label:"迁移姿势",label_en:"Transfer pose",prompt:"将图2的模特按照图1的姿势，拿着图3的产品",prompt_en:"Place the model from image 2 in the pose from image 1, holding the product from image 3"}]},
         ]},
+        scene:{categories:[
+          {cat:"人物迁移",cat_en:"Person transfer",items:[{label:"人物迁移",label_en:"Person transfer",prompt:"把图2的人物替换进图1，取代图1中原本的人物及其服装，完整保留图1的场景、构图、人物动作姿态与光照氛围，新人物与场景的光影、色调、透视自然融合。",prompt_en:"Replace the person in image 1 with the person from image 2, replacing the original person and their clothing, while fully preserving image 1's scene, composition, pose, and lighting atmosphere. The new person blends naturally with the scene's light, tone, and perspective."}]},
+        ]},
+        style:{categories:[
+          {cat:"风格迁移",cat_en:"Style transfer",items:[{label:"风格迁移",label_en:"Style transfer",prompt:"将图1中的场景转换为具有图2调色的画面",prompt_en:"Transform the scene in image 1 into an image with the color grading of image 2"}]},
+        ]},
+        product:{categories:[]},
       };
 
       const _INSPIRE_DEFAULT=JSON.parse(JSON.stringify(INSPIRE_BY_PILL));
@@ -11743,13 +11734,14 @@ width:"34px",background:C.bg2,border:`1px solid ${C.border}`,borderRadius:"4px",
             _gdef.categories.forEach((_gcat,_gci)=>{
               const _gItems=_gcat.items||[];
               // 关键词命中分类名时, 该分类下全部预设都算命中
-              const _catHit=_gSearchMode==="group"&&String(_gcat.cat||"").toLowerCase().indexOf(_inspireSearchTerm)>=0;
+              const _gcatName=_fkPCat(_gcat);
+              const _catHit=_gSearchMode==="group"&&String(_gcatName||"").toLowerCase().indexOf(_inspireSearchTerm)>=0;
               const _hits=[];
               _gItems.forEach((_git,_gii)=>{
-                const _s=(String(_git.label||"")+" "+String(_git.prompt||"")).toLowerCase();
+                const _s=(String(_fkPLabel(_git))+" "+String(_fkPPrompt(_git))).toLowerCase();
                 if(_catHit||_s.indexOf(_inspireSearchTerm)>=0) _hits.push({_git,_gii,_gci});
               });
-              if(_hits.length) _gGroups.push({cat:_gcat.cat,hits:_hits});
+              if(_hits.length) _gGroups.push({cat:_gcatName,hits:_hits});
             });
             if(!_gGroups.length) return;
             _gsAny=true;
@@ -11762,17 +11754,17 @@ width:"34px",background:C.bg2,border:`1px solid ${C.border}`,borderRadius:"4px",
               const _gPills=mk("div",{display:"flex",flexWrap:"wrap",gap:"6px"});
               _gg.hits.forEach(h=>{
               const _gp=mk("button",{padding:"7px 14px",borderRadius:"999px",cursor:"pointer",fontSize:"10px",fontWeight:"500",lineHeight:"1.5",border:"1px solid "+C.border,background:C.bg1,color:C.text,outline:"none",textAlign:"left",transition:"background .12s,border-color .12s,color .12s"});
-              tx(_gp,h._git.label);
+              tx(_gp,_fkPLabel(h._git));
               _gp.onmouseenter=()=>{ _gp.style.background="rgba(240,255,65,.10)";_gp.style.borderColor=LIME;_gp.style.color="var(--fk-lime-text)"; };
               _gp.onmouseleave=()=>{ _gp.style.background=C.bg1;_gp.style.borderColor=C.border;_gp.style.color=C.text; };
-              _gp.onclick=()=>{ _usePrompt(h._git.prompt); };
+              _gp.onclick=()=>{ _usePrompt(_fkPPrompt(h._git)); };
               _gp.addEventListener("contextmenu",(e)=>{
                 e.preventDefault(); e.stopPropagation();
                 _fkClosePillMenu();
                 const _m=mk("div",{position:"fixed",zIndex:FK_Z.POPUP,display:"flex",flexDirection:"column",gap:"2px",background:C.bg1,border:"1px solid "+C.borderH,borderRadius:"9px",padding:"5px",boxShadow:"0 6px 20px rgba(0,0,0,.55)",minWidth:"130px",maxHeight:"70vh",overflowY:"auto"});
                 _fkPillMenuEl=_m;
                 const _mi=(t,fn)=>{ const b=mk("button",{background:"transparent",border:"none",borderRadius:"6px",padding:"6px 12px",fontSize:"11px",fontWeight:"600",color:C.text,cursor:"pointer",outline:"none",textAlign:"left",whiteSpace:"nowrap"}); tx(b,t); b.onmouseenter=()=>b.style.background="rgba(240,255,65,.14)"; b.onmouseleave=()=>b.style.background="transparent"; b.onclick=(ev)=>{ ev.stopPropagation(); _fkClosePillMenu(); fn(); }; return b; };
-                _m.append(_mi("使用",()=>{ _usePrompt(h._git.prompt); }),_mi("复制提示词",()=>{ try{ navigator.clipboard.writeText(h._git.prompt); }catch(_e){} }));
+                _m.append(_mi("使用",()=>{ _usePrompt(_fkPPrompt(h._git)); }),_mi("复制提示词",()=>{ try{ navigator.clipboard.writeText(_fkPPrompt(h._git)); }catch(_e){} }));
                 document.body.appendChild(_m);
                 const _mw=_m.offsetWidth||130, _mh=_m.offsetHeight||260;
                 let _mx=e.clientX, _my=e.clientY;
@@ -11845,7 +11837,8 @@ width:"34px",background:C.bg2,border:`1px solid ${C.border}`,borderRadius:"4px",
           });
           scroll.addEventListener("wheel",e=>e.stopPropagation(),{passive:true});
           let _hasDual=false;
-          def.categories.forEach(({cat,items},catIdx)=>{
+          def.categories.forEach((_gcat,catIdx)=>{
+            const cat=_fkPCat(_gcat); const items=_gcat.items||[];
             // Category label — if cat contains "(note)", render note part smaller without uppercase
             const catLbl=mk("div",{
               display:"flex",alignItems:"baseline",gap:"5px",flexWrap:"wrap",
@@ -11873,7 +11866,7 @@ const _catDelBtn=mk("button",{background:"transparent",border:"1px solid var(--f
             _catMgmt.append(_catRenBtn,_catDelBtn);
             const _catRenWrap=mk("div",{display:"none",alignItems:"center",gap:"4px",marginLeft:"6px",textTransform:"none",letterSpacing:"normal"});
             const _catRenInp=mk("input",{background:C.bg2,border:"1px solid "+C.border,borderRadius:"999px",color:C.text,fontSize:"9px",padding:"2px 10px",outline:"none",width:"150px"});
-            _catRenInp.value=cat;
+            _catRenInp.value=String(_gcat.cat||"");
             const _catRenOk=mk("button",{background:LIME,color:"#111",border:"none",borderRadius:"999px",padding:"2px 10px",fontSize:"8px",fontWeight:"700",cursor:"pointer",outline:"none"}); tx(_catRenOk,"OK");
             const _catRenNo=mk("button",{background:C.bg3,border:"1px solid "+C.borderH,borderRadius:"999px",padding:"2px 10px",fontSize:"8px",fontWeight:"700",color:C.muted,cursor:"pointer",outline:"none"}); tx(_catRenNo,"Cancel");
             _catRenWrap.append(_catRenInp,_catRenOk,_catRenNo);
@@ -11881,7 +11874,7 @@ const _catDelBtn=mk("button",{background:"transparent",border:"1px solid var(--f
             if(_inspireShowFull) _catMgmt.style.display="inline-flex";
             _catRenBtn.onclick=(e)=>{ e.stopPropagation(); _catMgmt.style.display="none"; _catRenWrap.style.display="inline-flex"; setTimeout(()=>_catRenInp.focus(),20); };
             _catRenNo.onclick=(e)=>{ e.stopPropagation(); _catRenWrap.style.display="none"; _catMgmt.style.display="inline-flex"; };
-            const _catRenCommit=async()=>{ const nm=_catRenInp.value.trim(); if(!nm){ _catRenWrap.style.display="none"; _catMgmt.style.display="inline-flex"; return; } def.categories[catIdx].cat=nm; await _saveDiscoverPrompts(); _inspirePromptsLoaded=false; _buildInspireBody(); };
+            const _catRenCommit=async()=>{ const nm=_catRenInp.value.trim(); if(!nm){ _catRenWrap.style.display="none"; _catMgmt.style.display="inline-flex"; return; } def.categories[catIdx].cat=nm; if(def.categories[catIdx].cat_en) delete def.categories[catIdx].cat_en; await _saveDiscoverPrompts(); _inspirePromptsLoaded=false; _buildInspireBody(); };
             _catRenOk.onclick=(e)=>{ e.stopPropagation(); _catRenCommit(); };
             _catRenInp.onkeydown=(e)=>{ if(e.key==="Enter"){ e.preventDefault(); _catRenCommit(); } };
             let _catDelArmed=false;
@@ -11891,7 +11884,8 @@ const _catDelBtn=mk("button",{background:"transparent",border:"1px solid var(--f
             // Container for detail panels (below pills row)
             const detailsArea=mk("div",{display:"flex",flexDirection:"column",gap:"4px",marginTop:"2px"});
             let _openDetailIdx=-1; // which pill's detail is currently open
-            items.forEach(({label,prompt,dual},itemIdx)=>{
+            items.forEach((_it,itemIdx)=>{
+              const label=_fkPLabel(_it); const prompt=_fkPPrompt(_it); const dual=_it.dual;
               if(dual) _hasDual=true;
               const pill=mk("button",{
                 padding:dual?"5px 10px 5px 8px":"7px 14px",
@@ -11961,7 +11955,11 @@ const detailTrBtn=mk("button",{background:"transparent",border:"1px solid var(--
               let _trBusy=false;
               detailTrBtn.onclick=async(e)=>{ e.stopPropagation(); if(_trBusy)return; if(!(label||"").trim()&&!(prompt||"").trim()){tx(_trLbl,"Empty");setTimeout(()=>tx(_trLbl,"Translate"),1200);return;} _trBusy=true;detailTrBtn.style.opacity=".55";tx(_trLbl,"…");
                 const _tr1=async(s)=>{ if(!(s||"").trim())return s; const rr=await fetch("/flux_klein/translate",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({text:s,to:"auto"})}); const j=await rr.json(); if(j.error)throw new Error(j.error); return j.unchanged?s:(j.translated||s); };
-                try{ const nl=await _tr1(label); const np=await _tr1(prompt); const entry={label:nl,prompt:np}; if(dual)entry.dual=true; items[itemIdx]=entry; await _saveDiscoverPrompts(); label=nl; prompt=np; tx(detailLbl,nl); tx(detailPromptTxt,np); if(editForm.style.display==="flex"){ editTitleInp.value=nl; editPromptTA.value=np; } tx(_trLbl,"✓"); setTimeout(()=>tx(_trLbl,"Translate"),1400); }
+                try{ const nl=await _tr1(label); const np=await _tr1(prompt); const entry={label:nl,prompt:np}; if(dual)entry.dual=true;
+                  // 翻译后保留另一语言原文：中文模式翻译→补英文字段；英文模式翻译→补中文字段
+                  if(_fkLang==="en"){ entry.label_en=_it.label; entry.prompt_en=_it.prompt; }
+                  else { entry._zh_label=_it.label; entry._zh_prompt=_it.prompt; }
+                  items[itemIdx]=entry; await _saveDiscoverPrompts(); label=nl; prompt=np; tx(detailLbl,nl); tx(detailPromptTxt,np); if(editForm.style.display==="flex"){ editTitleInp.value=nl; editPromptTA.value=np; } tx(_trLbl,"✓"); setTimeout(()=>tx(_trLbl,"Translate"),1400); }
                 catch(err){ tx(_trLbl,"Failed"); setTimeout(()=>tx(_trLbl,"Translate"),1600); console.warn("[detail translate]",err); }
                 _trBusy=false;detailTrBtn.style.opacity="1"; };
               detailTop.append(detailLbl,detailUseBtn,detailCopyBtn,detailTrBtn,detailEditBtn,detailDelWrap);
@@ -11999,6 +11997,9 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
               editUpdateBtn.onclick=async()=>{
                 const t=editTitleInp.value.trim(),p=editPromptTA.value.trim(); if(!t||!p) return;
                 const entry={label:t,prompt:p}; if(editDualChk.checked) entry.dual=true;
+                // 编辑后保留另一语言原文
+                if(_fkLang==="en"){ if(_it.label_en) entry.label_en=_it.label_en; if(_it.prompt_en) entry.prompt_en=_it.prompt_en; }
+                else { if(_it._zh_label) entry._zh_label=_it._zh_label; if(_it._zh_prompt) entry._zh_prompt=_it._zh_prompt; }
                 items[itemIdx]=entry; await _saveDiscoverPrompts(); _inspirePromptsLoaded=false; _buildInspireBody();
               };
               detail.append(detailTop,detailPromptTxt,editForm);
@@ -12095,7 +12096,7 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
               padding:"10px 12px",background:"rgba(240,255,65,.04)",boxSizing:"border-box",
             });
             const addFormTitle=mk("div",{fontSize:"8px",fontWeight:"700",color:"var(--fk-lime-text)",letterSpacing:".08em",textTransform:"uppercase",marginBottom:"2px"});
-            tx(addFormTitle,_T("Add to ")+cat.split("(")[0].trim());
+            tx(addFormTitle,_T("Add to ")+String(_gcat.cat||"").split("(")[0].trim());
             const addTitleInp=mk("input",{
               background:C.bg2,border:`1px solid ${C.border}`,borderRadius:"999px",
               color:C.text,fontSize:"13px",padding:"8px 14px",outline:"none",
@@ -15117,6 +15118,16 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
       // UPSCALE keeps the full layout (prompt box, seed row, batch, advanced) so switching
       // modes doesn't reflow the panel and both layouts keep working — the controls SeedVR2
       // doesn't use are just dimmed and made inert.
+      // 色彩迁移模式下，提示词输入框与工具栏（预设库/复制/翻译/+LoRA 等）不参与生成，禁用并置灰。
+      window.__fkToneColor = (S.toneColorMode === "color");
+      function _applyTonePromptLock(){
+        const lock = (typeof activePill !== "undefined" && activePill === "tone" && S.toneColorMode === "color");
+        if(typeof promptWrap !== "undefined" && promptWrap){
+          promptWrap.style.opacity = lock ? "0.35" : "";
+          promptWrap.style.pointerEvents = lock ? "none" : "";
+        }
+        if(typeof promptTA !== "undefined" && promptTA) promptTA.disabled = !!lock;
+      }
       const _setUpscaleDisabled=(off)=>{
         const dim=(el,disabled)=>{
           if(!el) return;
@@ -15128,6 +15139,7 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
         dim(_batchWrap,off);
         dim(advPanel,off);
         if(promptTA) promptTA.disabled=!!off;
+        if(!off) { try{ _applyTonePromptLock(); }catch(_e){} }
       };
       function updatePillVisibility(){
         const isUpscale=activePill==="upscale";
