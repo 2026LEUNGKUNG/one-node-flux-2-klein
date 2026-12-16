@@ -2,7 +2,7 @@ import { app } from "../../scripts/app.js";
 import { api } from "../../scripts/api.js";
 // Build banner — check F12 console to confirm which version the browser loaded.
 const FK_NAME = "FluxKlein";
-const FK_VERSION = "1.20.14";
+const FK_VERSION = "1.20.15";
 const FK_BUILD = FK_NAME + " v" + FK_VERSION;
 try{console.log("[FK build] "+FK_BUILD);}catch(e){}
 console.log('[FK] '+FK_BUILD);
@@ -13820,7 +13820,7 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
         })();
         S._pendingMeta={
           prompt:_isUpscaleSnap?"":_basePrompt,
-          w:_upSnapDims?_upSnapDims.w:getEffectiveW(), h:_upSnapDims?_upSnapDims.h:getEffectiveH(),
+          w:_upSnapDims?_upSnapDims.w:(_isWashSnap&&S.editUseOrigSize&&_paintDimsW?_paintDimsW:getEffectiveW()), h:_upSnapDims?_upSnapDims.h:(_isWashSnap&&S.editUseOrigSize&&_paintDimsH?_paintDimsH:getEffectiveH()),
           mode:_snapMode,
           ...(_isUpscaleSnap?{upscaleFactor:+S.upscaleFactor||2}:{}),
           image1:_isUpscaleSnap?(_upSlot.name||null):(_isPaintSnap||_isDepthSnap||_isWashSnap?(_paintSlot.name||null):(_isProductSnap?(S.productImage||null):(_isSceneSnap?(S.scScene||null):(_isStyleSnap?(S.stContent||null):(_isFaceswapSnap?(S.fsTarget||null):(activePill==="pose"?(S.poseRef||null):(activePill==="edit"?(S.image1Name||null):null))))))),
@@ -14225,12 +14225,13 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
           for(const _wk in prompt) delete prompt[_wk];
           const _wImg=(_paintSlot.name||"example.png");
           const _wD={w:_paintDimsW,h:_paintDimsH};
+          let _exactW=0,_exactH=0;
           // 洗图输出尺寸跟随“按长边缩放”开关：开启时用原图尺寸，关闭时按设定长边等比缩放（与 depth 分支一致）
           const _wRL=(S.editUseOrigSize&&_wD.w&&_wD.h)?Math.max(_wD.w,_wD.h):Math.max(0,(+S.editResizeLonger||1280));
           let _ww,_wh;
           // Flux2 latent 以 16 像素为最小单位，非 16 倍数会被后端 //16 向下截断；
           // 这里用最近 16 对齐，保证提交值==后端实际输出，避免尺寸被悄悄改小。
-          if(S.editUseOrigSize&&_wD.w&&_wD.h){ _ww=snapRes(_wD.w); _wh=snapRes(_wD.h); }
+          if(S.editUseOrigSize&&_wD.w&&_wD.h){ _ww=snapRes(_wD.w); _wh=snapRes(_wD.h); _exactW=_wD.w; _exactH=_wD.h; }
           else if(_wRL>0&&_wD.w&&_wD.h){ const _sc=_wRL/Math.max(_wD.w,_wD.h); _ww=snapRes(Math.round(_wD.w*_sc)); _wh=snapRes(Math.round(_wD.h*_sc)); }
           else { _ww=Math.max(16,_wRL||1024); _wh=Math.max(16,_wRL||1024); }
           prompt["FKW:load"]={class_type:"LoadImage",inputs:{image:_wImg},_meta:{title:"Input Image"}};
@@ -14252,7 +14253,7 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
           prompt["FKW:dec"]={class_type:"VAEDecode",inputs:{samples:["FKW:ks",0],vae:["FKW:vae",0]},_meta:{title:"Decode"}};
           prompt["FKW:save"]={class_type:"SaveImage",inputs:{images:["FKW:dec",0],filename_prefix:"one-node-flux-2-klein/FK"},_meta:{title:"Save"}};
           // 洗图统一走合成链：destination=原图按目标尺寸缩放（开长边缩放时为缩放尺寸），生成结果缩放对齐，蒙版外保留原像素
-          { const _oW=_ww, _oH=_wh;
+          { const _oW=(_exactW||_ww), _oH=(_exactH||_wh);
             prompt["FKW:orig"]={class_type:"ImageScale",inputs:{image:["FKW:load",0],upscale_method:"lanczos",width:_oW,height:_oH,crop:"disabled"},_meta:{title:"Original Size"}};
             prompt["FKW:compback"]={class_type:"ImageScale",inputs:{image:["FKW:dec",0],upscale_method:"lanczos",width:_oW,height:_oH,crop:"disabled"},_meta:{title:"Match Original Size"}};
             if(_maskName && _maskName!=="__outpaint__"){
@@ -14265,6 +14266,7 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
             }
             prompt["FKW:comp"]={class_type:"ImageCompositeMasked",inputs:{destination:["FKW:orig",0],source:["FKW:compback",0],x:0,y:0,resize_source:false,mask:["FKW:maskto",0]},_meta:{title:"Composite Masked"}};
             prompt["FKW:save"].inputs.images=["FKW:comp",0];
+          prompt["FKW:save"]._meta={title:"Save",exact_output_size:((_exactW&&_exactH)?[_exactW,_exactH]:[_ww,_wh])};
           }
           prompt["FKW:avg"]={class_type:"ConditioningAverage",inputs:{conditioning_to:["FKW:refp",0],conditioning_from:["FKW:txt",0],conditioning_to_strength:(S.washStrength!==undefined?+S.washStrength:1)},_meta:{title:"Reference Strength"}};
           if(extModel){ delete prompt["FKW:unet"]; }
@@ -16535,7 +16537,7 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
       // _galNeedsRefresh is set to true in showFinal so gallery auto-refreshes on next open
       // ── ASSEMBLE ─────────────────────────────────────────────────────────
             // ── Chat assistant panel (local Ollama vision model, libtv-style) ─────
-      var _chatModel = "qwen3-vl:4b";
+      var _chatModel = "qwen3-vl:8b-thinking";
       var _chatBackend = "local"; var _chatCloud = {enabled:false, base_url:"", model:"", has_key:false}; var _chatLocalModels=[];
       var _chatReady = false;
       var _chatBusy = false;
