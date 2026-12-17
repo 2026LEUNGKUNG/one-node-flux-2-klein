@@ -1453,16 +1453,18 @@ _DEPTH_DEFAULT_INSTR = "请用中文详细描述这张图片的主体、服装�
 
 
 def _fk_extract_caption(msg):
-    # qwen3-vl:8b-thinking puts the final answer in content once it finishes
-    # thinking; if content is empty (truncated), fall back to the thinking
-    # text with any  tags stripped.
+    # qwen3-vl:8b-thinking 把最终答案放在 content，缺 content 时回退到 thinking。
     content = (msg.get("content") or "").strip()
-    if content:
-        return content
     tk = msg.get("thinking") or ""
     tk = _fk_re.sub(r"</?think>", "", tk).strip()
-    return tk
-
+    raw = content or tk
+    try:
+        from .fk_caption_clean import _fk_clean_caption
+    except Exception:
+        _fk_clean_caption = None
+    if _fk_clean_caption is None:
+        return raw.strip()
+    return _fk_clean_caption(raw)
 
 async def _reverse_prompt_route(request):
     import aiohttp
