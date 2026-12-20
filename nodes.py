@@ -1449,7 +1449,16 @@ _DEPTH_INSTR = {
     "Creative - Short Story": "请用中文根据这张图片创作一段简短的画面描述（像一个小故事的开场），作为AI出图提示词，控制在200字以内，不要总结。",
     "Creative - Refine & Expand Prompt": "请用中文观察这张图片，创作一段精炼且富有画面感的AI出图提示词，适当扩展细节，控制在300字以内，不要总结。",
 }
-_DEPTH_DEFAULT_INSTR = "请用中文详细描述这张图片的主体、服装、动作、构图、光影与氛围，作为AI出图提示词，控制在200字以内，不要总结。"
+_DEPTH_DEFAULT_INSTR = "请用中文详细描述这张图片的主体、服装、动作、构图、光影与氛围，作为AI出图提示词，控制在200字以内，不要总结。"
+
+
+_FK_STRICT_WRAP = "请直接输出这段图片的AI出图提示词正文，不要任何分析过程、不要分点、不要标签、不要前言后缀，只输出提示词本身。"
+
+
+def _fk_strict_instr(instr):
+    # 思考型 VLM 即使 think=false 也会输出分析结构；加统一强指令前缀，要求只输出提示词本体。
+    return _FK_STRICT_WRAP + (instr or "")
+
 
 
 def _fk_extract_caption(msg):
@@ -1485,7 +1494,7 @@ async def _reverse_prompt_route(request):
         return web.json_response({"error": "read failed: %s" % e}, status=500)
     b64 = _fk_b64.b64encode(raw).decode("ascii")
     preset = (body.get("preset") or "").strip()
-    instr = _DEPTH_INSTR.get(preset) or _DEPTH_DEFAULT_INSTR
+    instr = _fk_strict_instr(_DEPTH_INSTR.get(preset) or _DEPTH_DEFAULT_INSTR)
     model = (body.get("model") or _CHAT_DEFAULT_MODEL).strip()
     think = bool(body.get("think", False))
     try:
