@@ -1445,7 +1445,7 @@ _DEPTH_INSTR = {
     "Prompt Style - Detailed": "请用中文详细描述这张图片的主体、服装、动作、前景、背景、构图、光影与氛围，作为AI出图提示词，控制在300字以内，不要总结。",
     "Prompt Style - Extreme Detailed": "你是一位专业的AI图像生成提示词工程师。请详细描述这张图像主体、服装、动作、前景、中景、背景、构图、视觉引导、光影氛围等细节并创作出具有深度、氛围和艺术感的中文图像提示词。要求：中文提示词，不出现对水印的描述，不出现无关的文字符号，不需要总结，限制在800字以内。",
     "Prompt Style - Cinematic": "请用中文以电影感的语言描述这张图片的镜头、构图、光影、色调与氛围，作为AI出图提示词，控制在300字以内，不要总结。",
-    "Creative - Detailed Analysis": "请用中文详细分析这张图片的主体、场景、构图、色彩、光影与情绪，并据此创作一段富有细节的AI出图提示词，控制在400字以内，不要总结。",
+    "Creative - Detailed Analysis": "请用中文创作一段富有细节与画面感的AI出图提示词，融合图片中的主体、场景、构图、色彩、光影与情绪等元素，控制在400字以内，不要总结。",
     "Creative - Short Story": "请用中文根据这张图片创作一段简短的画面描述（像一个小故事的开场），作为AI出图提示词，控制在200字以内，不要总结。",
     "Creative - Refine & Expand Prompt": "请用中文观察这张图片，创作一段精炼且富有画面感的AI出图提示词，适当扩展细节，控制在300字以内，不要总结。",
 }
@@ -1473,7 +1473,13 @@ def _fk_extract_caption(msg):
         _fk_clean_caption = None
     if _fk_clean_caption is None:
         return raw.strip()
-    return _fk_clean_caption(raw)
+    result = _fk_clean_caption(raw)
+    try:
+        from .fk_caption_clean import _fk_strip_analysis
+        result = _fk_strip_analysis(result)
+    except Exception:
+        pass
+    return result
 
 async def _reverse_prompt_route(request):
     import aiohttp

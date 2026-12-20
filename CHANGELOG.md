@@ -276,3 +276,8 @@ AI 助手接入云端 API 并重构交互，去除模板化指令让模型自主
 ## [早期历史]
 原作 yanokusnir 的功能演进（T2I/I2I/EDIT/PAINT/FACESWAP/POSE/UPSCALE 等）
 见原作仓库与其 README 的 Changelog。
+# v1.20.18
+
+- 深度/线条反推："创意-详细分析"预设指令改为直接创作提示词，不再要求"详细分析"，避免与严格前缀矛盾
+- 新增 `_fk_strip_analysis` 清洗函数：剥离"主体：…服装：…"等分维度分析体，只保留最终提示词
+- `_fk_extract_caption` 串联清洗：先剥前缀，再剥分析体

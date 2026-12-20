@@ -1,5 +1,6 @@
 import re
 _fk_re = re
+NL = chr(10)
 
 def _fk_clean_caption(text):
     t = (text or "").strip()
@@ -18,3 +19,29 @@ def _fk_clean_caption(text):
     if len(t) >= 2 and t[0] == t[-1] and t[0] in (chr(34), chr(39)):
         t = t[1:-1].strip()
     return t.strip()
+
+def _fk_strip_analysis(text):
+    # strip analysis-style output; keep only the final prompt body
+    t = (text or "").strip()
+    if not t:
+        return t
+    _FINAL = _fk_re.compile(r"^(?:最终提示词|最终提示|出图提示词|提示词|Prompt|prompt)\s*[：:]", _fk_re.MULTILINE)
+    _last = None
+    for _m in _FINAL.finditer(t):
+        _last = _m
+    if _last is not None:
+        after = t[_last.end():].strip()
+        if len(after) >= 20:
+            return after
+    _LABELS = "主体|服装|动作|场景|构图|光影|氛围|情绪|色彩|前景|背景|中景|视角|色调|风格|细节|元素|人物|环境|光线|表情|姿态|道具|装饰|纹理|材质|气氛|感觉|画面"
+    _AL = _fk_re.compile(r"^[-\u2022]?\s*[" + chr(34) + chr(39) + chr(8220) + chr(8221) + chr(8216) + chr(8217) + "]?(?:" + _LABELS + ")[：:]", _fk_re.MULTILINE)
+    lines = t.split(NL)
+    last_label_idx = -1
+    for i, line in enumerate(lines):
+        if _AL.match(line.strip()):
+            last_label_idx = i
+    if last_label_idx >= 0:
+        after = NL.join(lines[last_label_idx + 1:]).strip()
+        if len(after) >= 20:
+            return after
+    return t
