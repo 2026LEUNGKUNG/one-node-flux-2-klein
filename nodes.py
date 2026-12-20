@@ -1481,6 +1481,42 @@ def _fk_extract_caption(msg):
         pass
     return result
 
+async def _fk_reverse_cloud(b64, instr, temp, mt):
+    """云端反推提示词（OpenAI 兼容 /chat/completions）。失败返回 (None, "")。"""
+    import aiohttp
+    cfg = _load_config()
+    base = (cfg.get("chat_cloud_base_url") or "").strip().rstrip("/")
+    key = (cfg.get("chat_cloud_api_key") or "").strip()
+    model = (cfg.get("chat_cloud_model") or "").strip()
+    if not base or not key or not model:
+        return None, ""
+    payload = {
+        "model": model,
+        "messages": [{"role": "user", "content": [
+            {"type": "text", "text": instr},
+            {"type": "image_url", "image_url": {"url": "data:image/png;base64," + b64}},
+        ]}],
+        "stream": False,
+        "max_tokens": max(512, int(mt) * 3),
+        "temperature": float(temp),
+    }
+    headers = {"Authorization": "Bearer " + key, "Content-Type": "application/json"}
+    try:
+        async with aiohttp.ClientSession(trust_env=False) as sess:
+            async with sess.post(base + "/chat/completions", json=payload, headers=headers,
+                                 timeout=aiohttp.ClientTimeout(total=180)) as resp:
+                if resp.status != 200:
+                    return None, ""
+                data = await resp.json()
+        ch = data.get("choices") or [{}]
+        msg = ch[0].get("message") or {}
+        content = (msg.get("content") or "").strip()
+        if not content:
+            return None, ""
+        return _fk_extract_caption({"content": content}), model
+    except Exception:
+        return None, ""
+
 async def _reverse_prompt_route(request):
     import aiohttp
     try:
@@ -1511,6 +1547,11 @@ async def _reverse_prompt_route(request):
         temp = float(body.get("temperature"))
     except Exception:
         temp = 0.8
+    # 跟随 AI 助手模型选择：backend=cloud 时走云端 OpenAI 兼容接口，失败回退本地
+    if (body.get("backend") or "").strip() == "cloud":
+        _cap, _cmodel = await _fk_reverse_cloud(b64, instr, temp, mt)
+        if _cap is not None:
+            return web.json_response({"caption": _cap, "model": _cmodel, "backend": "cloud"})
     num_predict = max(1200, mt * 3)
     payload = {
         "model": model,

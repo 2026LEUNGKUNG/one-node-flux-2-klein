@@ -2,7 +2,7 @@ import { app } from "../../scripts/app.js";
 import { api } from "../../scripts/api.js";
 // Build banner — check F12 console to confirm which version the browser loaded.
 const FK_NAME = "FluxKlein";
-const FK_VERSION = "1.20.18";
+const FK_VERSION = "1.20.19";
 const FK_BUILD = FK_NAME + " v" + FK_VERSION;
 try{console.log("[FK build] "+FK_BUILD);}catch(e){}
 console.log('[FK] '+FK_BUILD);
@@ -4149,7 +4149,8 @@ const helpVer=mk("span",{fontSize:"10px",fontWeight:"600",color:C.muted,marginLe
             _paintDimsLbl.onclick=null;
             _paintDimsLbl.title="";
           }
-          // Snap preview only for sketch mode (EmptyLatent used); other modes honor editUseOrigSize
+          // Snap preview only for sketch mode (EmptyLatent used); depth/line/wash now
+          // composite back to the exact input size, so no intermediate-size hint is needed.
           if(_paintMode==="sketch"){
             const sw=snapRes(_paintDimsW), sh=snapRes(_paintDimsH);
             if(sw!==_paintDimsW||sh!==_paintDimsH){
@@ -4360,7 +4361,8 @@ const _paintSubSeg=_mkSubModeSeg("Mode",[{v:"sketch",t:"Sketch"},{v:"outpaint",t
         const _showRef=(_paintSegKey()!=="outpaint");
         _washRefRow.style.display=_showRef?"flex":"none"; if(_showRef) _washRefRebuild();
         _batchWrap.style.display=_canBatch()?"block":"none";
-        _editResizeRow.style.display=(!dep&&_paintSegKey()!=="sketch")?"flex":"none";
+        // 深度/线条模式也显示"按长边缩放"行：徽章切到灰色（手动尺寸）时可直接看到并修改目标长边
+        _editResizeRow.style.display=(_paintSegKey()!=="sketch")?"flex":"none";
         if(_editResizeRow.style.display!=="none") _editScaleApplyState();
         if(!dep){ _depthPrevImg.style.display="none"; _depthSaveBtn.style.display="none"; }
         else if(_depthPrevImg._depthUrl){ _depthSaveBtn.style.display="block"; }
@@ -13820,7 +13822,7 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
         })();
         S._pendingMeta={
           prompt:_isUpscaleSnap?"":_basePrompt,
-          w:_upSnapDims?_upSnapDims.w:(_isWashSnap&&S.editUseOrigSize&&_paintDimsW?_paintDimsW:getEffectiveW()), h:_upSnapDims?_upSnapDims.h:(_isWashSnap&&S.editUseOrigSize&&_paintDimsH?_paintDimsH:getEffectiveH()),
+          w:_upSnapDims?_upSnapDims.w:(_paintDimsW&&S.editUseOrigSize&&(_isWashSnap||_isDepthSnap)?_paintDimsW:getEffectiveW()), h:_upSnapDims?_upSnapDims.h:(_paintDimsH&&S.editUseOrigSize&&(_isWashSnap||_isDepthSnap)?_paintDimsH:getEffectiveH()),
           mode:_snapMode,
           ...(_isUpscaleSnap?{upscaleFactor:+S.upscaleFactor||2}:{}),
           image1:_isUpscaleSnap?(_upSlot.name||null):(_isPaintSnap||_isDepthSnap||_isWashSnap?(_paintSlot.name||null):(_isProductSnap?(S.productImage||null):(_isSceneSnap?(S.scScene||null):(_isStyleSnap?(S.stContent||null):(_isFaceswapSnap?(S.fsTarget||null):(activePill==="pose"?(S.poseRef||null):(activePill==="edit"?(S.image1Name||null):null))))))),
@@ -14152,6 +14154,12 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
               if(S.editUseOrigSize){ _ow=_edD.w; _oh=_edD.h; }
               else if((+S.editResizeLonger||0)>0){ const _sc=(+S.editResizeLonger)/Math.max(_edD.w,_edD.h); _ow=Math.round(_edD.w*_sc/16)*16; _oh=Math.round(_edD.h*_sc/16)*16; }
               if(_ow&&_oh){
+                // Flux2 latent 以 16 像素为最小单位：非 16 倍数的尺寸会被后端 //16 向下截断，
+                // 导致输出比输入小（如 569×854 → 560×848）。生成尺寸统一 snap 到 16 倍数，
+                // 同时记录精确目标尺寸，最后用 ImageScale 合成回精确尺寸（与洗图分支一致）。
+                const _exactW=S.editUseOrigSize?(_edD.w||0):0, _exactH=S.editUseOrigSize?(_edD.h||0):0;
+                _ow=snapRes(_ow); _oh=snapRes(_oh);
+                const _fw=(_exactW&&_exactH)?_exactW:_ow, _fh=(_exactW&&_exactH)?_exactH:_oh;
                 const _capL=1536;
                 const _needUp=(S.lineAutoUp!==false)&&(Math.max(_ow,_oh)>_capL)&&S.upscaleModel&&S.upscaleVae; // 批次BR: 去掉editUseOrigSize门槛，未激活时同样封顶+自动放大
                 let _sw=_ow,_sh=_oh;
@@ -14160,11 +14168,11 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
                 // source images scale BOTH sides up proportionally to clear the floor.
                 let _ew=_sw, _eh=_sh;
                 { const _mn=Math.min(_ew,_eh); if(_mn<512){ const _f=512/_mn; _ew=Math.round(_ew*_f/8)*8; _eh=Math.round(_eh*_f/8)*8; } }
-                prompt[PFX+":edit"].inputs.width=Math.max(512,Math.min(4096,_ew)); prompt[PFX+":edit"].inputs.height=Math.max(512,Math.min(4096,_eh));
+                prompt[PFX+":edit"].inputs.width=Math.max(512,Math.min(4096,snapRes(_ew))); prompt[PFX+":edit"].inputs.height=Math.max(512,Math.min(4096,snapRes(_eh))); // PainterFluxImageEdit hard cap 4096; snap 到 16 倍数防止后端截断
                 if(_needUp){
                   // Inline SeedVR2: sample small (fast), then upscale the decoded result back to the original size.
                   const _t=Math.max(128,Math.min(1024,parseInt(S.upscaleTile)||512));
-                  prompt["FKX:up"]={class_type:"ImageScale",inputs:{image:[PFX+":dec",0],upscale_method:"lanczos",width:Math.max(64,Math.min(4096,_ow)),height:Math.max(64,Math.min(4096,_oh)),crop:"disabled"},_meta:{title:"Pre-upscale"}};
+                  prompt["FKX:up"]={class_type:"ImageScale",inputs:{image:[PFX+":dec",0],upscale_method:"lanczos",width:Math.max(64,Math.min(16384,_fw)),height:Math.max(64,Math.min(16384,_fh)),crop:"disabled"},_meta:{title:"Pre-upscale"}};
                   prompt["FKX:pre"]={class_type:"SeedVR2Preprocess",inputs:{resized_images:["FKX:up",0]},_meta:{title:"SeedVR2 Preprocess"}};
                   prompt["FKX:vae"]={class_type:"VAELoader",inputs:{vae_name:S.upscaleVae},_meta:{title:"SeedVR2 VAE"}};
                   prompt["FKX:unet"]={class_type:"UNETLoader",inputs:{unet_name:S.upscaleModel,weight_dtype:"default"},_meta:{title:"SeedVR2 UNet"}};
@@ -14174,6 +14182,11 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
                   prompt["FKX:dec"]={class_type:"VAEDecodeTiled",inputs:{tile_size:_t,overlap:Math.round(_t/4),temporal_size:4096,temporal_overlap:8,samples:["FKX:samp",0],vae:["FKX:vae",0]},_meta:{title:"Decode Tiled"}};
                   prompt["FKX:post"]={class_type:"SeedVR2PostProcessing",inputs:{color_correction_method:(S.upCC||"wavelet"),images:["FKX:dec",0],original_resized_images:["FKX:up",0]},_meta:{title:"SeedVR2 Post"}};
                   if(prompt[PFX+":save"]) prompt[PFX+":save"].inputs.images=["FKX:post",0];
+                } else if((_fw!==_ow||_fh!==_oh)&&prompt[PFX+":save"]){
+                  // 生成结果是 16 对齐尺寸：缩放回精确目标尺寸，保证最终输出与输入完全一致
+                  prompt[PFX+":scaleback"]={class_type:"ImageScale",inputs:{image:[PFX+":dec",0],upscale_method:"lanczos",width:_fw,height:_fh,crop:"disabled"},_meta:{title:"Match Original Size"}};
+                  prompt[PFX+":save"].inputs.images=[PFX+":scaleback",0];
+                  prompt[PFX+":save"]._meta={title:"Save",exact_output_size:[_fw,_fh]};
                 }
               }
             }
@@ -14184,11 +14197,11 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
               let _revCap="";
               try{
                 const _rr=await api.fetchApi("/flux_klein/reverse_prompt",{method:"POST",headers:{"Content-Type":"application/json"},
-                  body:JSON.stringify({image:img,preset:(S.depthPreset||"Prompt Style - Tags"),temperature:(S.depthTemp!==undefined?+S.depthTemp:0.8),max_tokens:(+S.depthMaxTokens||256),think:(S.depthThinking===true),model:((typeof _chatModel!=="undefined"&&_chatModel!=="__cloud__"&&_chatModel)?_chatModel:"")})});
+                  body:JSON.stringify({image:img,preset:(S.depthPreset||"Prompt Style - Tags"),temperature:(S.depthTemp!==undefined?+S.depthTemp:0.8),max_tokens:(+S.depthMaxTokens||256),think:(S.depthThinking===true),model:((typeof _chatModel!=="undefined"&&_chatModel!=="__cloud__"&&_chatModel)?_chatModel:""),backend:((typeof _chatBackend!=="undefined"&&_chatBackend==="cloud")?"cloud":"local")})});
                 const _rd=await _rr.json();
                 if(_rd.error) throw new Error(_rd.error);
                 _revCap=(_rd.caption||"").trim();
-              }catch(_re){ showError("反推提示词失败（Ollama）："+fmtErr(_re)); resetBtn(); return; }
+              }catch(_re){ showError("反推提示词失败："+fmtErr(_re)); resetBtn(); return; }
               if(S.generating===false){ resetBtn(); return; }
               if(_activeVlmTextEl && _revCap){ _activeVlmTextEl.value=_revCap; }
               ["FKD:llm","FKD:params","FKD:vlm","FKD:concat","FKD:extra","FKD:vlmtext"].forEach(_nid=>{ delete prompt[_nid]; });
@@ -17096,9 +17109,9 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
       function _chatNewSession(){ _chatSessions.push({id:_chatNextId,history:[]}); _chatActiveId=_chatNextId; _chatNextId++; _chatAttachList=[]; _chatClearAttach(); _chatClearQuote(); _chatRenderThread(); _chatRefreshSessTitle(); }
       function _chatClearSession(){ _chatSess().history=[]; _chatAttachList=[]; _chatClearAttach(); _chatClearQuote(); _chatRenderThread(); }
 
-      function _chatSyncSel(){ try{ var sel=chatModelSel; if(!sel) return; sel.innerHTML=""; (_chatLocalModels||[]).forEach(function(n){ var o=document.createElement("option"); o.value=n; o.textContent=n; sel.appendChild(o); }); if(_chatCloud.model && _chatCloud.has_key){ var co=document.createElement("option"); co.value="__cloud__"; co.textContent="☁ 云端 "+_chatCloud.model; sel.appendChild(co); } if(!sel.options.length){ var po=document.createElement("option"); po.value=""; po.disabled=true; po.selected=true; po.textContent=_T("\u6ca1\u6709\u53ef\u7528\u6a21\u578b"); sel.appendChild(po); } if(_chatBackend==="cloud" && _chatCloud.model && _chatCloud.has_key){ sel.value="__cloud__"; } else if(_chatLocalModels.indexOf(_chatModel)>=0){ sel.value=_chatModel; } else if(_chatLocalModels.length){ sel.value=_chatLocalModels[0]; } }catch(e){} }
+      function _chatSyncSel(){ try{ var sel=chatModelSel; if(!sel) return; sel.innerHTML=""; (_chatLocalModels||[]).forEach(function(n){ var o=document.createElement("option"); o.value=n; o.textContent=n; sel.appendChild(o); }); if(_chatCloud.model && _chatCloud.has_key){ var co=document.createElement("option"); co.value="__cloud__"; co.textContent="☁ 云端 "+_chatCloud.model; sel.appendChild(co); } if(!sel.options.length){ var po=document.createElement("option"); po.value=""; po.disabled=true; po.selected=true; po.textContent=_T("\u6ca1\u6709\u53ef\u7528\u6a21\u578b"); sel.appendChild(po); } if(_chatBackend==="cloud" && _chatCloud.model && _chatCloud.has_key){ sel.value="__cloud__"; } else if(_chatLocalModels.indexOf(_chatModel)>=0){ sel.value=_chatModel; } else if(_chatLocalModels.length){ sel.value=_chatLocalModels[0]; } if(typeof chatModelTag!=="undefined" && chatModelTag){ _chatModelTag(_chatBackend==="cloud"?_bi("当前：云端 ","Current: cloud ")+_chatCloud.model:_bi("当前：本地 ","Current: local ")+(_chatLocalModels.indexOf(_chatModel)>=0?_chatModel:(_chatLocalModels[0]||""))); } }catch(e){} }
       function _chatCloudLoad(){ try{ return fetch("/flux_klein/chat_cloud").then(function(rr){return rr.json();}).then(function(d){ _chatCloud={enabled:!!d.enabled, base_url:d.base_url||"", model:d.model||"", has_key:!!d.has_key}; if(_chatCloud.enabled && _chatCloud.model && _chatCloud.has_key){ _chatBackend="cloud"; } }).catch(function(){}); }catch(e){ return Promise.resolve(); } }
-      async function _chatEnsureCloud(){ if(!_chatCloud.enabled){ _chatModelTag(_bi("云端未启用，点头部云图标设置","Cloud off; tap the cloud icon to configure")); return false; } if(!_chatCloud.model || !_chatCloud.has_key){ _chatModelTag(_bi("云端配置不完整","Cloud config incomplete")); return false; } _chatReady=true; _chatModelTag(_bi("云端:","Cloud: ")+_chatCloud.model); if(!_chatLocalModels.length){ try{ fetch("/flux_klein/chat_status").then(function(rr){return rr.json();}).then(function(d){ if(d&&d.online){ var nm=d.models||[]; var vl=nm.filter(function(n){return n.indexOf("vl")>=0;}); _chatLocalModels=vl.length?vl:nm; _chatSyncSel(); } }).catch(function(){}); }catch(e){} } _chatSyncSel(); return true; }
+      async function _chatEnsureCloud(){ if(!_chatCloud.enabled){ _chatModelTag(_bi("云端未启用，点头部云图标设置","Cloud off; tap the cloud icon to configure")); return false; } if(!_chatCloud.model || !_chatCloud.has_key){ _chatModelTag(_bi("云端配置不完整","Cloud config incomplete")); return false; } _chatReady=true; _chatModelTag(_bi("当前：云端 ","Current: cloud ")+_chatCloud.model); if(!_chatLocalModels.length){ try{ fetch("/flux_klein/chat_status").then(function(rr){return rr.json();}).then(function(d){ if(d&&d.online){ var nm=d.models||[]; var vl=nm.filter(function(n){return n.indexOf("vl")>=0;}); _chatLocalModels=vl.length?vl:nm; _chatSyncSel(); } }).catch(function(){}); }catch(e){} } _chatSyncSel(); return true; }
       function _chatCloudSettings(){ if(document.getElementById("fkCloudModal")) return; var ov=document.createElement("div"); ov.id="fkCloudModal"; ov.style.cssText="position:fixed;inset:0;z-index:100000;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center"; var card=document.createElement("div"); card.style.cssText="width:340px;max-width:90vw;background:var(--fk-bg1);border:1px solid "+C.borderH+";border-radius:12px;padding:16px;box-shadow:0 16px 48px rgba(0,0,0,.5);color:"+C.text+";font-size:13px"; function lbl(t){var d=document.createElement("div");d.textContent=t;d.style.cssText="margin:10px 0 4px;color:"+C.dim+";font-size:12px";return d;} function inp(ph,val,type){var i=document.createElement("input");i.placeholder=ph;i.value=val||"";i.type=type||"text";i.style.cssText="width:100%;box-sizing:border-box;background:var(--fk-bg2);border:1px solid "+C.border+";border-radius:7px;color:"+C.text+";font-size:13px;padding:8px 10px;outline:none";return i;} var ttl=document.createElement("div"); ttl.textContent=_T("AI 助手模型来源"); ttl.style.cssText="font-weight:700;font-size:14px;margin-bottom:4px"; card.appendChild(ttl); var sub=document.createElement("div"); sub.textContent=_T("本地 = 本机运行，免费离线；云端 = 调用 API，按量计费"); sub.style.cssText="color:"+C.muted+";font-size:11px;margin-bottom:10px"; card.appendChild(sub);var msg=document.createElement("div");msg.style.cssText="display:none;margin:8px 0 0;padding:7px 10px;border-radius:7px;font-size:12px;text-align:center";card.appendChild(msg);function _showMsg(t,isErr){ msg.textContent=t; msg.style.display="block"; msg.style.background=isErr?"rgba(220,80,80,.18)":"rgba(120,200,80,.18)"; msg.style.color=isErr?"#f0a0a0":"#9fd07f"; clearTimeout(_showMsg._t); _showMsg._t=setTimeout(function(){ msg.style.display="none"; },2600); } var seg=document.createElement("div"); seg.style.cssText="display:flex;gap:6px;margin:0 0 12px"; var bL=document.createElement("button"); bL.textContent=_T("本地"); var bC=document.createElement("button"); bC.textContent=_T("云端"); function segStyle(){ var on=(_chatBackend==="cloud"); bL.style.cssText="flex:1;padding:8px;border-radius:8px;cursor:pointer;font-size:13px;font-weight:700;border:1px solid "+(!on?"var(--fk-lime)":"transparent")+";background:"+(!on?"rgba(240,255,65,.12)":"transparent")+";color:"+C.text; bC.style.cssText="flex:1;padding:8px;border-radius:8px;cursor:pointer;font-size:13px;font-weight:700;border:1px solid "+(on?"var(--fk-lime)":"transparent")+";background:"+(on?"rgba(240,255,65,.12)":"transparent")+";color:"+C.text; } var cloudBox=document.createElement("div"); cloudBox.style.cssText="border-top:1px solid "+C.border+";padding-top:2px"; var cbt=document.createElement("div"); cbt.textContent=_T("云端接口配置"); cbt.style.cssText="font-weight:700;font-size:12px;margin:8px 0 2px;color:"+C.dim; cloudBox.appendChild(cbt); cloudBox.appendChild(lbl(_T("Base URL"))); var iBase=inp(_T("输入正确的Base URL"),_chatCloud.base_url); cloudBox.appendChild(iBase); cloudBox.appendChild(lbl(_T("模型名"))); var iModel=inp(_T("输入正确的官方模型名"),_chatCloud.model); cloudBox.appendChild(iModel); cloudBox.appendChild(lbl(_T("API Key"))); var iKey=inp(_chatCloud.has_key?"****":_T("\u8bf7\u8f93\u5165key"),"","password"); cloudBox.appendChild(iKey); var saveRow=document.createElement("div"); saveRow.style.cssText="display:flex;gap:8px;margin-top:12px"; var save=document.createElement("button"); save.textContent=_T("保存配置"); save.style.cssText="flex:1;padding:9px;border:none;border-radius:8px;cursor:pointer;font-weight:700;font-size:13px;background:var(--fk-lime);color:#111"; save.onclick=async function(){ var body={chat_cloud_enabled:(_chatBackend==="cloud"), chat_cloud_base_url:iBase.value.trim(), chat_cloud_model:iModel.value.trim()}; if(iKey.value.trim()){ body.chat_cloud_api_key=iKey.value.trim(); } try{ var rr=await fetch("/flux_klein/chat_cloud",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)}); if(rr.ok){ _chatReady=false; await _chatCloudLoad(); refresh(); _chatEnsureModel(); _showMsg(_T("云端配置已保存")); } else { _showMsg(_T("保存失败：服务端错误"),true); } }catch(e){ _showMsg(_T("保存失败：请求出错"),true); } }; var clr=document.createElement("button");clr.textContent="\u6e05\u7a7a";clr.style.cssText="flex:1;padding:8px;border:1px solid "+C.border+";border-radius:8px;cursor:pointer;font-size:13px;background:transparent;color:"+C.muted;clr.onclick=async function(){ if(!await fkConfirm("将清除云端配置(含 API Key)并清空所有 AI 对话记录，确定？")) return; iBase.value=""; iModel.value=""; iKey.value=""; try{ var rr=await fetch("/flux_klein/chat_cloud",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({chat_cloud_clear:true})}); if(rr.ok){ _chatReady=false; await _chatCloudLoad(); _showMsg(_T("已清除云端配置与对话记录")); } else { _showMsg(_T("清除失败"),true); } }catch(e){ _showMsg(_T("清除失败"),true); } _chatSessions=[{id:_chatNextId,history:[]}]; _chatActiveId=_chatNextId; _chatNextId++; _chatClearAttach(); _chatClearQuote(); _chatRenderThread(); _chatRefreshSessTitle(); refresh(); };saveRow.appendChild(save); cloudBox.appendChild(saveRow); card.appendChild(seg); card.appendChild(cloudBox); function refresh(){ segStyle(); cloudBox.style.display="block"; try{ iKey.placeholder=_chatCloud.has_key?"****":_T("\u8bf7\u8f93\u5165key"); }catch(e){} } bL.onclick=async function(){ if(_chatBackend==="local"){ refresh(); return; } _chatBackend="local"; try{ await fetch("/flux_klein/chat_cloud",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({chat_cloud_enabled:false})}); _chatCloud.enabled=false; _chatReady=false; _chatEnsureModel(); }catch(e){} refresh(); }; bC.onclick=async function(){ _chatBackend="cloud"; refresh(); if(_chatCloud.model && _chatCloud.has_key){ try{ await fetch("/flux_klein/chat_cloud",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({chat_cloud_enabled:true})}); _chatCloud.enabled=true; _chatReady=false; _chatEnsureModel(); }catch(e){} } }; var close=document.createElement("button"); close.textContent=_T("关闭"); close.style.cssText="flex:1;padding:8px;border:1px solid "+C.border+";border-radius:8px;cursor:pointer;font-size:13px;background:transparent;color:"+C.muted; close.onclick=function(){ if(ov.parentNode) ov.parentNode.removeChild(ov); }; var row2=document.createElement("div"); row2.style.cssText="display:flex;gap:8px;margin-top:8px"; row2.appendChild(close); row2.appendChild(clr); card.appendChild(row2); ov.appendChild(card); ov.onclick=function(e){ if(e.target===ov){ ov.parentNode.removeChild(ov); } }; document.body.appendChild(ov); refresh(); }
       async function _chatEnsureModel(){ if(_chatBackend==="cloud"){ _chatLocalGuide(null); return await _chatEnsureCloud(); }
         if(_chatReady) return true;
@@ -17108,7 +17121,7 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
           var names=d.models||[]; var vl=names.filter(function(n){return n.indexOf("vl")>=0;}); var list=vl.length?vl:names;
           _chatLocalModels=list; _chatSyncSel();
           var pick=""; var _pref=["qwen3-vl:8b-thinking"]; for(var pi=0;pi<_pref.length && !pick;pi++){ for(var i=0;i<list.length;i++){ if(list[i].indexOf(_pref[pi])===0){pick=list[i];break;} } } if(!pick){ pick=list[0]||""; }
-          if(pick){ _chatModel=pick; _chatSyncSel(); _chatReady=true; _chatLocalGuide(null); _chatModelTag(_bi("已就绪:","Ready: ")+pick); return true; }
+          if(pick){ _chatModel=pick; _chatSyncSel(); _chatReady=true; _chatLocalGuide(null); _chatModelTag(_bi("当前：本地 ","Current: local ")+pick+(_chatCloud.model&&_chatCloud.has_key?_bi("（云端配置已保留，可随时切换）","(cloud config kept, switch anytime)"):"")); return true; }
           _chatLocalGuide("nopull"); _chatModelTag(_bi("未找到视觉模型,请先 ollama pull","No vision model found; run ollama pull first")); return false;
         }catch(e){ _chatLocalModels=[]; _chatSyncSel(); _chatLocalGuide("error"); _chatModelTag(_bi("检测失败:","Detection failed: ")+e); return false; }
       }
