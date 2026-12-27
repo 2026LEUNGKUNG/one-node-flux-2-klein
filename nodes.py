@@ -1449,7 +1449,8 @@ _DEPTH_INSTR = {
     "Creative - Short Story": "请用中文根据这张图片创作一段简短的画面描述（像一个小故事的开场），作为AI出图提示词，控制在200字以内，不要总结。",
     "Creative - Refine & Expand Prompt": "请用中文观察这张图片，创作一段精炼且富有画面感的AI出图提示词，适当扩展细节，控制在300字以内，不要总结。",
 }
-_DEPTH_DEFAULT_INSTR = "请用中文详细描述这张图片的主体、服装、动作、构图、光影与氛围，作为AI出图提示词，控制在200字以内，不要总结。"
+_DEPTH_DEFAULT_INSTR = "请用中文详细描述这张图片的主体、服装、动作、构图、光影与氛围，作为AI出图提示词，控制在200字以内，不要总结。"
+
 
 
 _FK_STRICT_WRAP = "请直接输出这段图片的AI出图提示词正文，不要任何分析过程、不要分点、不要标签、不要前言后缀，只输出提示词本身。"
@@ -1579,6 +1580,7 @@ async def _reverse_prompt_route(request):
 
 
 PromptServer.instance.routes.post("/flux_klein/reverse_prompt")(_reverse_prompt_route)
+
 
 
 
@@ -1837,7 +1839,12 @@ async def _chat_route(request):
                 if not stream:
                     data = await resp.json()
                     msg = data.get("message") or {}
-                    return web.json_response({"reply": msg.get("content", ""), "done": True})
+                    _content = (msg.get("content") or "").strip()
+                    _thinking = (msg.get("thinking") or "").strip()
+                    # qwen3-vl:8b-thinking 在 think=false 时把最终答案放进 thinking,
+                    # content 为空;此时回退到 thinking 作为回复,避免前端拿到空结果。
+                    _reply = _content or _thinking
+                    return web.json_response({"reply": _reply, "thinking": _thinking, "done": True})
                 # Streaming: relay Ollama NDJSON lines straight to the browser.
                 web_resp = web.StreamResponse(
                     status=200,

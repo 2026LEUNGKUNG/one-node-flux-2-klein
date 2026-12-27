@@ -2,7 +2,7 @@ import { app } from "../../scripts/app.js";
 import { api } from "../../scripts/api.js";
 // Build banner — check F12 console to confirm which version the browser loaded.
 const FK_NAME = "FluxKlein";
-const FK_VERSION = "1.20.19";
+const FK_VERSION = "1.20.20";
 const FK_BUILD = FK_NAME + " v" + FK_VERSION;
 try{console.log("[FK build] "+FK_BUILD);}catch(e){}
 console.log('[FK] '+FK_BUILD);
@@ -347,6 +347,8 @@ const _EN = {
   "\u6309\u6a21\u5757\u4f18\u5316":"Optimize by module",
   "\u7ffb\u8bd1\u63d0\u793a\u8bcd":"Translate prompt",
   "\u4e00\u53e5\u8bdd\u6269\u5199":"Expand one line",
+  "AI \u8c03\u6574":"AI adjust",
+  "\u5c40\u90e8\u91cd\u7ed8":"Inpaint",
   "\u4e3b\u4f53\u5728\u5f00\u5934":"Subject first",
   "\u4e3b\u4f53\u6ca1\u5728\u5f00\u5934":"Subject not first",
   "\u6ca1\u6709\u5426\u5b9a\u53e5":"No negatives",
@@ -3939,21 +3941,16 @@ const helpVer=mk("span",{fontSize:"10px",fontWeight:"600",color:C.muted,marginLe
       const _depthRevHdrLbl=mk("div",{fontSize:"8px",fontWeight:"700",color:C.muted,letterSpacing:".05em",textTransform:"uppercase"});tx(_depthRevHdrLbl,'反推提示词');
       const _depthRevIcoRow=mk("div",{display:"flex",gap:"4px",alignItems:"center"});
       const _revIcoBtn=(svg,titleTxt,color)=>{ const b=mk("button",{width:"20px",height:"18px",display:"flex",alignItems:"center",justifyContent:"center",background:"transparent",border:"1px solid "+C.border,borderRadius:"4px",cursor:"pointer",padding:"0",color:color,lineHeight:"1",transition:"border-color .15s,color .15s,background .15s"}); b.innerHTML=svg; b.title=titleTxt; b.onmouseenter=()=>{b.style.borderColor=LIME;b.style.background=C.bg1;}; b.onmouseleave=()=>{if(!b._fkActive){b.style.borderColor=C.border;b.style.background="transparent";}}; return b; };
-      const _IC_REV_EDIT='<svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>';
-      const _IC_REV_DONE='<svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>';
       const _IC_REV_QUOTE='<svg viewBox="0 0 24 24" width="11" height="11" fill="currentColor"><path d="M7 7h4v4c0 2.6-1.6 4.2-4 4.7V13.5H5.2V9.4A2.4 2.4 0 0 1 7 7Zm8 0h4v4c0 2.6-1.6 4.2-4 4.7V13.5h-1.8V9.4A2.4 2.4 0 0 1 15 7Z"/></svg>';
       const _IC_REV_COPY='<svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>';
       const _IC_REV_OK='<svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>';
-      const _depthRevEditBtn=_revIcoBtn(_IC_REV_EDIT,'编辑',"rgba(160,140,220,.95)");
       const _depthRevRefBtn=_revIcoBtn(_IC_REV_QUOTE,'引用',"var(--fk-lime-text)");
       const _depthRevCopyBtn=_revIcoBtn(_IC_REV_COPY,'复制',C.text);
-      _depthRevIcoRow.append(_depthRevEditBtn,_depthRevRefBtn,_depthRevCopyBtn);
+      _depthRevCopyBtn.onclick=async()=>{ const t0=_depthRevTA.value||""; if(!t0.trim()) return; let ok=false; try{ await navigator.clipboard.writeText(t0); ok=true; }catch(e0){ try{ _depthRevTA.removeAttribute("readonly"); _depthRevTA.select(); ok=document.execCommand("copy"); _depthRevTA.setAttribute("readonly","true"); }catch(e1){} } if(ok){ _depthRevCopyBtn.innerHTML=_IC_REV_OK; _depthRevCopyBtn.style.color="var(--fk-lime-text)"; } setTimeout(()=>{ _depthRevCopyBtn.innerHTML=_IC_REV_COPY; _depthRevCopyBtn.style.color=C.text; },1200); };
+      _depthRevIcoRow.append(_depthRevRefBtn,_depthRevCopyBtn);
       _depthRevHdr.append(_depthRevHdrLbl,_depthRevIcoRow);
       const _depthRevTA=mk("textarea",{width:"100%",boxSizing:"border-box",minHeight:"56px",maxHeight:"120px",resize:"vertical",background:C.bg2,border:"1px solid "+C.border,borderRadius:"6px",color:C.text,fontSize:"10px",lineHeight:"1.5",padding:"6px 8px",outline:"none",fontFamily:"inherit"},{placeholder:'反推提示词',readonly:"true"});
       _depthRevTA.addEventListener("wheel",e=>e.stopPropagation(),{passive:true});
-      _depthRevCopyBtn.onclick=async()=>{ const t0=_depthRevTA.value||""; if(!t0.trim()) return; let ok=false; try{ await navigator.clipboard.writeText(t0); ok=true; }catch(e0){ try{ _depthRevTA.removeAttribute("readonly"); _depthRevTA.select(); ok=document.execCommand("copy"); if(!_depthRevEditing){ _depthRevTA.setAttribute("readonly","true"); } }catch(e1){} } if(ok){ _depthRevCopyBtn.innerHTML=_IC_REV_OK; _depthRevCopyBtn.style.color="var(--fk-lime-text)"; } setTimeout(()=>{ _depthRevCopyBtn.innerHTML=_IC_REV_COPY; _depthRevCopyBtn.style.color=C.text; },1200); };
-      let _depthRevEditing=false;
-      _depthRevEditBtn.onclick=()=>{ _depthRevEditing=!_depthRevEditing; if(_depthRevEditing){ _depthRevTA.removeAttribute("readonly"); _depthRevTA.style.borderColor=LIME; _depthRevTA.focus(); _depthRevEditBtn.innerHTML=_IC_REV_DONE; _depthRevEditBtn._fkActive=true; _depthRevEditBtn.style.borderColor=LIME; _depthRevEditBtn.style.background=C.bg1; } else { _depthRevTA.setAttribute("readonly","true"); _depthRevTA.style.borderColor=C.border; _depthRevEditBtn.innerHTML=_IC_REV_EDIT; _depthRevEditBtn._fkActive=false; _depthRevEditBtn.style.borderColor=C.border; _depthRevEditBtn.style.background="transparent"; } };
       _depthRevRefBtn.onclick=()=>{ const txt=_depthRevTA.value||''; if(!txt.trim()) return; S.prompt=txt; S[_pillPromptKey(activePill)]=txt; if(_promptTARef){ _promptTARef.value=txt; } if(typeof _promptOvTA!=='undefined'&&_promptOvTA){ _promptOvTA.value=txt; } persist(); };
       _activeVlmTextEl=_depthRevTA;
       _depthRevBox.append(_depthRevHdr,_depthRevTA);
@@ -16798,12 +16795,16 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
       var icTarget='<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/></svg>';
       var icLang='<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h9M7 5c0 5 3 8 7 9M9 3c0 4-2 7-6 8"/><path d="M13 21l4-9 4 9M15 17h4"/></svg>'
       var icWand='<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21l10-10 3 3-10 10z"/><path d="M14 7l3 3"/><path d="M15 3v3M18.5 4.5l-2 2M19 8h3M15 12l1.5 1.5"/></svg>';
+      var icBrush='<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9.06 11.9l8.07-8.06a2.85 2.85 0 1 1 4.03 4.03l-8.06 8.07"/><path d="M7.07 14.94c-1.66 0-3 1.35-3 3.02 0 1.33-2.5 1.52-2 2.02 1.08 1.1 2.49 2.02 4 2.02 2.2 0 4-1.8 4-4.04a3.01 3.01 0 0 0-3-3.02z"/></svg>';
+      var icTune='<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg>';
       chatActions.append(
         _chatActionRow(icWand,"一句话扩写",function(){ _chatSkillSel.value="expand"; try{ chatInput.focus(); }catch(e){} }),
-        _chatActionRow(icEye,"看图写提示词",function(){_chatAction("describe");}),
+        _chatActionRow(icEye,"看图写提示词",function(){ _chatSkillSel.value="describe"; _chatSkillSel.el.value="describe"; try{ chatInput.placeholder="粘贴或补充要求(可选),回车按 Flux2 Klein 规则看图出词。"; chatInput.focus(); }catch(e){} }),
+
         _chatActionRow(icPen,"改写当前提示词",function(){_chatAction("rewrite");}),
         _chatActionRow(icTarget,"按当前模块优化",function(){_chatAction("optimize");}),
-        _chatActionRow(icLang,"翻译当前提示词",function(){_chatAction("translate");})
+        _chatActionRow(icBrush,"局部重绘",function(){_chatSkillSel.value="inpaint"; _chatSkillSel.el.value="inpaint"; try{ chatInput.placeholder="可补充要求(可选),回车让 AI 写局部重绘提示词。"; chatInput.focus(); }catch(e){} }),
+        _chatActionRow(icTune,"AI调整",function(){_chatSkillSel.value="adjust"; _chatSkillSel.el.value="adjust"; try{ chatInput.placeholder="说清楚要改成什么,例如把主体换成海绵宝宝/光线改成雨夜霓虹。"; chatInput.focus(); }catch(e){} })
       );
 
       // Scene / module selector (covers all modules)
@@ -16839,9 +16840,11 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
       const chatModelSel=DDK(_chatModelNative,{flex:"1",minWidth:"0"},{bare:true,txtStyle:{fontSize:"11px",color:C.muted}});
       // 批次BR: 技能下拉——选择技能后按输入框文案执行对话
       const _chatSkillNative=mk("select",{background:"var(--fk-bg3)",border:"1px solid "+C.border,borderRadius:"7px",fontSize:"11px",color:C.text,cursor:"pointer",outline:"none",padding:"3px 8px",minHeight:"24px",maxWidth:"150px",minWidth:"0",flexShrink:"1",boxSizing:"border-box"});
-      (function(){ var _ops=[["","自由对话"],["expand","一句话扩写"],["adjust","AI 调整"],["describe","看图写提示词"],["inpaint","局部重绘"],["rewrite","改写提示词"],["optimize","按模块优化"],["translate","翻译提示词"]]; _ops.forEach(function(o){ var op=document.createElement("option"); op.value=o[0]; op._fkSrc=o[1]; op.textContent=_T(o[1]); op.style.fontSize="13px"; _chatSkillNative.appendChild(op); }); })();
+      (function(){ var _ops=[["","自由对话"],["expand","一句话扩写"],["adjust","AI 调整"],["describe","看图写提示词"],["inpaint","局部重绘"]
+, ["rewrite", "改写提示词"], ["optimize", "按模块优化"]]; _ops.forEach(function(o){ var op=document.createElement("option"); op.value=o[0]; op._fkSrc=o[1]; op.textContent=_T(o[1]); op.style.fontSize="13px"; _chatSkillNative.appendChild(op); }); })();
       const _chatSkillSel=DDK(_chatSkillNative,{maxWidth:"150px",minWidth:"0",flexShrink:"1"}); _setT(_chatSkillSel,"选择技能后，按输入框文案进行对话");
-      _chatSkillNative.onchange=function(){ var _ph={"expand":"先写一句想法，例如「一个穿紫大衣的黑人女性」，AI 会扩写成完整提示词。","adjust":"说清楚「改成什么」：把主体换成海绵宝宝 / 光线改成雨夜霓虹 / 换成水彩画风","describe":"可补充要求（可选），或直接看图生成提示词","inpaint":"可补充要求（可选），AI 写局部重绘提示词","rewrite":"粘贴要改写的提示词","optimize":"粘贴要优化的提示词","translate":"粘贴要翻译的提示词"}; chatInput.placeholder=_ph[this.value]||"开始你的创作，或让 AI 帮你写 / 改提示词…"; };
+      _chatSkillNative.onchange=function(){ var _ph={"expand":_bi("先写一句想法，例如「一个穿紫大衣的黑人女性」，AI 会扩写成完整提示词。","Type a short idea first, e.g. 'a woman in a purple coat'; AI will expand it into a full prompt."),"adjust":_bi("说清楚「改成什么」：把主体换成海绵宝宝 / 光线改成雨夜霓虹 / 换成水彩画风","Say what to change, e.g. swap the subject to SpongeBob / make the light rainy neon / switch to watercolor."),"describe":_bi("可补充要求（可选），或直接看图生成提示词","Add an optional note, or just describe the image."),
+"inpaint":_bi("可补充要求（可选），AI 写局部重绘提示词","Add an optional note; AI writes the inpaint prompt."),"rewrite":_bi("粘贴要改写的提示词","Paste the prompt to rewrite."),"optimize":_bi("粘贴要优化的提示词","Paste the prompt to optimize.")}; chatInput.placeholder=_ph[this.value]||_T("开始你的创作，或让 AI 帮你写 / 改提示词…"); };
       const chatSend=mk("button",{background:C.lime,border:"none",borderRadius:"50%",width:"32px",height:"32px",cursor:"pointer",color:"#111",display:"flex",alignItems:"center",justifyContent:"center",flexShrink:"0",marginLeft:"auto",transition:"opacity .15s"});
       chatSend.innerHTML='<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg>';
             const chatFree=mk("button",{background:"transparent",border:"none",borderRadius:"8px",width:"28px",height:"28px",cursor:"pointer",color:C.muted,display:"flex",alignItems:"center",justifyContent:"center",flexShrink:"0",transition:"background .12s, color .12s"});
@@ -17183,7 +17186,7 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
           if(i===last && m.images && m.images.length) o.images=m.images;
           return o;
         });
-        var _langRule=(_fkLang==="en")?(String.fromCharCode(10,10)+"[Language] Always reply, explain, and write the image prompt in English unless the user explicitly asks for another language."):(String.fromCharCode(10,10)+"【语言】始终用简体中文回复、解释并输出提示词；提示词正文也用中文描述画面，除非用户明确要求其他语言。"); clean=[{role:"system",content:_chatSys+_langRule}].concat(clean); var _o=opts||{}; var _temp=(_o.temperature!==undefined)?_o.temperature:(S.chatTemp!==undefined?S.chatTemp:0.7); var _rp=(_o.repeat_penalty!==undefined)?_o.repeat_penalty:1.1; var _np=(_o.num_predict!==undefined)?_o.num_predict:8192; var _bk=_chatBackend; var _mdl=(_bk==="cloud")?(_chatCloud.model||""):_chatModel; var _thinkOn=(_o.think!==undefined)?!!_o.think:((_bk==="local")&&/thinking/i.test(_mdl||"")); var payload={model:_mdl,backend:_bk,messages:clean,stream:!!onDelta,temperature:_temp,num_predict:_np,repeat_penalty:_rp,think:_thinkOn};
+        var _langRule=(_fkLang==="en")?(String.fromCharCode(10,10)+"[Language] Always reply, explain, and write the image prompt in English unless the user explicitly asks for another language."):(String.fromCharCode(10,10)+"【语言】始终用简体中文回复、解释并输出提示词；提示词正文也用中文描述画面，除非用户明确要求其他语言。"); var _o=opts||{}; var _noLang=(_o.noLangRule===true); var _sysBase=_noLang?_chatSys:(_chatSys+_langRule); clean=[{role:"system",content:_sysBase}].concat(clean); var _temp=(_o.temperature!==undefined)?_o.temperature:(S.chatTemp!==undefined?S.chatTemp:0.7); var _rp=(_o.repeat_penalty!==undefined)?_o.repeat_penalty:((_bk==="cloud")?1.1:1.0); var _np=(_o.num_predict!==undefined)?_o.num_predict:8192; var _bk=_chatBackend; var _mdl=(_bk==="cloud")?(_chatCloud.model||""):_chatModel; var _thinkOn=(_o.think!==undefined)?!!_o.think:((_bk==="local")&&/thinking/i.test(_mdl||"")); var payload={model:_mdl,backend:_bk,messages:clean,stream:!!onDelta,temperature:_temp,num_predict:_np,repeat_penalty:_rp,think:_thinkOn};
         var r=await fetch("/flux_klein/chat",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload),signal:signal||undefined});
         if(!r.ok){ var ej=await r.json().catch(function(){return {};}); throw new Error(ej.error||("HTTP "+r.status)); }
         if(!onDelta){ var data=await r.json(); if(data.error) throw new Error(data.error); return {content:(data.reply||""), thinking:""}; }
@@ -17206,6 +17209,71 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
           }
         }
         return {content:full, thinking:_thinkFull, doneReason:_doneReason};
+      }
+
+      // ── Flux2 Klein 看图写词规则:取证方法论(源自 lulu-prompt-prism),输出适配自然语言提示词 ──
+      function _fkDescribeRule(){
+        return [
+          "你是 Flux2 Klein 的看图写词助手。Flux2 Klein 是蒸馏模型,用连贯的自然语言描述画面效果最好,所以用详细但通顺的中文描述,不要输出逗号分隔的标签堆砌。",
+          "",
+          "【核心要素】按这个顺序组织成一段连贯的话,尽量写全:主体(谁、性别年龄、发型发色、表情、服饰品类与颜色纹样、动作姿态)→ 环境(场景、前景中景背景、陈设道具)→ 光照(光源性质、方向、色调、明暗)→ 镜头(景别、机位、构图)。只写确实可见的内容,看不清或被裁掉的部分不要编造。",
+          "",
+          "【动作与姿态】这是还原画面的关键,要写详细:身体姿势(坐、站、倚靠、前倾、侧身等)与朝向;每只手的具体动作与位置(如 右手抬至胸前、手指轻捏一支黑色细杆毛笔;左手按在摊开的书页上);头部朝向与视线方向(面向镜头、侧目、低垂);腿部或下半身姿态(若可见)。动作要具体到部位和接触对象,不要只写一个笼统的动词。",
+          "",
+          "【长度控制】整段提示词控制在 150-350 字,把画面里能确认的细节都写进去,动作姿态尤其要写充分,描述充分但不啰嗦,不重复同一要素。",
+          "",
+          "【禁止】不要质量词或评分词(杰作、最高质量、评分、8k、高清、原片等),不要权重语法,不要否定表达(没有、不要、不含),不要画师名或 LoRA 触发词,不要主观美化形容(美丽、惊艳、绝美等空泛词),不要解释画面寓意或情绪氛围。",
+          "",
+          "【细节精度】服饰写具体品类、颜色、材质与纹样(如 灰蓝色带暗纹的纱质汉服 而非 衣服);光照写光源性质、方向与色调(如 明亮的冷调自然光从右后方照来);镜头写景别、机位与构图(如 中景、平视、人物居左)。用具体名词,避免泛泛而谈。",
+          "",
+          "【复核】如果有无法确认的细节(精确手势、多人属性归属、被遮挡部分),在提示词之后另起一行,用一行简短文字注明 待复核:…,不要写进提示词正文。",
+          "",
+          "【输出】只输出一段详细中文提示词正文,整段正文用 ** 加粗包裹,除正文外不要有任何其他加粗、不要解释、不要标题、不要分析过程。"
+        ].join(String.fromCharCode(10));
+      }
+      // 发送:规则进独立 system 消息,渲染复用聊天管线
+      async function _chatSendDescribe(instr,imgs,rule){
+        if(_chatBusy) return;
+        var _pok=await _chatEnsureModel(); if(!_pok){ _chatMsg("note",_bi("模型未就绪,无法对话。","Model not ready; chat unavailable.")); return; }
+        var _dsess=_chatSess();
+        var _dmsgs=[].concat(_dsess.history);
+        var _dsysMsg="";
+        if(rule){ _dsysMsg=rule+String.fromCharCode(10,10)+"本条任务输出以上述规则为准。用户下一条消息给出图片和要求。"; }
+        if(_dsysMsg){ _dmsgs.unshift({role:"system",content:_dsysMsg}); }
+        var _dimgs=imgs?(Array.isArray(imgs)?imgs:[imgs]):[];
+        var _duserMsg={role:"user",content:instr||""}; if(_dimgs.length){ _duserMsg.images=_dimgs; }
+        _duserMsg._shown="看图写提示词"; if(_dimgs.length){ _duserMsg._imgs=_dimgs; }
+        _dmsgs.push(_duserMsg);
+        _chatMsg("user", _duserMsg._shown, _duserMsg._imgs);
+        _chatStickBottom=true;
+        _chatBusy=true;
+        var _dsendIconHTML=chatSend.innerHTML;
+        chatSend.innerHTML=String.fromCharCode(9632);
+        chatSend.title=_fkLang==="zh"?"停止生成":"Stop";
+        _chatCtrl=(typeof AbortController!=="undefined")?new AbortController():null;
+        var _dthinking=_chatMsg("ai","思考中…");
+        var _dt0=Date.now(), _dhasOut=false, _dpartial="";
+        var _dtick=setInterval(function(){ if(_dhasOut) return; _dthinking.textContent=_T("思考中…")+" "+Math.floor((Date.now()-_dt0)/1000)+"s"; },1000);
+        try{
+          var _dthinkTxt="";
+          var _dOnD=function(content,think){ _dhasOut=true; _dpartial=content||""; _dthinkTxt=think||_dthinkTxt; _dthinking.textContent=(content&&content.trim())?content:((_dthinkTxt&&_dthinkTxt.trim())?(String.fromCharCode(55357,56493)+" "+_dthinkTxt):(_T("思考中…")+" "+Math.floor((Date.now()-_dt0)/1000)+"s")); if(_chatStickBottom) chatBody.scrollTop=chatBody.scrollHeight; };
+          var _dres=await _chatCall(_dmsgs, _dOnD, _chatCtrl?_chatCtrl.signal:undefined, {num_predict:4096,temperature:0.4,think:true});
+          var _dthink=(_dres&&_dres.thinking)||"";
+          var _dreply=_chatCleanReply(((_dres&&_dres.content)||"").trim());
+          if(!_dreply){ _dreply=_chatCleanReply(_dthink.trim()); }
+          if(!_dreply){ _dreply=_bi("（模型返回空，请改用 thinking 模型或调大对话模型后重试）","(empty reply; retry with a larger chat model)"); }
+          var _dsec=Math.round((Date.now()-_dt0)/1000);
+          _dthinking._rawText=_dreply; _fkMd(_dthinking,_dreply);
+          if(_dthink && _dthink.length>40){ _chatAttachThinkingFold(_dthinking, _dthink, _dsec); }
+          _dsess.history.push(_duserMsg); _dsess.history.push({role:"assistant",content:_dreply,thinking:_dthink,thinkSec:_dsec});
+          if(_dsess.history.length>16) _dsess.history=_dsess.history.slice(-16);
+        }catch(e){ if(e&&e.name==="AbortError"){ _dthinking.textContent=(_dpartial?_dpartial+String.fromCharCode(10,10)+_T("（已停止）"):_T("（已停止）")); } else { _dthinking.textContent=_T("出错了:")+e.message; } }
+        clearInterval(_dtick);
+        _chatBusy=false;
+        chatSend.innerHTML=_dsendIconHTML;
+        chatSend.title="";
+        _chatCtrl=null;
+        if(_chatStickBottom) chatBody.scrollTop=chatBody.scrollHeight;
       }
 
       async function _chatSend(text,imageB64,shown){
@@ -17255,8 +17323,13 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
       function _chatAction(kind){
         var cur=(promptTA&&promptTA.value)?promptTA.value.trim():"";
         if(kind==="describe"){
+          // 复用技能路径的 Flux2 Klein 看图写词规则（精炼中文 + think:true），避免走无规则的普通对话
           var imgs=_chatCollectImgs(_chatSess()); if(!imgs.length){ _chatMsg("note",_bi("当前模块没有输入图片，预览区也没有图，请先在图片槽加载或粘贴一张图。","No input image in this module and no preview; load or paste one first.")); return; }
-          _chatSend("看看这张图，把画面内容写成一段出图提示词。",imgs,"看图写提示词");
+          var _dsys=_fkDescribeRule();
+          var _dlang=(_fkLang==="en")?"英文":"中文";
+          var _dinstr="请严格按上面的规则处理这张图，输出一段可直接用于 Flux2 Klein 的"+_dlang+"出图提示词。";
+          if(cur) _dinstr+=String.fromCharCode(10,10)+"用户补充要求："+cur;
+          _chatSendDescribe(_dinstr,imgs,_dsys); return;
         }else if(kind==="rewrite"){
           if(!cur){ _chatMsg("note",_bi("当前提示词为空,先写一句再改写。","The prompt is empty; write one first, then rewrite.")); return; }
           _chatSend("帮我改写这段提示词，让它更丰富、更好出图：\n\n"+cur,null,"改写当前提示词");
@@ -17264,11 +17337,6 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
           if(!cur){ _chatMsg("note",_bi("当前提示词为空,先写一句再优化。","The prompt is empty; write one first, then optimize.")); return; }
           var _fkModeMap={"t2i":"文生图","edit":"多图编辑","inpaint":"局部重绘","paint":"绘画","sketch":"草图","outpaint":"扩图","depth":"深度","line":"线条","wash":"洗图","faceswap":"换脸","scene":"人物迁移","style":"风格迁移","pose":"姿势迁移","product":"精修","upscale":"放大","tone":"调色","cutout":"抠图"}; var modHint=_fkModeMap[activePill]||"图像编辑";
           _chatSend("当前是「"+modHint+"」模块，帮我把下面这段提示词优化得更适合出图：\n\n"+cur,null,"按当前模块优化");
-        }else if(kind==="translate"){
-          if(!cur){ _chatMsg("note",_bi("当前提示词为空,先写一句再翻译。","The prompt is empty; write one first, then translate.")); return; }
-          var isZh=/[\u4e00-\u9fff]/.test(cur);
-          var target=isZh?"英文":"中文";
-          _chatSend("把下面这段提示词翻译成"+target+"：\n\n"+cur,null,"翻译当前提示词");
         }
       }
 
@@ -17289,9 +17357,11 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
         if(kind==="describe"){
           var imgs=_chatCollectImgs(_chatSess());
           if(!imgs.length){ _chatMsg("note",_bi("预览区没有可用图片，请先生成/加载一张图，或粘贴一张图。","No preview image; generate/load one first, or paste one.")); return false; }
-          var instr="看看这张图，把画面内容写成一段出图提示词。";
-          if(cur) instr+="\n\n用户补充要求："+cur;
-          _chatSend(instr,imgs,"看图写提示词"); return true;
+          var _dsys=_fkDescribeRule();
+          var _dlang=(_fkLang==="en")?"英文":"中文";
+          var _dinstr="请严格按上面的规则处理这张图，输出一段可直接用于 Flux2 Klein 的"+_dlang+"出图提示词。";
+          if(cur) _dinstr+=String.fromCharCode(10,10)+"用户补充要求："+cur;
+          _chatSendDescribe(_dinstr,imgs,_dsys); return true;
         }
         if(kind==="adjust"){
           var _base=(typeof promptTA!=="undefined"&&promptTA&&promptTA.value||"").trim();
@@ -17311,7 +17381,6 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
         var _fkModeMap={"t2i":"文生图","edit":"多图编辑","inpaint":"局部重绘","paint":"绘画","sketch":"草图","outpaint":"扩图","depth":"深度","line":"线条","wash":"洗图","faceswap":"换脸","scene":"人物迁移","style":"风格迁移","pose":"姿势迁移","product":"精修","upscale":"放大","tone":"调色","cutout":"抠图"};
         if(kind==="rewrite"){ _chatSend("帮我改写这段提示词，让它更丰富、更好出图：\n\n"+cur,null,"改写提示词"); return true; }
         if(kind==="optimize"){ var modHint=_fkModeMap[activePill]||"图像编辑"; _chatSend("当前是「"+modHint+"」模块，帮我把下面这段提示词优化得更适合出图：\n\n"+cur,null,"按模块优化"); return true; }
-        if(kind==="translate"){ var isZh=/[\u4e00-\u9fff]/.test(cur); var target=isZh?"\u82f1\u6587":"\u4e2d\u6587"; _chatSend("\u628a\u4e0b\u9762\u8fd9\u6bb5\u63d0\u793a\u8bcd\u7ffb\u8bd1\u6210"+target+"\uff1a\n\n"+cur,null,"\u7ffb\u8bd1\u63d0\u793a\u8bcd"); return true; }
         return false;
       }
       function _chatDoSend(){
