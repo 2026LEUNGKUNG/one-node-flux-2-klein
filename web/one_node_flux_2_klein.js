@@ -2,7 +2,7 @@ import { app } from "../../scripts/app.js";
 import { api } from "../../scripts/api.js";
 // Build banner — check F12 console to confirm which version the browser loaded.
 const FK_NAME = "FluxKlein";
-const FK_VERSION = "1.20.20";
+const FK_VERSION = "1.20.21";
 const FK_BUILD = FK_NAME + " v" + FK_VERSION;
 try{console.log("[FK build] "+FK_BUILD);}catch(e){}
 console.log('[FK] '+FK_BUILD);
@@ -12701,7 +12701,7 @@ const editDualToggle=mk("button",{background:"transparent",border:`1px solid var
         const foot=mk("div",{display:"flex",justifyContent:"flex-end",gap:"8px",marginTop:"10px"});
         const closeBtn=mk("button",{background:"none",border:"1px solid "+C.border,borderRadius:"7px",padding:"6px 14px",cursor:"pointer",color:C.muted,fontSize:"11px"});tx(closeBtn,"关闭");closeBtn.onclick=()=>ov.remove();
         const fixBtn=mk("button",{background:r.passed?"transparent":"var(--fk-lime)",border:"1px solid "+(r.passed?C.border:"none"),borderRadius:"7px",padding:"6px 14px",cursor:r.passed?"not-allowed":"pointer",color:r.passed?C.dim:"#111",fontSize:"11px",fontWeight:"700",opacity:r.passed?".5":"1"});tx(fixBtn,"自动修改");
-        fixBtn.onclick=function(){if(r.passed)return;const fx=_fkAuditFix(txt,{mode:"flux"});if(fx.text!==txt){promptTA.value=fx.text;promptTA.oninput();}ov.remove();};
+        fixBtn.onclick=function(){if(r.passed)return;var fx;try{fx=_fkAuditFix(txt,{mode:"flux"});}catch(e){fx=null;try{alert("自动修改失败："+((e&&e.message)||e));}catch(_a){}}if(fx&&fx.text!==txt){promptTA.value=fx.text;if(typeof promptTA.oninput==="function")promptTA.oninput();ov.remove();}else if(fx){tx(sub,_bi("没有可自动修改的内容，请按上方建议手动调整","Nothing to auto-fix; apply the suggestions above manually"));}};
         foot.append(closeBtn,fixBtn);card.appendChild(foot);
         ov.appendChild(card);
         ov.onclick=function(e){if(e.target===ov)ov.remove();};
